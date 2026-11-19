@@ -618,6 +618,26 @@ test('selection cleaning carries the saved tank through unrelated feature change
     assert.equal(repaired.groups.cooling, true);
 });
 
+// Pro-Z's S1156: zone 1 only displays, zone 2 regulates. A Repair while zone 2 does not answer
+// (the pump still starting after a power cut) offers no zone question, and must not move the
+// thermostat to zone 1 on detection's say-so.
+test('Repair keeps the chosen thermostat zone when detection did not offer it', () => {
+    const driver = new DriverClass(); driver.profile = sProfile;
+    const stored = {target_temperature: 2507, measure_temperature: 116};
+    const onlyZone1 = {target_temperature: 2505, measure_temperature: 116};
+    const kept = driver.cleanSelection({groups: {heating: true}}, onlyZone1, stored);
+    assert.equal(kept.addresses?.target_temperature, 2507);
+    // A pick the owner actually made still wins, zone 1 included.
+    const picked = driver.cleanSelection({groups: {heating: true}, sources: {target_temperature: 2505}},
+        {target_temperature: 2505}, stored);
+    assert.equal(picked.addresses?.target_temperature, 2505);
+    // No earlier choice: detection's answer stands, as at pairing.
+    assert.equal(driver.cleanSelection({groups: {heating: true}}, onlyZone1).addresses?.target_temperature, 2505);
+    // A stored address the register does not offer is not carried.
+    assert.equal(driver.cleanSelection({groups: {heating: true}}, onlyZone1, {target_temperature: 9999})
+        .addresses?.target_temperature, 2505);
+});
+
 test('production source changes cannot add unrelated lifetime totals or consume stale replies', () => {
     const {d, store} = device();
     d.profile = fProfile;

@@ -6,7 +6,7 @@ import path from 'path';
 import tls from 'tls';
 import {ModbusTCPServer} from 'jsmodbus';
 
-import {Dir, Register, signedValue} from '../lib/registers';
+import {Dir, Register, signedValue, withResolvedAddresses} from '../lib/registers';
 import {LocalizedText, makeProfile, ModelProfile} from '../lib/profile';
 import {PumpConnection, PumpSubscriber, Transport, inLanguage} from '../lib/connection';
 import {AllOnesResponseError, probeHost} from '../lib/detection';
@@ -1172,4 +1172,39 @@ test('the 8443 certificate subject is read without trusting the certificate', {t
         // Something on the port that does not speak TLS: no subject, no throw.
         assert.equal(await tlsSubject('127.0.0.1', await closedPort()), undefined);
     } finally { await new Promise<void>((resolve) => server.close(() => resolve())); }
+});
+
+// A power cut restarts Homey and the pump together, and the app comes up first. Nothing may be
+// written to the pump before it answers, and once it does the thermostat reads the zone the owner
+// chose, not zone 1.
+test('a pump that answers late: the thermostat stays on its chosen zone and nothing is written',
+     {timeout: 15000}, async () => {
+    const port = await closedPort();
+    await captureLogs(async () => {
+        const target = reg({address: 2505, name: 'target_temperature', direction: Dir.Out, size: 32,
+            scale: 10, sources: [2505, 2507].map((address) => ({address, label: {en: '', sv: ''}}))});
+        const selection = {groups: {}, overrides: {}, addresses: {target_temperature: 2507}};
+        const sub = new ProblemSub('heating', withResolvedAddresses([target], selection));
+        const connection = PumpConnection.get('127.0.0.1', tinyProfile([target]), {port, unitId: 1});
+        Object.assign(connection as any, {retryDelaysMs: [20, 40, 80], searchAfterMs: 60_000});
+        connection.attach(sub);
+        let pump: Pump | undefined;
+        try {
+            await sleep(300);
+            assert.equal(sub.up, false);
+            assert.equal(sub.raws.length, 0, 'nothing is published before the pump answers');
+            pump = await startPump(2600, port);
+            pump.holding.writeUInt16BE(220, 2505 * 2); // zone 1, display only: 22.0
+            pump.holding.writeUInt16BE(205, 2507 * 2); // zone 2, the one that regulates: 20.5
+            const before = Buffer.from(pump.holding);
+            await sub.whenUp();
+            for (let i = 0; i < 50 && !sub.raws.length; i++) await sleep(50);
+            assert.deepEqual(sub.raws[0], {name: 'target_temperature', raw: 205});
+            assert.ok(sub.raws.every((r) => r.raw === 205), 'never zone 1');
+            assert.ok(pump.holding.equals(before), 'no write reached the pump');
+        } finally {
+            connection.shutdown();
+            await pump?.close();
+        }
+    });
 });

@@ -705,7 +705,14 @@ export abstract class NibePumpDriver extends Driver {
     // `raw.sources` from the view and are layered on top, but only for registers that actually
     // declare sources and only for an address that register actually offers — the view is
     // untrusted input, and a bad address here would silently point polling at a wrong register.
-    private cleanSelection(raw: any, addresses?: Record<string, number>): Selection {
+    //
+    // `stored` is the device's map before this Repair. A `sources` register the view sent no pick
+    // for keeps its stored address rather than taking detection's first live candidate: the view
+    // only asks when it found two or more, so a zone that did not answer during this detection (a
+    // pump still starting after a power cut) left no question, and the thermostat was silently
+    // moved to zone 1, which on a pump whose zone 1 only displays regulates nothing.
+    private cleanSelection(raw: any, addresses?: Record<string, number>,
+                           stored?: Record<string, number>): Selection {
         const groups: Selection["groups"] = {};
         for (const id of groupIds)
             groups[id] = !!raw?.groups?.[id];
@@ -733,9 +740,13 @@ export abstract class NibePumpDriver extends Driver {
         for (const register of this.profile.registers) {
             if (!register.sources?.length)
                 continue;
+            const offered = (address: unknown) =>
+                register.sources!.some((source) => source.address === address);
             const chosen = Number(raw?.sources?.[register.name]);
-            if (register.sources.some((source) => source.address === chosen))
+            if (offered(chosen))
                 resolved[register.name] = chosen;
+            else if (offered(stored?.[register.name]))
+                resolved[register.name] = stored![register.name];
         }
         const selection: Selection = {groups, overrides};
         if (Object.keys(resolved).length)
@@ -1359,9 +1370,9 @@ export abstract class NibePumpDriver extends Driver {
         });
 
         session.setHandler('selection_done', async (raw) => {
-            const resolved = (detection as DetectionResult | null)?.addresses
-                ?? (device.getStoreValue('selection') as Selection | null)?.addresses;
-            const selection = this.cleanSelection(raw, resolved);
+            const stored = (device.getStoreValue('selection') as Selection | null)?.addresses;
+            const resolved = (detection as DetectionResult | null)?.addresses ?? stored;
+            const selection = this.cleanSelection(raw, resolved, stored);
             const previousTank = (device.getStoreValue('selection') as Selection | null)?.hotwater;
             if (selection.hotwater && previousTank?.inletC !== undefined && raw?.hotwater?.inletC === undefined)
                 selection.hotwater.inletC = previousTank.inletC;

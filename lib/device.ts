@@ -935,6 +935,18 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
                 + 'keeps failing please report it with the app logs.');
     }
 
+    // Which zone the thermostat writes, once per start and un-gated: a thermostat on a zone that
+    // only displays looks exactly like a pump ignoring its writes, and the stored selection is
+    // otherwise invisible in a diagnostic report.
+    private logThermostatZone() {
+        const target = this.role === 'heating' ? this.profile.registerByName['target_temperature'] : undefined;
+        if (!target?.sources || target.sources.length < 2 || !this.hasCapability(target.name))
+            return;
+        const address = resolvedAddress(target, this.getSelection());
+        const source = target.sources.find((s) => s.address === address);
+        this.log(`Thermostat sets ${source?.label.en ?? 'an unlisted address'} (register ${address})`);
+    }
+
     async probeForDetection(onProgress: (pass: number, passes: number) => void, signal?: AbortSignal) {
         if (!this.connection || !this.getAvailable())
             throw new Error(this.homey.__("pair.not_connected"));
@@ -948,6 +960,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         await this.migrateRenamedRegisters();
         await this.migrateMovedGroups().catch(this.error);
         this.debug(`Device init: role ${this.role}, host ${this.host()}, groups [${this.enabledGroupsSummary()}]`);
+        this.logThermostatZone();
 
         const wantedClass = deviceClass(this.profile, this.role, this.getSelection());
         if (this.getClass() !== wantedClass) {

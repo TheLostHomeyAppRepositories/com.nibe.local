@@ -127,7 +127,10 @@ the zone stored by an earlier choice. Review names the chosen zone. The case tha
 only displays and zone 2 controls, so a thermostat fixed on 2505 set a zone that regulates nothing.
 
 The pick lands in the same `Selection.addresses` map as a resolved alternate, so reads, writes and flow
-autocompletes need no special handling. `cleanSelection()` accepts an address only if the register declares
+autocompletes need no special handling. A Repair whose detection offered no question for a `sources`
+register (one live candidate or none, e.g. zone 2 not yet answering on a pump still starting after a power
+cut) keeps the stored address instead of taking detection's first candidate, which used to move the
+thermostat back to zone 1 without a word. Heating logs the zone it sets at every start. `cleanSelection()` accepts an address only if the register declares
 `sources` and actually offers it — the view is untrusted input.
 
 ### Choosing a band
