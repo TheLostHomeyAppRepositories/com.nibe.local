@@ -1059,7 +1059,6 @@
     "settle_widget": {
       "title": "Autopilot-opsætning",
       "help": "Hvad der sker i Autopilot-opsætning",
-      "waiting": "Første opdatering i morgen tidlig.",
       "off": "Viser de første uger, når Autopilot for opvarmning er slået til.",
       "pick": "Vælg din Opvarmning-enhed i widgettens indstillinger.",
       "fits": "Din varmekurve passer allerede.",

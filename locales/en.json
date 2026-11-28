@@ -1059,7 +1059,6 @@
     "settle_widget": {
       "title": "Autopilot Setup",
       "help": "What happens in Autopilot Setup",
-      "waiting": "First update tomorrow morning.",
       "off": "Shows the first weeks once Autopilot heating is on.",
       "pick": "Choose your Heating device in the widget settings.",
       "fits": "Your heat curve already fits.",

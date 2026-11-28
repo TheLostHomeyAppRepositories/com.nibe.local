@@ -1059,7 +1059,6 @@
     "settle_widget": {
       "title": "Autopilot instellen",
       "help": "Wat er gebeurt bij Autopilot instellen",
-      "waiting": "Eerste update morgenochtend.",
       "off": "Toont de eerste weken zodra Autopilot voor verwarming aan staat.",
       "pick": "Kies je Verwarming-apparaat in de widgetinstellingen.",
       "fits": "Je stooklijn klopt al.",

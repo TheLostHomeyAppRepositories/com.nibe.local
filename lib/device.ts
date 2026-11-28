@@ -2660,7 +2660,9 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         }
         const fmt = (v: number) => (v > 0 ? `+${v}` : String(v));
         if (step === 'learning') {
-            if (!summary) return {title, empty: t('waiting')};
+            // No summary only while the history loads after a start: the widget's own loading
+            // state, which asks again in seconds, not a line that reads as the card's news.
+            if (!summary) return {title, loading: true};
             const curve = this.heatCurveStore();
             const start = curve.start;
             const n = Math.max(1, summary.day), of = summary.expect;

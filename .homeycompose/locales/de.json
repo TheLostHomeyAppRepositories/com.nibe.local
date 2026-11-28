@@ -614,7 +614,6 @@
     "settle_widget": {
       "title": "Autopilot einrichten",
       "help": "Was beim Einrichten von Autopilot passiert",
-      "waiting": "Erstes Update morgen früh.",
       "off": "Zeigt die ersten Wochen, sobald Autopilot Heizung an ist.",
       "pick": "Wählen Sie Ihr Heizung-Gerät in den Widget-Einstellungen.",
       "fits": "Ihre Heizkurve passt bereits.",

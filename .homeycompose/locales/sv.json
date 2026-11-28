@@ -614,7 +614,6 @@
     "settle_widget": {
       "title": "Autopilot-inställning",
       "help": "Vad som händer i Autopilot-inställning",
-      "waiting": "Första uppdateringen i morgon bitti.",
       "off": "Visar de första veckorna när Autopilot för uppvärmning är på.",
       "pick": "Välj din Uppvärmning-enhet i widgetens inställningar.",
       "fits": "Din värmekurva passar redan.",

@@ -123,8 +123,12 @@ test('the graph shows only the days since Autopilot Setup started', () => {
 });
 
 test('a restart does not send the card back to Learning while the model loads', () => {
-    const c = card({autopilotSettling: {start: '2026-11-27', days: []}}, undefined as any);
+    const c = card({autopilotSettling: {start: '2026-11-27', days: []}}, null);
     assert.equal(c.empty, undefined);
     assert.equal(c.step, 'Step 2 of 3');
     assert.equal(c.status.text, 'First result tomorrow morning');
+});
+
+test('while the history loads after a start, the card says it is loading', () => {
+    assert.deepEqual(card({}, null), {title: 'Autopilot Setup', loading: true});
 });
