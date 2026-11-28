@@ -416,6 +416,12 @@ export function startLevel(house: HouseParams | undefined, supply: SupplyCurve |
     return clamp(Math.round(comfortBias(house, {supply, heatPerSupplyK}, setpoint, te) * 10) / 10, LEVEL_RANGE);
 }
 
+/** An outside estimate of b (the heat curve's, device.ts `curveLevelEstimate`) as a level:
+ *  within `LEVEL_RANGE`, to 0.1 K. */
+export function levelOf(k: number): number {
+    return clamp(Math.round(k * 10) / 10, LEVEL_RANGE);
+}
+
 /** b moved by `deltaK`, the ring as it is: a new home target (`retarget`), whose slots before it do
  *  not count. */
 export function shiftLevel(state: LevelState, deltaK: number): LevelState {

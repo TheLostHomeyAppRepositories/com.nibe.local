@@ -17,7 +17,7 @@ import {SupplyCurve, curveInputFor} from './curve';
 import {effectivePrice} from './solar-surplus';
 import {Limits, PROFILE_WEIGHT, PresetId} from './presets';
 import {SLOT_MS, slotOf} from './prices';
-import {LevelGains, LevelState, biasPerK, fedLevel, handOver, gapOf, learningShift, levelGains, noteIdle, noteSlot, plannerGap, readSlots, retarget, startLevel, stepLevel} from './level';
+import {LevelGains, LevelState, biasPerK, fedLevel, handOver, gapOf, learningShift, levelGains, levelOf, noteIdle, noteSlot, plannerGap, readSlots, retarget, startLevel, stepLevel} from './level';
 
 /** `test` plans and reports without writing; `live` feeds BT1. */
 export type LiveMode = 'off' | 'test' | 'live';
@@ -399,6 +399,11 @@ export interface FeedHooks {
     /** The level's state, kept across restarts (level.ts `readLevel`). */
     loadLevel?(): LevelState | undefined;
     saveLevel?(state: LevelState): void;
+    /** The level the heat curve in force needs, K, from the history at the offsets measured
+     *  (curve-advice.ts `startRecommendation`): the estimate for a level nothing has learned yet.
+     *  Preferred to the model's own (`startLevel`), whose supply curve is fitted on history at
+     *  whatever offsets were in force and so does not know the one now. */
+    estimateLevel?(): number | undefined;
     /** The plan in force, kept across restarts so a start carries on from it (`FeedResume`). */
     loadResume?(): FeedResume | undefined;
     saveResume?(resume: FeedResume): void;
@@ -1112,8 +1117,11 @@ export class HeatingFeed {
             // A level nothing has learned yet (no usable slot in its ring) is only an estimate: made
             // again from the model at the curve in force, not carried over from a curve since moved.
             const learned = stored?.ring.some((s) => s.usable);
-            this.levelState = stored && (learned || !input?.house)
-                ? stored : {...stored ?? {ring: []}, b: startLevel(input?.house, input?.supply, input?.heatPerSupplyK, setpoint, te)};
+            const estimate = learned ? undefined : this.hooks.estimateLevel?.();
+            this.levelState = stored && (learned || (!input?.house && estimate === undefined))
+                ? stored : {...stored ?? {ring: []}, b: estimate !== undefined && Number.isFinite(estimate)
+                    ? levelOf(estimate)
+                    : startLevel(input?.house, input?.supply, input?.heatPerSupplyK, setpoint, te)};
         }
         return this.levelState;
     }

@@ -85,7 +85,7 @@ test('no pre-heat while the immersion heater runs; coasting is still allowed', (
 /** A fake pump: 5217 writes show on input 1 unless `deaf`. Timers run by hand. */
 function harness(over: {mode?: LiveMode; facts?: Partial<PumpFacts>; sensor?: number; forecast?: number; deaf?: boolean;
     plan?: ShiftInput | undefined; setpoint?: number; indoor?: number; input1?: number;
-    now?: number; level?: LevelState; resume?: FeedResume} = {}) {
+    now?: number; level?: LevelState; resume?: FeedResume; estimate?: number} = {}) {
     let now = over.now ?? 1_800_000 * SLOT_MS + 1000;
     let input1: number | undefined = over.input1;
     const state = {
@@ -104,6 +104,7 @@ function harness(over: {mode?: LiveMode; facts?: Partial<PumpFacts>; sensor?: nu
         indoor: () => (over.indoor === undefined ? undefined : {ti: over.indoor, busy: false}),
         setpoint: () => state.setpoint,
         loadLevel: () => state.level && JSON.parse(JSON.stringify(state.level)),
+        estimateLevel: () => over.estimate,
         saveLevel: (l) => { state.level = JSON.parse(JSON.stringify(l)); state.saves++; },
         loadResume: () => state.resume,
         saveResume: (r) => { state.resume = JSON.parse(JSON.stringify(r)); },
@@ -320,6 +321,15 @@ test('a curve offset change moves the level once, and it is saved', async () => 
     assert.equal(feed.learnedLevel, -25, 'within the level\'s range');
     feed.setLevel(3);
     assert.equal(state.level!.b, 3, 'Heating setup\'s start curve sets it outright');
+});
+
+test('a level nothing has learned is the heat curve\'s estimate at the start, not what was stored', async () => {
+    // The maintainer's 28 Nov: 0.9 K kept at +3 (which needs 14.8 K), handed over to −13 K at +7.
+    const {feed, state} = harness({setpoint: 22.5, level: {b: -13.1, ring: []}, estimate: 0.86});
+    feed.start();
+    await feed.cycle();
+    assert.equal(feed.learnedLevel, 0.9);
+    assert.equal(state.level!.b, 0.9, 'and it is saved');
 });
 
 test('a wait clears at the next slot', async () => {

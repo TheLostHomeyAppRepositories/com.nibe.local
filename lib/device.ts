@@ -2177,6 +2177,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
             },
             saveWarming: (at) => { (at === undefined ? this.unsetStoreValue(WARMING_STORE) : this.setStoreValue(WARMING_STORE, at)).catch(this.error); },
             loadLevel: () => this.storedLevel(),
+            estimateLevel: () => this.curveLevelEstimate(),
             loadResume: () => readResume(this.getStoreValue(RESUME_STORE)),
             saveResume: (resume) => { this.setStoreValue(RESUME_STORE, resume).catch(this.error); },
             saveLevel: (state) => { this.setStoreValue(LEVEL_STORE, state).catch(this.error); },
@@ -2978,6 +2979,19 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
 
     /** The house model's estimate of the level that holds the home target on the curve as fitted
      *  (collector `curveEstimate`); none during Away, when the thermostat is not the home target. */
+    /** The level the offset in force needs (curve-advice.ts `startRecommendation`), K: the estimate
+     *  for a level nothing has learned yet, the same the curve step shows and the start sets. */
+    private curveLevelEstimate(): number | undefined {
+        const offset = this.heatCurveStore().offset;
+        const estimate = this.curveEstimate();
+        return offset === undefined || !estimate ? undefined : startRecommendation({...estimate, offset})?.level;
+    }
+
+    /** Whether the level has learned on live slots: its estimate is then replaced, never reused. */
+    private levelLearned(): boolean {
+        return this.storedLevel()?.ring.some((s) => s.usable) ?? false;
+    }
+
     private curveEstimate() {
         const target = this.homeTarget();
         return this.autopilotAway() || target === undefined ? undefined : this.autopilot?.curveEstimate(target);
@@ -3003,7 +3017,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         const name = this.profile.autopilotFeed?.curveOffset;
         if (this.role !== 'heating' || !name || !this.autopilot) return;
         // Fed live before (the flag, or a level that learned on live slots): the level is learned.
-        if (this.getStoreValue(HEATING_RAN_STORE) === true || this.storedLevel()?.ring.some((s) => s.usable)) return;
+        if (this.getStoreValue(HEATING_RAN_STORE) === true || this.levelLearned()) return;
         await this.startCurveOnce(name);
         // Only once it went through: a write the pump refused is tried again at the next start.
         await this.setStoreValue(HEATING_RAN_STORE, true).catch(this.error);
@@ -3070,7 +3084,10 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         await this.setStoreValue(CURVE_STORE, {...this.heatCurveStore(), choice: value});
         const name = this.profile.autopilotFeed?.curveOffset;
         if (!name || !choiceAppliesStart(this.heatCurveStore(), value, this.heatingMode === 'live')) return undefined;
-        return this.startCurveOnce(name, true);
+        // A level nothing has learned yet is the estimate, set first, then handed over: kept, it
+        // would carry an estimate made for another curve (the maintainer's 0.9 K at +3, 28 Nov,
+        // where +3 needs 14.8 K, handed over to −13 K at +7).
+        return this.startCurveOnce(name, this.levelLearned());
     }
 
     /** What `setCurveChoice(value)` would write now, for Heating setup's review: the same checks,
