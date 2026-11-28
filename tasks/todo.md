@@ -189,6 +189,11 @@ listed here. TEMP(mem), the memory probe, is gone (`lib/mem-probe.ts` deleted, 0
   the test Homey reads them again under 0624c39's rule (counted from Getting started's Saving).
   Remove once the 0624c39 build has run on the test Homey.
 
+- [ ] **TEMP(level unlearn)**, added 2026-11-28 (`lib/device.ts` `tempUnlearnLevel`, the heating
+  feed's `loadLevel` hook): marks the stored level's ring unlearned once (store flag
+  `autopilotLevelUnlearned`), so the maintainer's −13 K level, left by a Save that kept a wrong
+  estimate, is replaced by the heat curve's estimate. Remove once it has run on the test Homey.
+
 - [ ] **TEMP(tank trace)**, added 2026-11-26 (`lib/autopilot/tank-trace.ts`, `lib/device.ts`
   `startTankTrace`/`readWaterMeter`, `test/tank-trace.test.ts`): a line a minute of BT6, BT7, 1575,
   priority, compressor Hz, 62, 697, the litres estimate and the house water meter, to

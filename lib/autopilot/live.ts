@@ -537,6 +537,8 @@ export class HeatingFeed {
     private level = 0;
     private setpoint?: number;
     private levelState?: LevelState;
+    /** An unlearned level waiting for the heat curve's estimate (`ensureLevel`): held, never learned on. */
+    private estimatePending = false;
     /** The level's gains, from the plan's model (defaults while it learns). */
     private gains: LevelGains = {};
     /** The hour slot last logged (`logHour`). */
@@ -1110,18 +1112,27 @@ export class HeatingFeed {
      *  house model's estimate at the coming day's mean outdoor temperature, else 0 (level.ts
      *  `startLevel`). */
     private ensureLevel(input: ShiftInput | undefined, setpoint: number): LevelState {
-        if (!this.levelState) {
-            const stored = this.hooks.loadLevel?.();
+        if (this.levelState && !this.estimatePending) return this.levelState;
+        const stored = this.levelState ?? this.hooks.loadLevel?.();
+        // A level nothing has learned yet (no usable slot in its ring) is only an estimate: made
+        // again at the curve in force, not carried over from a curve since moved. The heat curve's
+        // estimate (`estimateLevel`) needs the house fit, which a start may not have yet: until it
+        // does, the stored level is held and nothing learns on it (`estimatePending`), so the first
+        // slots do not make a wrong level look learned (the maintainer's −13 K, 28 Nov).
+        this.estimatePending = false;
+        if (stored?.ring.some((s) => s.usable)) this.levelState = stored;
+        else if (this.hooks.estimateLevel) {
+            const estimate = this.hooks.estimateLevel();
+            if (estimate !== undefined && Number.isFinite(estimate)) this.levelState = {...stored ?? {ring: []}, b: levelOf(estimate)};
+            else {
+                this.estimatePending = true;
+                this.levelState = stored ?? {ring: [], b: 0};
+            }
+        } else {
             const day = input?.forecast.slice(0, 96).map((f) => f.te);
             const te = day?.length ? day.reduce((a, b) => a + b, 0) / day.length : undefined;
-            // A level nothing has learned yet (no usable slot in its ring) is only an estimate: made
-            // again from the model at the curve in force, not carried over from a curve since moved.
-            const learned = stored?.ring.some((s) => s.usable);
-            const estimate = learned ? undefined : this.hooks.estimateLevel?.();
-            this.levelState = stored && (learned || (!input?.house && estimate === undefined))
-                ? stored : {...stored ?? {ring: []}, b: estimate !== undefined && Number.isFinite(estimate)
-                    ? levelOf(estimate)
-                    : startLevel(input?.house, input?.supply, input?.heatPerSupplyK, setpoint, te)};
+            this.levelState = stored && !input?.house
+                ? stored : {...stored ?? {ring: []}, b: startLevel(input?.house, input?.supply, input?.heatPerSupplyK, setpoint, te)};
         }
         return this.levelState;
     }
@@ -1157,7 +1168,7 @@ export class HeatingFeed {
      *  response steps on what the house had (level.ts `stepResponse`). */
     private noteFed(slot: number, out: ActuatorOutput) {
         const live = this.hooks.mode() === 'live';
-        const usable = live && !this.neutral && this.warmingFor === undefined && !out.clamped.some((c) => LEVEL_BLOCKED.includes(c));
+        const usable = live && !this.neutral && !this.estimatePending && this.warmingFor === undefined && !out.clamped.some((c) => LEVEL_BLOCKED.includes(c));
         this.noteBias(slot, live ? out.bias : 0, usable);
     }
 

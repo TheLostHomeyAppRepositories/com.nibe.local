@@ -85,7 +85,7 @@ test('no pre-heat while the immersion heater runs; coasting is still allowed', (
 /** A fake pump: 5217 writes show on input 1 unless `deaf`. Timers run by hand. */
 function harness(over: {mode?: LiveMode; facts?: Partial<PumpFacts>; sensor?: number; forecast?: number; deaf?: boolean;
     plan?: ShiftInput | undefined; setpoint?: number; indoor?: number; input1?: number;
-    now?: number; level?: LevelState; resume?: FeedResume; estimate?: number} = {}) {
+    now?: number; level?: LevelState; resume?: FeedResume; estimate?: number | (() => number | undefined)} = {}) {
     let now = over.now ?? 1_800_000 * SLOT_MS + 1000;
     let input1: number | undefined = over.input1;
     const state = {
@@ -104,7 +104,7 @@ function harness(over: {mode?: LiveMode; facts?: Partial<PumpFacts>; sensor?: nu
         indoor: () => (over.indoor === undefined ? undefined : {ti: over.indoor, busy: false}),
         setpoint: () => state.setpoint,
         loadLevel: () => state.level && JSON.parse(JSON.stringify(state.level)),
-        estimateLevel: () => over.estimate,
+        ...'estimate' in over ? {estimateLevel: () => typeof over.estimate === 'function' ? over.estimate() : over.estimate} : {},
         saveLevel: (l) => { state.level = JSON.parse(JSON.stringify(l)); state.saves++; },
         loadResume: () => state.resume,
         saveResume: (r) => { state.resume = JSON.parse(JSON.stringify(r)); },
@@ -330,6 +330,19 @@ test('a level nothing has learned is the heat curve\'s estimate at the start, no
     await feed.cycle();
     assert.equal(feed.learnedLevel, 0.9);
     assert.equal(state.level!.b, 0.9, 'and it is saved');
+});
+
+test('a level nothing has learned waits for the heat curve\'s estimate: held, nothing learned on it', async () => {
+    let estimate: number | undefined;
+    const {feed, state, advance} = harness({setpoint: 22.5, level: {b: -13.1, ring: []}, estimate: () => estimate});
+    feed.start();
+    await feed.cycle();
+    assert.equal(feed.learnedLevel, -13.1, 'held while the house fit is not in');
+    assert.ok(!state.level!.ring.some((s) => s.usable), 'and no slot learns on it');
+    estimate = 0.86;
+    advance(SLOT_MS);
+    await feed.cycle();
+    assert.equal(feed.learnedLevel, 0.9, 'the estimate once it is in');
 });
 
 test('a wait clears at the next slot', async () => {

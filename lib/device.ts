@@ -2176,7 +2176,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
                 return Number.isFinite(v) && v > 0 ? v : undefined;
             },
             saveWarming: (at) => { (at === undefined ? this.unsetStoreValue(WARMING_STORE) : this.setStoreValue(WARMING_STORE, at)).catch(this.error); },
-            loadLevel: () => this.storedLevel(),
+            loadLevel: () => this.tempUnlearnLevel(this.storedLevel()), // TEMP(level unlearn)
             estimateLevel: () => this.curveLevelEstimate(),
             loadResume: () => readResume(this.getStoreValue(RESUME_STORE)),
             saveResume: (resume) => { this.setStoreValue(RESUME_STORE, resume).catch(this.error); },
@@ -2985,6 +2985,19 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         const offset = this.heatCurveStore().offset;
         const estimate = this.curveEstimate();
         return offset === undefined || !estimate ? undefined : startRecommendation({...estimate, offset})?.level;
+    }
+
+    /** TEMP(level unlearn): the maintainer's level was handed over to −13 K at +7 on 28 Nov (Save kept
+     *  a wrong estimate), and the slots fed since marked it learned. Once, the ring is marked
+     *  unlearned, so the feed takes the heat curve's estimate (live.ts `ensureLevel`). Remove with
+     *  the other TEMP code (tasks/todo.md). */
+    private tempUnlearnLevel(level: ReturnType<typeof readLevel>) {
+        if (!level || this.getStoreValue('autopilotLevelUnlearned') === 1) return level;
+        const unlearned = {...level, ring: level.ring.map((s) => ({...s, usable: false}))};
+        this.setStoreValue(LEVEL_STORE, unlearned).catch(this.error);
+        this.setStoreValue('autopilotLevelUnlearned', 1).catch(this.error);
+        this.log(`Level: marked unlearned once (b ${level.b.toFixed(2)} K), to be estimated at the curve in force.`);
+        return unlearned;
     }
 
     /** Whether the level has learned on live slots: its estimate is then replaced, never reused. */
