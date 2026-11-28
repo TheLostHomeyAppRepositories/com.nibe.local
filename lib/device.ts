@@ -29,7 +29,7 @@ import {PeriodWatch, pricePeriods, startedTrigger} from './autopilot/heating-flo
 import {AWAY_UNTIL_SETTING, awayUntilLabel, readAwayUntil} from './autopilot/away';
 import {forecastCorrection} from './autopilot/outdoor';
 import {awayAt, handOver, readLevel} from './autopilot/level';
-import {Advice, CurveStore, RECOMMEND_WINDOW_DAYS, REPEAT_DAYS, curveVerdict, isNews, noteDay, readCurveStore, startCurve, startFineTune, startRecommendation, trimShiftFor} from './autopilot/curve-advice';
+import {CurveStore, DEFAULT_STEP_K, RECOMMEND_MIN_DAYS, RECOMMEND_WINDOW_DAYS, REPEAT_DAYS, curveVerdict, isNews, noteDay, readCurveStore, startCurve, startFineTune, startRecommendation, trimShiftFor} from './autopilot/curve-advice';
 import {WidgetData, aimingFor, chargeBands, symmetricAxis, formatDuration, heatingSlots, niceAxis, shiftBars, stripLead, ticks, todaySlots} from './autopilot/widget';
 import {HotwaterUseData, TodayRow, hotwaterWeek, useRuns} from './autopilot/hotwater-use';
 import {TankWidgetData, tankChart} from './autopilot/hotwater-tank';
@@ -2951,21 +2951,29 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
 
     /** For Heating setup: the owner's choice, the change Autopilot made (for Undo), the advice now,
      *  and the offset that holds the home target (`recommend`: the start recommendation, null
-     *  without enough history and during Away). */
+     *  without enough history and during Away), with what it stands on: `readings` in the window
+     *  of `days`, `heatLoss` W per °C, `stepK` supply K per offset step (`measured` across
+     *  `offsets`, else NIBE's example), `supplyK` the supply change that holds the target, `needed`
+     *  the offset for it before the `MAX_STEPS` limit. A fact the model lacks is left out. `wait`:
+     *  too little history yet (`days` of the `needed`), else null. */
     heatCurveStatus() {
         const store = this.heatCurveStore();
         const target = this.homeTarget();
-        const rec = store.offset === undefined ? undefined : this.curveRecommendation(store.offset);
+        const estimate = this.curveEstimate();
+        const rec = store.offset === undefined ? undefined : startRecommendation({...estimate, offset: store.offset});
+        const stepK = estimate?.stepK !== undefined && estimate.stepK > 0 ? estimate.stepK : DEFAULT_STEP_K;
+        const house = rec ? undefined : this.autopilot?.houseSummary();
         return {choice: store.choice, offset: store.offset ?? null,
             adjusted: store.adjusted ? {from: store.adjusted.from, to: store.adjusted.to, at: store.adjusted.at} : null,
             advice: store.told && dayNumber(Date.now()) - store.told.day < REPEAT_DAYS ? store.told : null,
-            recommend: rec && target !== undefined ? {from: rec.from, to: rec.to, target, days: RECOMMEND_WINDOW_DAYS} : null};
-    }
-
-    /** The offset that holds the home target (curve-advice.ts `startRecommendation`), from the curve
-     *  offset in force `offset`; undefined without enough to go on, and during Away. */
-    private curveRecommendation(offset: number): Advice | undefined {
-        return startRecommendation({...this.curveEstimate(), offset});
+            recommend: rec && target !== undefined && estimate ? {from: rec.from, to: rec.to, target,
+                days: estimate.windowDays ?? RECOMMEND_WINDOW_DAYS, needed: rec.from + Math.round(rec.supplyK / stepK),
+                supplyK: rec.supplyK, stepK, measured: estimate.stepK !== undefined && estimate.stepK > 0,
+                ...estimate.offsets?.length ? {offsets: estimate.offsets} : {},
+                ...estimate.readings !== undefined ? {readings: estimate.readings} : {},
+                ...estimate.heatLoss !== undefined ? {heatLoss: Math.round(estimate.heatLoss)} : {}} : null,
+            wait: house && !house.ready && house.days < RECOMMEND_MIN_DAYS && !this.autopilotAway()
+                ? {days: house.days, needed: RECOMMEND_MIN_DAYS} : null};
     }
 
     /** The house model's estimate of the level that holds the home target on the curve as fitted

@@ -55,6 +55,8 @@ export interface SupplyCurve {
     /** Supply K per offset step, when points at more than one offset were fitted together. The
      *  curve itself is at the offset of the newest point. */
     offsetGain?: number;
+    /** The offsets that gain was measured across, ascending (with `offsetGain` only). */
+    offsets?: number[];
     /** That offset, when the points carry one. */
     offset?: number;
 }
@@ -186,7 +188,10 @@ function solveCurve(usable: CurvePoint[], current: number | undefined): SupplyCu
     if (!s) return undefined;
     const curve: SupplyCurve = {knots, supply: nonIncreasing(s.slice(0, n), weight.map((w) => w + 1e-3)), points: usable.length,
         ...current !== undefined ? {offset: current} : {}};
-    if (shifted) curve.offsetGain = s[n];
+    if (shifted) {
+        curve.offsetGain = s[n];
+        curve.offsets = [...new Set(usable.map((p) => p.offset).filter((o): o is number => o !== undefined))].sort((a, b) => a - b);
+    }
     return curve;
 }
 

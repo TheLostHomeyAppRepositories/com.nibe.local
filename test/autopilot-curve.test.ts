@@ -97,6 +97,7 @@ test('points at several offsets are one curve plus a learned shift per step', ()
     const curve = fitSupplyCurve(points)!;
     assert.ok(Math.abs(curve.offsetGain! - 1.53) < 0.05, `${curve.offsetGain}`);
     assert.equal(curve.points, 276);
+    assert.deepEqual(curve.offsets, [2, 3, 5], 'the offsets the step was measured across, for Heating setup');
     // The curve returned is at the newest offset, over the range all three traced.
     for (const x of [1, 3, 5, 7]) assert.ok(Math.abs(supplyAt(curve, x) - measured(x)) < 0.3, `${x}`);
     assert.match(curveLine(curve), /1\.5\d K per offset step$/);
@@ -110,6 +111,7 @@ test('points at several offsets are one curve plus a learned shift per step', ()
     // An earlier offset that shares no stretch of the curve with the rest is left out.
     const apart = fitSupplyCurve([...at(2, 10, 18, 100), ...at(5, -2, 6, 100)])!;
     assert.equal(apart.offsetGain, undefined);
+    assert.equal(apart.offsets, undefined);
     assert.equal(apart.points, 100);
     // A shift that comes out implausible falls back to the newest offset alone.
     const wild = fitSupplyCurve([...at(2, 0, 8, 100).map((p) => ({...p, supply: p.supply + 30})), ...at(5, 0, 8, 100)])!;

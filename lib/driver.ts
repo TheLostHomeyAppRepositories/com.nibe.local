@@ -1360,6 +1360,7 @@ export abstract class NibePumpDriver extends Driver {
         // Heat curve advice (autopilot/curve-advice.ts): the owner's choice, and Undo.
         if (device.role === 'heating') {
             session.setHandler('heating_curve', async (data: any) => ({applied: await device.setCurveChoice(data?.value) ?? null}));
+            session.setHandler('heating_curve_status', async () => device.heatCurveStatus());
             session.setHandler('heating_curve_undo', async () => { await device.undoCurveAdjust(); return device.heatCurveStatus(); });
         }
         // The comfort range from setup's range step (Repair): one of the explained ranges.

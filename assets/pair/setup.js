@@ -67,6 +67,8 @@ function NibeSetup(options) {
     var savedNow = [];
     var LOCAL = {smart_choose: true, hotwater_household: true, hotwater_reserve: true, hotwater_legionella: true, heating_range: true, heating_curve: true};
     function emit(event, data) {
+        // Pairing has no device, so no curve history: the status smart_status gave, if any.
+        if (options.mode === 'pair' && event === 'heating_curve_status') return Promise.resolve(ap.status && ap.status.curve || null);
         if (options.mode === 'pair' && LOCAL[event]) {
             var saved = ap.saved = ap.saved || {};
             if (event === 'smart_choose') saved.mode = data.value;
@@ -696,39 +698,30 @@ function NibeSetup(options) {
     function rangeThenCurve() { rangeStep(function () { curveStep(pumpStep, rangeThenCurve); }, expect); }
     function signed(v) { return v > 0 ? '+' + v : String(v); }
     /** Who changes the curve offset (curve-advice.ts): Autopilot or the owner, told in the Timeline.
-     *  With enough history the step names the offset that holds the thermostat (`recommend`), which
-     *  Autopilot sets when it starts with "auto"; without it, the offset is changed once Autopilot
-     *  has learned how far off the curve is. */
+     *  The step reads the curve status afresh (`heating_curve_status`): grey rows while it does,
+     *  then what the recommendation stands on, row by row, then the recommendation on a scale of
+     *  offsets, then the choice. Only facts the status has are shown; with reduced motion all at
+     *  once. Without enough history it says how many days are left. */
+    var CURVE_WINDOW_DAYS = 14;
+    var OFFSET_RANGE = [-10, 10];
     function curveStep(next, from) {
         var st = ap.status || {};
         var choice = ap.curve || (st.curve && st.curve.choice) || 'auto';
-        var rec = st.curve && st.curve.recommend;
-        var options;
-        if (rec) {
-            var target = Number(rec.target).toFixed(1).replace('.', a('decimal')) + ' °C';
-            var to = signed(rec.to);
-            var fits = rec.to === rec.from;
-            clear(setupTitle(), a(fits ? 'curve_fits_intro' : rec.to > rec.from ? 'curve_low_intro' : 'curve_high_intro', {target: target}));
-            var list = el('ul', undefined, 'setup-range-facts');
-            [[a('curve_fact_now'), signed(rec.from)], [a('curve_fact_holds', {target: target, n: rec.days}), a('curve_fact_about', {to: to})]]
-                .forEach(function (r) { var li = el('li'); li.append(el('span', r[0]), el('b', r[1])); list.appendChild(li); });
-            shell.appendChild(list);
-            options = fits ? [
-                {id: 'auto', title: a('curve_auto'), description: a('curve_fits_auto_desc')},
-                {id: 'self', title: a('curve_self'), description: a('curve_fits_self_desc')},
-            ] : [
-                {id: 'auto', title: a('curve_set'), description: a('curve_set_desc', {to: to})},
-                {id: 'self', title: a('curve_self'), description: a('curve_self_set_desc', {to: to})},
-            ];
-        } else {
-            clear(setupTitle(), a('curve_intro'));
-            options = [
-                {id: 'auto', title: a('curve_auto'), description: a('curve_auto_desc')},
-                {id: 'self', title: a('curve_self'), description: a('curve_self_desc')},
-            ];
-        }
+        var run = curveStep.run = {};
+        var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var known = st.curve && st.curve.recommend;
+        clear(setupTitle(), a('curve_checking', {n: known ? known.days : CURVE_WINDOW_DAYS}));
         view.querySelector('.pair-hero-title').textContent = a('curve_title');
-        shell.appendChild(radios('ap-curve', options, choice, function (id) { choice = id; }));
+        var head = el('p', a('curve_based_on'), 'cv-facts-h');
+        var list = el('ul', undefined, 'setup-range-facts cv-facts');
+        // Pairing has no history to read: nothing to wait for.
+        var waiting = options.mode === 'pair' ? 0 : 4;
+        for (var i = 0; i < waiting; i++) {
+            var li = el('li', undefined, 'cv-wait'); li.setAttribute('aria-hidden', 'true');
+            li.append(el('i', undefined, 'cv-skel is-label'), el('i', undefined, 'cv-skel'));
+            list.appendChild(li);
+        }
+        shell.append(head, list);
         var go = button(t('next'), function () {
             emit('heating_curve', {value: choice}).then(function (res) {
                 // A curve the step set on the pump right away: Repair's review lists it as saved.
@@ -736,7 +729,169 @@ function NibeSetup(options) {
                 ap.curve = choice; next();
             }).catch(fail);
         }, true);
+        go.disabled = true;
         shell.appendChild(go); back(from);
+        emit('heating_curve_status').then(function (curve) {
+            if (curve && ap.status) ap.status.curve = curve;
+            return curve;
+        }, function (err) { fail(err); return st.curve; }).then(function (curve) {
+            if (curveStep.run === run) curveReveal(curve || null, list, head, go, run, still, function (id) { choice = id; }, choice);
+        });
+    }
+    function num(v, digits) { return Number(v).toFixed(digits).replace('.', a('decimal')); }
+    function count(v) {
+        try { return new Intl.NumberFormat(document.documentElement.lang || undefined).format(v); } catch (e) { return String(v); }
+    }
+    function offsetList(offsets) {
+        var s = offsets.map(signed);
+        return s.length < 2 ? s.join('') : s.slice(0, -1).join(', ') + ' ' + a('hw_and') + ' ' + s[s.length - 1];
+    }
+    function inDays(n) { return n === 1 ? a('curve_later_one') : a('curve_later', {n: n}); }
+    /** The curve step once the status is in: rows 150 ms apart, then the rest. */
+    function curveReveal(curve, list, head, go, run, still, pick, choice) {
+        var rec = curve && curve.recommend;
+        var wait = !rec && curve && curve.wait;
+        var later = function (ms, fn) {
+            if (still) { fn(); return; }
+            setTimeout(function () { if (curveStep.run === run) fn(); }, ms);
+        };
+        var rows = [], intro, choices, fits = false, left = 0;
+        if (rec) {
+            var target = num(rec.target, 1) + ' °C';
+            var to = signed(rec.to);
+            fits = rec.to === rec.from;
+            intro = a(fits ? 'curve_fits_intro' : rec.to > rec.from ? 'curve_low_intro' : 'curve_high_intro', {target: target});
+            if (typeof rec.readings === 'number') rows.push([a('curve_fact_readings', {n: rec.days}), a('curve_fact_readings_value', {count: count(rec.readings)})]);
+            if (typeof rec.heatLoss === 'number') rows.push([a('curve_fact_heatloss'), a('curve_fact_heatloss_value', {w: count(rec.heatLoss)})]);
+            rows.push([!rec.measured ? a('curve_fact_step_default') : rec.offsets ? a('curve_fact_step_at', {offsets: offsetList(rec.offsets)}) : a('curve_fact_step_measured'),
+                a('curve_fact_step_value', {k: num(rec.stepK, 1)})]);
+            var change = rec.needed !== rec.from;
+            rows.push([!change ? a('curve_fact_hold', {target: target})
+                : a(rec.supplyK > 0 ? 'curve_fact_need_up' : 'curve_fact_need_down', {target: target, k: num(Math.abs(rec.supplyK), 1)}),
+                a('curve_fact_about', {to: signed(rec.needed)})]);
+            choices = fits ? [
+                {id: 'auto', title: a('curve_auto'), description: a('curve_fits_auto_desc')},
+                {id: 'self', title: a('curve_self'), description: a('curve_fits_self_desc')},
+            ] : [
+                {id: 'auto', title: a('curve_set'), description: a('curve_set_desc', {to: to})},
+                {id: 'self', title: a('curve_self'), description: a('curve_self_set_desc', {to: to})},
+            ];
+        } else {
+            intro = a('curve_intro', {n: wait ? wait.needed : 7});
+            if (wait) {
+                left = Math.max(1, wait.needed - wait.days);
+                var meter = el('span', undefined, 'cv-meter'); var fill = el('i');
+                fill.style.width = Math.min(100, 100 * wait.days / wait.needed) + '%'; meter.appendChild(fill);
+                rows.push([a('curve_fact_history'), a('curve_fact_history_value', {days: wait.days, needed: wait.needed}), meter]);
+                rows.push([a('curve_fact_heatloss'), inDays(left), null, 'cv-later']);
+                rows.push([a('curve_rec_label'), inDays(left), null, 'cv-later']);
+            }
+            choices = [
+                {id: 'auto', title: a('curve_auto'), description: a('curve_auto_desc')},
+                {id: 'self', title: a('curve_self'), description: wait
+                    ? a(left === 1 ? 'curve_self_wait_desc_one' : 'curve_self_wait_desc', {n: left}) : a('curve_self_desc')},
+            ];
+        }
+        view.querySelector('.pair-hero-sub').textContent = intro;
+        var waiting = Array.from(list.children);
+        waiting.slice(rows.length).forEach(function (n) { n.remove(); });
+        if (!rows.length) head.remove();
+        rows.forEach(function (r, k) {
+            later(k * 150, function () {
+                var li = waiting[k] || list.appendChild(el('li'));
+                li.className = (r[3] || '') + (still ? '' : ' cv-in');
+                li.removeAttribute('aria-hidden');
+                li.replaceChildren(el('span', r[0]), el('b', r[1]));
+                if (r[2]) li.appendChild(r[2]);
+            });
+        });
+        var at = rows.length ? (rows.length - 1) * 150 + 250 : 0;
+        var box = rec ? curveBox(rec, fits, still) : null;
+        if (box) {
+            later(at, function () { list.after(box.node); box.slide(); });
+            at += fits ? 250 : 650;
+        }
+        var radiosBox = radios('ap-curve', choices, choice, pick);
+        var note = wait ? el('p', a(left === 1 ? 'curve_wait_note_one' : 'curve_wait_note', {n: left}), 'cv-note cv-wait-note') : null;
+        later(at, function () {
+            if (!still) radiosBox.classList.add('cv-in');
+            if (note) { if (!still) note.classList.add('cv-in'); go.before(note); }
+            go.before(radiosBox);
+            go.disabled = false;
+        });
+    }
+    /** The recommendation and its scale of offsets: now, the offsets the step was measured at,
+     *  the offset needed (unrounded) and the one recommended, which slides there from now. */
+    function curveBox(rec, fits, still) {
+        var node = el('section', undefined, 'cv-rec' + (still ? '' : ' cv-in'));
+        node.appendChild(el('div', a(fits ? 'curve_rec_label_fits' : 'curve_rec_label'), 'cv-rec-label'));
+        var value = el('div', undefined, 'cv-rec-value');
+        if (fits) value.append(el('span', signed(rec.to), 'to'), el('span', a('curve_no_change'), 'same'));
+        else value.append(el('span', signed(rec.from), 'from'), el('span', '→', 'arr'), el('span', signed(rec.to), 'to'));
+        node.appendChild(value);
+        var offsets = rec.measured && rec.offsets ? rec.offsets : null;
+        var needAt = rec.from + rec.supplyK / rec.stepK;
+        var marks = [rec.from, rec.to, rec.needed].concat(offsets || []);
+        var lo = Math.max(OFFSET_RANGE[0], Math.min.apply(null, marks)), hi = Math.min(OFFSET_RANGE[1], Math.max.apply(null, marks));
+        // At least five offsets on the scale, so a one-step change still reads as a scale.
+        for (var grow = 0; hi - lo < 4 && grow < 8; grow++) {
+            if (grow % 2 === 0 && hi < OFFSET_RANGE[1]) hi++; else if (lo > OFFSET_RANGE[0]) lo--;
+        }
+        var X0 = 70, X1 = 342;
+        var x = function (v) { return X0 + (v - lo) * (X1 - X0) / (hi - lo); };
+        var supplyRow = !fits && rec.measured;
+        var svg = svgEl('svg', {viewBox: '0 18 364 ' + (supplyRow ? 86 : 66), 'class': 'cv-chart', role: 'img',
+            'aria-label': a('curve_aria', {from: signed(rec.from), need: signed(rec.needed), to: signed(rec.to)})});
+        if (offsets) {
+            var r0 = Math.max(X0 - 10, x(offsets[0]) - 14), r1 = Math.min(X1 + 14, x(offsets[offsets.length - 1]) + 14);
+            svg.appendChild(svgEl('rect', {x: r0, y: 26, width: r1 - r0, height: 40, rx: 9, 'class': 'cv-measured'}));
+        }
+        svg.appendChild(svgEl('line', {x1: X0, y1: 46, x2: X1 + 8, y2: 46, 'class': 'cv-axis'}));
+        var spacing = (X1 - X0) / (hi - lo);
+        for (var k = lo; k <= hi; k++) {
+            var strong = k === rec.to || (!fits && k === rec.from);
+            svg.appendChild(svgEl('line', {x1: x(k), y1: 42, x2: x(k), y2: 50, 'class': 'cv-tick'}));
+            if (spacing >= 26 || strong || (k - lo) % 2 === 0)
+                svg.appendChild(svgEl('text', {x: x(k), y: 78, 'text-anchor': 'middle', 'class': strong ? 'is-strong' : 'is-soft'}, signed(k)));
+            if (supplyRow && (spacing >= 34 || k === rec.from || k === rec.to))
+                svg.appendChild(svgEl('text', {x: x(k), y: 97, 'text-anchor': 'middle', 'class': 'is-dim'},
+                    k === rec.from ? a('curve_scale_now') : (k > rec.from ? '+' : '−') + num(Math.abs((k - rec.from) * rec.stepK), 1)));
+        }
+        svg.appendChild(svgEl('text', {x: 0, y: 78, 'class': 'is-dim'}, a('curve_scale_offset')));
+        if (supplyRow) svg.appendChild(svgEl('text', {x: 0, y: 97, 'class': 'is-dim'}, a('curve_scale_supply')));
+        var dir = rec.to > rec.from ? 1 : -1;
+        if (!fits) {
+            var a0 = x(rec.from) + 10 * dir, a1 = x(rec.to) - 14 * dir;
+            svg.appendChild(svgEl('path', {d: 'M' + a0 + ' 46 H' + a1, 'class': 'cv-arrow'}));
+            svg.appendChild(svgEl('path', {d: 'M' + (a1 - 6 * dir) + ' 41 L' + (a1 + dir) + ' 46 L' + (a1 - 6 * dir) + ' 51', 'class': 'cv-arrow'}));
+            var steps = Math.abs(rec.to - rec.from);
+            svg.appendChild(svgEl('text', {x: (a0 + a1) / 2, y: 37, 'text-anchor': 'middle', 'class': 'is-soft'},
+                steps === 1 ? a('curve_step_one') : a('curve_steps', {n: steps})));
+            svg.appendChild(svgEl('circle', {cx: x(rec.from), cy: 46, r: 6, 'class': 'cv-now'}));
+        }
+        var needX = Math.max(X0 - 8, Math.min(X1 + 8, x(needAt)));
+        svg.appendChild(svgEl('rect', {x: needX - 1.5, y: 32, width: 3, height: 28, rx: 1.5, 'class': 'cv-need'}));
+        // At rest where it belongs; the slide only moves it in from now.
+        var dot = svg.appendChild(svgEl('circle', {cx: x(rec.to), cy: 46, r: 7.5, 'class': 'cv-dot'}));
+        if (!fits && !still) dot.style.transform = 'translateX(' + (x(rec.from) - x(rec.to)) + 'px)';
+        node.appendChild(svg);
+        var legend = el('ul', undefined, 'cv-legend');
+        var key = function (cls, text) { var item = el('li'); item.append(el('i', undefined, 'k ' + cls), document.createTextNode(text)); legend.appendChild(item); };
+        if (fits) key('k-rec', a('curve_key_now'));
+        else key('k-now', a(offsets && offsets.indexOf(rec.from) >= 0 ? 'curve_key_now' : 'curve_key_now_estimated'));
+        if (offsets) key('k-meas', a('curve_key_measured'));
+        key('k-need', a('curve_key_needed'));
+        if (!fits) key('k-rec', a('curve_key_recommended'));
+        node.appendChild(legend);
+        if (!fits) node.appendChild(el('p', a('curve_note'), 'cv-note'));
+        /** The dot slides from now to the recommendation once the block has faded in (CSS, 500 ms). */
+        function slide() {
+            if (fits || still) return;
+            // Its starting place must be drawn once, or there is nothing to move from.
+            void dot.getBoundingClientRect();
+            setTimeout(function () { dot.classList.add('is-sliding'); dot.style.transform = ''; }, 150);
+        }
+        return {node: node, slide: slide};
     }
     /** What the pump needs for this combination of indoor source and Smart mode, in one list. */
     function pumpStep() {

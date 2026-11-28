@@ -285,21 +285,32 @@ export class AutopilotCollector {
      *  hold `setpoint` on the curve as the fit has it (at `fitOffset`, the offset its newest points ran at), from the house model and the learned heat curve at the
      *  mean outdoor temperature of the last `RECOMMEND_WINDOW_DAYS` (trim.ts `comfortBias`), the
      *  curve's gain and step there, and what the fit stands on. Undefined without a model, a learned
-     *  curve or a day of outdoor readings. Reads only. */
+     *  curve or a day of outdoor readings. For Heating setup also what it stands on: `readings`,
+     *  quarter-hours of the window with indoor, outdoor and heating all read (not partial);
+     *  `windowDays`, the days the window spans (at most `RECOMMEND_WINDOW_DAYS`); `heatLoss`, W per
+     *  K once plausible (insights.ts); `offsets`, the offsets `stepK` was measured across. Reads only. */
     curveEstimate(setpoint: number): {level: number; te: number; curveGain: number; stepK?: number; fitOffset?: number; days: number;
-        ready: boolean} | undefined {
+        ready: boolean; readings: number; windowDays: number; heatLoss?: number; offsets?: number[]} | undefined {
         const fit = this.fit;
         const pump = fit?.pump;
         if (!fit?.params || !fit.curve || !pump?.supply || !(pump.heatPerSupplyK! > 0) || !Number.isFinite(setpoint)) return undefined;
         const range = this.history.range();
         const last = range[range.length - 1];
-        const te = last === undefined ? [] : range.filter((s) => s > last - RECOMMEND_WINDOW_DAYS * 96)
-            .map((s) => this.history.get(s)!.te).filter(Number.isFinite);
+        const window = last === undefined ? [] : range.filter((s) => s > last - RECOMMEND_WINDOW_DAYS * 96);
+        const te = window.map((s) => this.history.get(s)!.te).filter(Number.isFinite);
         if (te.length < 96) return undefined;
         const mean = te.reduce((a, b) => a + b, 0) / te.length;
         const level = comfortBias(fit.params, {supply: pump.supply, heatPerSupplyK: pump.heatPerSupplyK}, setpoint, mean);
+        const readings = window.filter((s) => {
+            const v = this.history.get(s)!;
+            return Number.isFinite(v.ti) && Number.isFinite(v.te) && Number.isFinite(v.qmeter) && !(v.flags & FLAG.partial);
+        }).length;
+        const heatLoss = houseInsights(fit)?.heatLoss;
         return {level, te: mean, curveGain: gainBetween(fit.curve, mean - 5, mean + 5), stepK: fit.curve.offsetGain,
-            ...fit.curve.offset !== undefined ? {fitOffset: fit.curve.offset} : {}, days: fit.validDays, ready: this.readyAt !== undefined};
+            ...fit.curve.offset !== undefined ? {fitOffset: fit.curve.offset} : {}, days: fit.validDays, ready: this.readyAt !== undefined,
+            readings, windowDays: Math.min(RECOMMEND_WINDOW_DAYS, Math.ceil((last - window[0] + 1) / 96)),
+            ...heatLoss !== undefined ? {heatLoss} : {},
+            ...fit.curve.offsetGain !== undefined && fit.curve.offsets?.length ? {offsets: fit.curve.offsets} : {}};
     }
 
     /** Whether Homey Energy gives this home dynamic prices (anything to shift against). */

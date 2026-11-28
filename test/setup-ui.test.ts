@@ -513,3 +513,19 @@ test('Autopilot with Homey sensors sent as BT50: the same sensors, only read, an
     assert.equal(f.emitted.some((e) => e.name === 'activate_indoor'), false);
     f.dom.window.close();
 });
+
+test('the Heating curve step\'s strings exist in all six languages, with the same keys in each', () => {
+    const js = readFileSync('assets/pair/setup.js', 'utf8');
+    const step = js.slice(js.indexOf('function curveStep('), js.indexOf('function pumpStep('));
+    const used = new Set([...step.matchAll(/'((?:curve|saved_curve|hw_and|decimal)[a-z_]*)'/g)].map((m) => m[1]));
+    for (const key of ['curve_checking', 'curve_wait_note', 'curve_fact_step_at', 'curve_aria', 'hw_and']) assert.ok(used.has(key), key);
+    const smart = (lang: string) => JSON.parse(readFileSync(`locales/${lang}.json`, 'utf8')).pair.setup.smart;
+    const curveKeys = (o: any) => Object.keys(o).filter((k) => k.startsWith('curve_')).sort();
+    for (const lang of ['en', 'sv', 'nl', 'de', 'no', 'da']) {
+        const strings = smart(lang);
+        assert.deepEqual([...used].filter((k) => typeof strings[k] !== 'string' || !strings[k]), [], `${lang} is missing curve step strings`);
+        assert.deepEqual(curveKeys(strings), curveKeys(smart('en')), `${lang} curve keys`);
+    }
+    // Keys the step no longer uses are gone.
+    for (const dead of ['curve_fact_now', 'curve_fact_holds']) assert.equal(smart('en')[dead], undefined, dead);
+});

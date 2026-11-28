@@ -75,7 +75,7 @@ function heating(choice: 'auto' | 'self', stored: Record<string, any> = {}, esti
     let offset = at;
     Object.assign(d, {
         profile: sProfile, role: 'heating',
-        autopilot: {curveEstimate: () => estimate ?? undefined, curveFacts: () => ({curveGain: GAIN, stepK: DEFAULT_STEP_K})},
+        autopilot: {curveEstimate: () => estimate ?? undefined, houseSummary: () => undefined, curveFacts: () => ({curveGain: GAIN, stepK: DEFAULT_STEP_K})},
         getCapabilityValue: (id: string) => (id === 'target_temperature' ? 22.5 : undefined),
         hasCapability: () => false,
         getStoreValue: (k: string) => store.get(k), setStoreValue: async (k: string, v: any) => { store.set(k, v); },
@@ -137,7 +137,8 @@ test('start with a curve that fits, or too little history: nothing written or to
 
 test('Heating setup gets the recommendation with the target and its window', () => {
     const {d} = heating('auto', {autopilotHeatCurve: {choice: 'auto', samples: [], offset: 3}});
-    assert.deepEqual(d.heatCurveStatus().recommend, {from: 3, to: 6, target: 22.5, days: 14});
+    assert.deepEqual(d.heatCurveStatus().recommend, {from: 3, to: 6, target: 22.5, days: 14, needed: 6, supplyK: 3 * DEFAULT_STEP_K,
+        stepK: DEFAULT_STEP_K, measured: true});
     const none = heating('auto', {autopilotHeatCurve: {choice: 'auto', samples: [], offset: 3}}, null);
     assert.equal(none.d.heatCurveStatus().recommend, null);
 });
@@ -210,4 +211,41 @@ test('an owner change the same day as Autopilot\'s write counts when it came aft
     const at = {...base, level: levelFor(3), ranBefore: false, choice: 'auto' as const, away: false, today: 100, wrote: 100, changed: 100};
     assert.equal(startCurve({...at, ownerSince: false})!.write, false);
     assert.equal(startCurve({...at, ownerSince: true})!.write, true);
+});
+
+test('Heating setup, a curve too low: what the recommendation stands on, and the offset needed before the 3-step limit', () => {
+    const stepK = 1.53;
+    const {d} = heating('auto', {autopilotHeatCurve: {choice: 'auto', samples: [], offset: 3}},
+        {level: 6.2 / GAIN, te: 2, curveGain: GAIN, stepK, offsets: [5, 6, 7], days: 14, ready: false, readings: 1308, windowDays: 14, heatLoss: 271.6});
+    const status = d.heatCurveStatus();
+    assert.ok(Math.abs(status.recommend.supplyK - 6.2) < 1e-9);
+    assert.deepEqual({...status.recommend, supplyK: undefined}, {from: 3, to: 3 + MAX_STEPS, target: 22.5, days: 14, needed: 7,
+        supplyK: undefined, stepK, measured: true, offsets: [5, 6, 7], readings: 1308, heatLoss: 272});
+    assert.equal(status.wait, null);
+});
+
+test('Heating setup, a curve that fits: needed and recommended are the offset in force; a step not measured is NIBE\'s', () => {
+    const {d} = heating('auto', {autopilotHeatCurve: {choice: 'auto', samples: [], offset: 6}},
+        {level: 0.3 / GAIN, te: 2, curveGain: GAIN, days: 9, ready: true, readings: 700, windowDays: 9}, 6);
+    const rec = d.heatCurveStatus().recommend;
+    assert.deepEqual([rec.from, rec.to, rec.needed, rec.days, rec.readings], [6, 6, 6, 9, 700]);
+    assert.deepEqual([rec.stepK, rec.measured], [DEFAULT_STEP_K, false]);
+    // What the model does not have is left out, never filled in.
+    assert.equal('offsets' in rec || 'heatLoss' in rec, false);
+});
+
+test('Heating setup with too little history: no recommendation, the days it has and needs', () => {
+    const {d} = heating('auto', {autopilotHeatCurve: {choice: 'auto', samples: [], offset: 3}}, null);
+    const summary = {days: 2, ready: false};
+    d.autopilot.houseSummary = () => summary;
+    assert.deepEqual([d.heatCurveStatus().recommend, d.heatCurveStatus().wait], [null, {days: 2, needed: RECOMMEND_MIN_DAYS}]);
+    // Enough days (or a ready model) without a recommendation, no model, or Away: nothing to count down.
+    summary.days = RECOMMEND_MIN_DAYS;
+    assert.equal(d.heatCurveStatus().wait, null);
+    summary.days = 2;
+    d.autopilotAway = () => true;
+    assert.equal(d.heatCurveStatus().wait, null);
+    d.autopilotAway = () => false;
+    d.autopilot.houseSummary = () => undefined;
+    assert.equal(d.heatCurveStatus().wait, null);
 });

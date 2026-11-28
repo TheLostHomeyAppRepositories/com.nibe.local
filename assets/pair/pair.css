@@ -1057,3 +1057,52 @@ body {
 
 /* Two links in one row (Change, Undo) need room between them. */
 .setup-shell button.setup-small-action + button.setup-small-action { margin-left: 1.2em; }
+
+/* Heating curve step (setup.js `curveStep`): what the recommendation stands on, then the
+   recommendation on a scale of curve offsets. */
+.setup-shell .cv-facts-h { margin: .2em 0 .1em; font-size: .82em; font-weight: 600; opacity: .6; }
+.setup-shell .cv-facts b { font-weight: 600; }
+.setup-shell .cv-skel { display: block; height: .95em; width: 7.5em; margin: .2em 0 .1em; border-radius: 6px; background: rgba(128, 128, 128, .18); }
+.setup-shell .cv-skel.is-label { height: .75em; width: 13em; }
+.setup-shell .cv-later b { opacity: .45; font-weight: 500; }
+.setup-shell .cv-meter { display: block; height: 6px; margin: .45em 0 .15em; border-radius: 3px; background: rgba(128, 128, 128, .2); overflow: hidden; opacity: 1; }
+.setup-shell .cv-meter i { display: block; height: 100%; border-radius: 3px; background: var(--sel); }
+.setup-shell .cv-rec { margin: .9em 0 .2em; padding: 1em 1em .8em; border-radius: 16px; background: var(--fill); border: 1px solid var(--hair);
+    --need: #c4580d; --meas-b: rgba(10, 132, 255, .35); --bgc: #f4f4f4; }
+.setup-shell .cv-rec-label { font-size: .85em; opacity: .72; }
+.setup-shell .cv-rec-value { display: flex; align-items: baseline; gap: .4em; margin: .1em 0 .35em; font-size: 1.7em; font-weight: 700;
+    font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.setup-shell .cv-rec-value .from { font-weight: 500; opacity: .5; }
+.setup-shell .cv-rec-value .arr { font-weight: 400; opacity: .45; font-size: .8em; }
+.setup-shell .cv-rec-value .to { color: var(--sel); }
+.setup-shell .cv-rec-value .same { font-size: .55em; font-weight: 500; opacity: .6; letter-spacing: 0; }
+.setup-shell svg.cv-chart { display: block; width: 100%; height: auto; overflow: visible; }
+.setup-shell svg.cv-chart text { font-size: 11px; fill: currentColor; }
+.setup-shell svg.cv-chart text.is-strong { font-weight: 700; }
+.setup-shell svg.cv-chart text.is-soft { opacity: .7; }
+.setup-shell svg.cv-chart text.is-dim { opacity: .6; }
+.setup-shell svg.cv-chart .cv-measured { fill: var(--sel-tint); stroke: var(--meas-b); }
+.setup-shell svg.cv-chart .cv-axis { stroke: currentColor; opacity: .3; stroke-width: 1.5; }
+.setup-shell svg.cv-chart .cv-tick { stroke: currentColor; opacity: .35; }
+.setup-shell svg.cv-chart .cv-arrow { fill: none; stroke: var(--sel); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.setup-shell svg.cv-chart .cv-now { fill: var(--bgc); stroke: currentColor; stroke-dasharray: 2.5 2; stroke-width: 1.5; opacity: .85; }
+.setup-shell svg.cv-chart .cv-need { fill: var(--need); }
+.setup-shell svg.cv-chart .cv-dot { fill: var(--sel); }
+.setup-shell svg.cv-chart .cv-dot.is-sliding { transition: transform .5s cubic-bezier(.65, 0, .35, 1); }
+.setup-shell .cv-legend { display: flex; flex-wrap: wrap; gap: .35em 1em; margin: .5em 0 0; padding: 0; list-style: none; font-size: .78em; opacity: .8; }
+.setup-shell .cv-legend li { display: flex; align-items: center; gap: .4em; }
+.setup-shell .cv-legend .k { display: inline-block; flex: none; }
+.setup-shell .cv-legend .k-now { width: 9px; height: 9px; border-radius: 50%; border: 1.5px dashed currentColor; opacity: .8; }
+.setup-shell .cv-legend .k-rec { width: 10px; height: 10px; border-radius: 50%; background: var(--sel); }
+.setup-shell .cv-legend .k-need { width: 3px; height: 12px; border-radius: 2px; background: var(--need); }
+.setup-shell .cv-legend .k-meas { width: 14px; height: 10px; border-radius: 3px; background: var(--sel-tint); border: 1px solid var(--meas-b); }
+.setup-shell .cv-note { margin: .75em 0 0; font-size: .88em; line-height: 1.4; opacity: .8; }
+.setup-shell .cv-wait-note { margin: .9em 0 1.2em; }
+.setup-shell .cv-rec + .setup-choices { margin-top: 1.1em; }
+@media (prefers-color-scheme: dark) {
+    .setup-shell .cv-rec { --need: #ff9f45; --meas-b: rgba(64, 156, 255, .45); --bgc: #2a2a2c; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .setup-shell .cv-in { animation: cv-in .25s ease both; }
+    @keyframes cv-in { from { opacity: 0; transform: translateY(3px); } }
+}
