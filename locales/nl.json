@@ -483,7 +483,7 @@
         "curve_wait_note_one": "Over 1 dag. Autopilot meldt het in de Tijdlijn.",
         "curve_self_wait_desc": "Autopilot vertelt je in de Tijdlijn wat je moet wijzigen. Let erop over __n__ dagen.",
         "curve_self_wait_desc_one": "Autopilot vertelt je in de Tijdlijn wat je moet wijzigen. Let erop over 1 dag.",
-        "saved_title": "Al opgeslagen",
+        "saved_title": "Verwarming instellen",
         "saved_curve": "Verschuiving stooklijn __from__ → __to__ (menu 1.1.1)",
         "saved_curve_choice": "Stooklijn: __choice__",
         "saved_range": "Comfortbereik: __name__"

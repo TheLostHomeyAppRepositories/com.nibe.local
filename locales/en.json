@@ -483,7 +483,7 @@
         "curve_wait_note_one": "In 1 day. Autopilot tells you in the Timeline.",
         "curve_self_wait_desc": "Autopilot tells you in the Timeline what to change. Look for it in __n__ days.",
         "curve_self_wait_desc_one": "Autopilot tells you in the Timeline what to change. Look for it in 1 day.",
-        "saved_title": "Already saved",
+        "saved_title": "Heating setup",
         "saved_curve": "Curve offset __from__ → __to__ (menu 1.1.1)",
         "saved_curve_choice": "Heating curve: __choice__",
         "saved_range": "Comfort range: __name__"

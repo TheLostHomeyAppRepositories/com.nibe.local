@@ -483,7 +483,7 @@
         "curve_wait_note_one": "Om 1 dag. Autopilot sier fra i Tidslinjen.",
         "curve_self_wait_desc": "Autopilot forteller deg i Tidslinjen hva du bør endre. Se etter det om __n__ dager.",
         "curve_self_wait_desc_one": "Autopilot forteller deg i Tidslinjen hva du bør endre. Se etter det om 1 dag.",
-        "saved_title": "Allerede lagret",
+        "saved_title": "Varmeoppsett",
         "saved_curve": "Kurveforskyvning __from__ → __to__ (meny 1.1.1)",
         "saved_curve_choice": "Varmekurve: __choice__",
         "saved_range": "Komfortområde: __name__"

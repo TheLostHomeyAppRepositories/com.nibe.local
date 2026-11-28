@@ -63,10 +63,14 @@ function NibeSetup(options) {
         error = el('p', '', 'setup-error'); error.setAttribute('role', 'alert'); shell.appendChild(error);
     }
     function fail(err) { error.textContent = err && err.message || String(err); }
-    /** Settings this visit already wrote to the pump (Repair), for the review. */
-    var savedNow = [];
+    /** Repair: Heating setup's settings chosen in this visit, sent only by Save changes (the review
+     *  lists them), so closing without saving changes nothing. In the order they are sent. */
+    var pending = {};
+    var DEFERRED = {heating_range: true, heating_curve: true};
+    var pendingCurve = null;
     var LOCAL = {smart_choose: true, hotwater_household: true, hotwater_reserve: true, hotwater_legionella: true, heating_range: true, heating_curve: true};
-    function emit(event, data) {
+    function emit(event, data, now) {
+        if (options.mode !== 'pair' && DEFERRED[event] && !now) { pending[event] = data; return Promise.resolve(true); }
         // Pairing has no device, so no curve history: the status smart_status gave, if any.
         if (options.mode === 'pair' && event === 'heating_curve_status') return Promise.resolve(ap.status && ap.status.curve || null);
         if (options.mode === 'pair' && LOCAL[event]) {
@@ -687,10 +691,7 @@ function NibeSetup(options) {
         });
         use.onclick = function (e) {
             e.preventDefault();
-            emit('heating_range', {value: current}).then(function () {
-                if (options.mode !== 'pair') savedNow.push(a('saved_range', {name: rangeName(current)}));
-                ap.range = current; next();
-            }).catch(fail);
+            emit('heating_range', {value: current}).then(function () { ap.range = current; next(); }).catch(fail);
         };
         shell.append(pills, panel);
         shell.appendChild(use);
@@ -726,10 +727,11 @@ function NibeSetup(options) {
         }
         shell.append(head, list);
         var go = button(t('next'), function () {
-            emit('heating_curve', {value: choice}).then(function (res) {
-                // A curve the step set on the pump right away: Repair's review lists it as saved.
-                if (res && res.applied) savedNow.push(a('saved_curve', {from: signed(res.applied.from), to: signed(res.applied.to)}));
-                else if (options.mode !== 'pair') savedNow.push(a('saved_curve_choice', {choice: (run.titles && run.titles[choice]) || a(choice === 'auto' ? 'curve_auto' : 'curve_self')}));
+            emit('heating_curve', {value: choice}).then(function () {
+                // For Repair's review: the choice as shown, and the curve Save will set.
+                var rec = run.rec;
+                pendingCurve = {title: (run.titles && run.titles[choice]) || a(choice === 'auto' ? 'curve_auto' : 'curve_self'),
+                    move: choice === 'auto' && rec && rec.to !== rec.from ? {from: rec.from, to: rec.to} : null};
                 ap.curve = choice; next();
             }).catch(fail);
         }, true);
@@ -765,7 +767,7 @@ function NibeSetup(options) {
     }
     /** The curve step once the status is in: rows 150 ms apart, then the rest. */
     function curveReveal(curve, list, head, go, run, still, pick, choice) {
-        var rec = curve && curve.recommend;
+        var rec = run.rec = curve && curve.recommend;
         var wait = !rec && curve && curve.wait;
         var later = function (ms, fn) {
             if (still) { fn(); return; }
@@ -1741,15 +1743,22 @@ function NibeSetup(options) {
     function review() {
         var pair = options.mode === 'pair';
         clear(t(pair ? 'gets_added' : 'what_changes'), t(pair ? 'gets_added_intro' : 'what_changes_intro'));
-        if (savedNow.length) {
-            var done = el('section', undefined, 'setup-change-device');
-            done.appendChild(el('h3', a('saved_title')));
-            savedNow.forEach(function (text) {
+        // Heating setup's own settings, sent by Save changes below.
+        var settings = [];
+        if (!pair && pending.heating_range) settings.push(a('saved_range', {name: rangeName(pending.heating_range.value)}));
+        if (!pair && pending.heating_curve && pendingCurve) {
+            settings.push(a('saved_curve_choice', {choice: pendingCurve.title}));
+            if (pendingCurve.move) settings.push(a('saved_curve', {from: signed(pendingCurve.move.from), to: signed(pendingCurve.move.to)}));
+        }
+        if (settings.length) {
+            var box = el('section', undefined, 'setup-change-device');
+            box.appendChild(el('h3', a('saved_title')));
+            settings.forEach(function (text) {
                 var row = el('div', undefined, 'setup-change is-add');
-                row.append(el('span', '✓', 'setup-change-mark'), el('strong', text));
-                done.appendChild(row);
+                row.append(el('span', '+', 'setup-change-mark'), el('strong', text));
+                box.appendChild(row);
             });
-            shell.appendChild(done);
+            shell.appendChild(box);
         }
         var list = el('div', undefined, 'setup-changes'); shell.appendChild(list);
         var loading = el('p', t('checking')); list.appendChild(loading);
@@ -1757,7 +1766,11 @@ function NibeSetup(options) {
         if (useHomey) shell.appendChild(el('p', pair ? t('pending_hint') : t('active_note'), 'register-desc'));
         if (options.consent) { options.consent.hidden = false; options.consent.style.display = 'block'; shell.appendChild(options.consent); }
         var save = button(pair ? Homey.__('pair.devices.add') : t('save_changes'), function () {
-            busy(save, async function () { await options.commit(); });
+            busy(save, async function () {
+                // The settings first (the curve is written here), then the devices.
+                for (var ev of ['heating_range', 'heating_curve']) if (pending[ev]) { await emit(ev, pending[ev], true); delete pending[ev]; }
+                await options.commit();
+            });
         }, true);
         shell.appendChild(save); back(hub);
         (options.preview ? options.preview() : Promise.resolve([])).then(function (devices) {
@@ -1778,7 +1791,7 @@ function NibeSetup(options) {
                 });
                 list.appendChild(card);
             });
-            if (!any) list.appendChild(el('p', t('changes.none')));
+            if (!any && !settings.length) list.appendChild(el('p', t('changes.none')));
         }).catch(function (err) { loading.remove(); fail(err); });
     }
     api.start = function (entries) {
