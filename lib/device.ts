@@ -1392,6 +1392,16 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
                 await this.setStoreValue('autopilotSavingsReset', 2);
                 this.log('Savings: heating start, baseline and days reset, to be read again from Insights.');
             }
+            // TEMP(settle restart): the maintainer's Heating setup was redone on 28 Nov at curve +7
+            // with the new model. Getting started and savings start again from that evening, once,
+            // so Settling scores only days at +7. Remove with the other TEMP code (tasks/todo.md).
+            if (this.role === 'heating' && this.getStoreValue('autopilotSettleRestart') !== 1) {
+                const now = Date.now();
+                await this.setStoreValue(SETTLE_STORE, {start: localDate(now, this.homey.clock.getTimezone(), 0), days: [], liveAt: now});
+                for (const key of [FIRST_LIVE_STORE, BASELINE_STORE, SAVINGS_STORE]) await this.unsetStoreValue(key).catch(this.error);
+                await this.setStoreValue('autopilotSettleRestart', 1);
+                this.log('Getting started: restarted from today, savings dated from now.');
+            }
             // Heating and Hot water read Insights a few minutes apart, so their requests don't meet.
             this.scheduleSavings(this.role === 'heating' ? 90_000 : 3 * 60_000);
         }

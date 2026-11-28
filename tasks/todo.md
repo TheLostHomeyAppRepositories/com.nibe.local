@@ -194,6 +194,10 @@ listed here. TEMP(mem), the memory probe, is gone (`lib/mem-probe.ts` deleted, 0
   `autopilotLevelUnlearned`), so the maintainer's −13 K level, left by a Save that kept a wrong
   estimate, is replaced by the heat curve's estimate. Remove once it has run on the test Homey.
 
+- [ ] **TEMP(settle restart)**, added 2026-11-28 (`lib/device.ts`, `onInit`): restarts Getting
+  started from that day and dates savings from then, once (store flag `autopilotSettleRestart`),
+  so the test house's Settling scores only days at +7 with the new model. Remove once it has run.
+
 - [ ] **TEMP(tank trace)**, added 2026-11-26 (`lib/autopilot/tank-trace.ts`, `lib/device.ts`
   `startTankTrace`/`readWaterMeter`, `test/tank-trace.test.ts`): a line a minute of BT6, BT7, 1575,
   priority, compressor Hz, 62, 697, the litres estimate and the house water meter, to
