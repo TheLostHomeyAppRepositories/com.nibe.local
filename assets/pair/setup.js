@@ -795,8 +795,8 @@ function NibeSetup(options) {
             var change = rec.needed !== rec.from;
             rows.push([!change ? a('curve_fact_hold', {target: target})
                 : a(rec.supplyK > 0 ? 'curve_fact_need_up' : 'curve_fact_need_down', {target: target, k: num(Math.abs(rec.supplyK), 1)}),
-                a('curve_fact_about', {to: signed(rec.needed)}), null, '',
-                change ? {from: rec.from, to: rec.needed, fmt: function (v) { return a('curve_fact_about', {to: signed(Math.round(v))}); }} : undefined]);
+                signed(rec.needed), null, '',
+                change ? {from: rec.from, to: rec.needed, fmt: function (v) { return signed(Math.round(v)); }} : undefined]);
             choices = fits ? [
                 {id: 'auto', title: a('curve_auto'), description: a('curve_fits_auto_desc')},
                 {id: 'self', title: a('curve_self'), description: a('curve_fits_self_desc')},
