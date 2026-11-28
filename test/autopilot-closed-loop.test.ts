@@ -583,3 +583,25 @@ for (const [name, house] of HOUSES) {
         assert.ok(over <= 0.2, `the 24 h mean ran ${over.toFixed(2)} K above`);
     });
 }
+
+// The app down for hours (Homey rebooting, an update): the pump's write lapses after about 5 min
+// and it runs on its own sensor. Stepping the missed slots at the bias last fed credited heat the
+// house never got, and b climbed 1-3 K (review of 99bb32d, 2026-11-28).
+for (const [name, house] of HOUSES) {
+    for (const hours of [8, 24]) {
+        test(`${name}: the app down ${hours} h, the pump on its own sensor: b does not climb`, async (t) => {
+            const loop = new Loop({house, profile: 'comfortable', target: 22, ownSensor: true});
+            await loop.run(6 * DAY);
+            const before = loop.state.level!.b;
+            await loop.feed.stop('mode_off', false);
+            await loop.run(hours * 4);
+            loop.start();
+            const at = loop.state.slot;
+            await loop.run(3 * DAY);
+            const most = Math.max(...loop.log.filter((l) => l.slot >= at).map((l) => l.b));
+            t.diagnostic(`b ${before.toFixed(2)} before, at most ${most.toFixed(2)} after, ${loop.state.level!.b.toFixed(2)} at the end`);
+            assert.ok(most - before <= 0.5, `b climbed ${(most - before).toFixed(2)} K`);
+            assert.ok(Math.abs(loop.dayMean(at + 3 * DAY) - 22) <= 0.15, `day 3 mean ${loop.dayMean(at + 3 * DAY).toFixed(2)}`);
+        });
+    }
+}

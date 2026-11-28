@@ -178,7 +178,7 @@ test('the bias response steps every slot with the bias fed: an unread slot waits
     assert.ok(gapOf(plain, 22)!.n > 0);
 });
 
-test('a restart resumes the bias response exactly, mid-slot and mid-gap; a missed slot steps with the bias last fed', () => {
+test('a restart resumes the bias response exactly, mid-slot and mid-gap; a missed slot steps with the bias last fed, then 0', () => {
     const gains = levelGains(RADIATOR_HOUSE, 0.45 * RADIATOR_HOUSE.heatLoss);
     const shift = (s: number) => (s % 96 >= 64 && s % 96 < 76 ? -6 : 2);
     const one = (state: LevelState, s: number) => {
@@ -195,14 +195,15 @@ test('a restart resumes the bias response exactly, mid-slot and mid-gap; a misse
     let a = mid, b = restored;
     for (let s = 150; s < 200; s++) { a = one(a, s); b = one(b, s); }
     assert.deepEqual(b, a, 'the same from there');
-    // Mid-gap: the app down for 30 slots after slot 150, its pump holding the bias last fed. The
-    // response steps those slots with it, so it is the run that fed them.
+    // Mid-gap: the app down for 30 slots after slot 150. The pump holds the bias last fed while its
+    // write lasts, the first missed slot, then runs on its own sensor: the response steps the rest
+    // at 0, so it is the run that fed them that way.
     const fed = mid.fed!;
     assert.equal(fed, mid.b + shift(150));
     let gapped = readLevel(JSON.parse(JSON.stringify(mid)))!;
     gapped = stepResponse(gapped, 181, gains, 200);
     let held = mid;
-    for (let s = 151; s < 181; s++) held = noteSlot(held, {slot: s, target: 22, b: fed, shift: 0, usable: false}, gains);
+    for (let s = 151; s < 181; s++) held = noteSlot(held, {slot: s, target: 22, b: s === 151 ? fed : 0, shift: 0, usable: false}, gains);
     held = stepResponse(held, 181, gains, 200);
     for (const k of ['curve', 'air', 'mass'] as const) assert.ok(Math.abs(gapped.response![k] - held.response![k]) < 1e-9, k);
     // A feed that hands BT1 back: the slots after it step with no bias.
@@ -364,4 +365,22 @@ test('the bias response is carried on as slots drop out, kept across a restart, 
     assert.equal(handOver(state, -1).response, undefined, 'without the model, let go');
     const stored = {...state, model: {house: RADIATOR_HOUSE, lever: 0.45 * RADIATOR_HOUSE.heatLoss}};
     assert.deepEqual(handOver(stored, -1).response, moved.response, 'the feed stopped: on the model stored with it');
+});
+
+test('a level stored before the running response carries its origin on', async () => {
+    const {readLevel} = await import('../lib/autopilot/level');
+    const ring = [{slot: 100, target: 22, b: 3, shift: 1, usable: true}, {slot: 101, target: 22, b: 3, shift: 0, usable: true}];
+    const r = readLevel({b: 3, ring, origin: {slot: 99, curve: 3.5, air: 1.2, mass: 1.1}});
+    assert.deepEqual(r?.response, {slot: 99, bias: 4, curve: 3.5, air: 1.2, mass: 1.1});
+    // Not next to the ring: nothing to carry on from.
+    assert.equal(readLevel({b: 3, ring, origin: {slot: 90, curve: 3.5, air: 1.2, mass: 1.1}})?.response, undefined);
+});
+
+test('the catch-up part stays within the plan and never points against it', async () => {
+    const {catchUpPart, priceShift} = await import('../lib/autopilot/heating-status');
+    const s = {biases: [2, 2, 0, -2, -3], catchUp: [2, 4, 6, 8, -1]};
+    assert.deepEqual(catchUpPart(s), [2, 2, 0, 0, -1]);
+    assert.deepEqual(priceShift(s), [0, 0, 0, -2, -2]);
+    // Warming for Away's return: all price.
+    assert.deepEqual(priceShift({...s, back: 1}), s.biases);
 });

@@ -91,8 +91,22 @@ function afterRun(biases: number[], end: number): [number, number] {
  *  What pre-heats or eases off for a price; hot water reads only this (orchestrator.ts
  *  `preheatSlots`). Warming for Away's return (`back`) is all pre-heat. */
 export function priceShift(s: Pick<FeedSnapshot, 'biases' | 'catchUp' | 'back'>): number[] | undefined {
+    const c = catchUpPart(s);
+    return s.biases && (c ? s.biases.map((b, k) => b - c[k]) : s.biases);
+}
+
+/** The catch-up part of each slot's planned shift: the flat-price plan's (live.ts `catchUpPlan`),
+ *  but only as far as the plan itself goes that way. The two plans are separate searches, so the
+ *  flat one can run ahead of the real one (+8 K where the plan feeds +2): split naively, the price
+ *  part would then read as easing off while the pump gets more heat (review of 99bb32d). Kept
+ *  within the plan, the parts add up to it and never point against it. */
+export function catchUpPart(s: Pick<FeedSnapshot, 'biases' | 'catchUp' | 'back'>): number[] | undefined {
     const c = s.back === undefined ? s.catchUp : undefined;
-    return s.biases && (c ? s.biases.map((b, k) => b - (c[k] ?? 0)) : s.biases);
+    if (!c || !s.biases) return undefined;
+    return s.biases.map((p, k) => {
+        const x = c[k] ?? 0;
+        return Math.sign(x) !== Math.sign(p) ? 0 : Math.sign(p) * Math.min(Math.abs(x), Math.abs(p));
+    });
 }
 
 /** `on` formats a time that may be days away (Away's return), with its day when not today;
@@ -126,7 +140,7 @@ export function heatingStatus(s: FeedSnapshot, now: number, t: Translate, time: 
     const at = Math.max(0, Math.min(biases.length, Math.floor(now / SLOT_MS) - slot0));
     const prices = (s.forecast ?? []).map((f) => f.price).slice(at);
     const clock = (k: number) => time((slot0 + k) * SLOT_MS);
-    const catchUp = s.back === undefined ? s.catchUp?.[at] ?? 0 : 0;
+    const catchUp = catchUpPart(s)?.[at] ?? 0;
     const shift = at < biases.length ? biases[at] : s.bias - (s.level ?? 0) - catchUp;
     // The larger part names it: closing the gap to the thermostat, or the price. Not while warming
     // for Away's return, which says so itself.

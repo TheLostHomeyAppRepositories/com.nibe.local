@@ -18,7 +18,7 @@
  *  bias actually fed, stepped once a slot and stored with the level, so a restart resumes it
  *  exactly. Every slot steps it: a slot fed live, one fed while unusable (a clamp, Simulated, the
  *  warm-up for Away's return), one the feed idled in (bias 0: the pump on its own sensor) and one
- *  missed (the app not running: the bias last known, `fed`). So after Away, an outage or a gap the
+ *  missed (the app not running: the bias last fed for its first slot, while the write lasts, then 0). So after Away, an outage or a gap the
  *  mass the house lost is in the response, and the gap reads the level, not the transient; no
  *  hold is needed. Without the model, `γ·(b_k + shift_k)`, `b_k` the level fed (a setback's
  *  included). A slot's target in force is kept for the sensor check: a slot further
@@ -185,12 +185,12 @@ export function plannerGap(state: LevelState | undefined, target: number | undef
 /** A ring slot not read this many slots on is stepped through as read without hot water: its
  *  history record is not coming. */
 export const READ_WAIT_SLOTS = 4;
-/** No slot noted for this long: the response has settled at the bias last known. */
+/** No slot noted for this long: the response has settled at bias 0 (the pump on its own sensor). */
 const SETTLE_SLOTS = 14 * 96;
 
 /** The bias response (header) stepped on through the slots before `slot`: each ring slot with its
  *  bias (`b + shift`; no heat while hot water had the compressor), each slot the ring lacks with the
- *  bias last known (the slot before's, or `fed` after the newest). A ring slot is stepped once
+ *  bias last fed for its first slot (the slot before's, or `fed` after the newest), then 0. A ring slot is stepped once
  *  history has read it (its hot water known), or `READ_WAIT_SLOTS` before `now`; the response
  *  waits for it meanwhile, a slot or two. Its first start, when the model comes, is the ring's mean
  *  bias held long. The same state without the model or nothing to step. */
@@ -216,12 +216,18 @@ export function stepResponse(state: LevelState, slot: number, gains: LevelGains,
             x.set(k, r.air);
             continue;
         }
-        // Not noted: the app was not running. The bias last known, through to the next noted slot.
+        // Not noted: the app was not running. A write lasts about 5 min on the pump, so the bias last
+        // fed covers this first missed slot only; after it the pump runs on its own sensor (bias 0)
+        // until the next noted slot. Holding the last bias through the gap credited heat the house
+        // never got, and b climbed 1-3 K after a few hours down (review of 99bb32d, 2026-11-28).
         const next = sorted.find((p) => p.slot > k)?.slot ?? slot;
-        const fill = k > newest ? state.fed ?? r.bias : r.bias;
+        const first = k > newest ? state.fed ?? r.bias : r.bias;
         const to = Math.min(next, slot) - 1;
-        if (to - k + 1 > SETTLE_SLOTS) r = {slot: to, bias: fill, ...biasSteady(fill, house, lever!)};
-        else for (let j = k; j <= to; j++) r = {slot: j, bias: fill, ...biasStep(r, fill, false, house, lever!)};
+        r = {slot: k, bias: first, ...biasStep(r, first, false, house, lever!)};
+        if (to > k) {
+            if (to - k > SETTLE_SLOTS) r = {slot: to, bias: 0, ...biasSteady(0, house, lever!)};
+            else for (let j = k + 1; j <= to; j++) r = {slot: j, bias: 0, ...biasStep(r, 0, false, house, lever!)};
+        }
     }
     if (r === state.response) return state;
     return {...state, response: r, ring: state.ring.map((s) => (x.has(s.slot) ? {...s, x: x.get(s.slot)} : s))};
@@ -464,7 +470,19 @@ export function readLevel(raw: unknown): LevelState | undefined {
         ...setpoints.length ? {setpoints} : {}, ...ok(r.changed) ? {changed: r.changed} : {},
         ...house && ok(m!.lever) && m!.lever > 0 ? {model: {house: {...house}, lever: m!.lever}} : {},
         ...r.away === true || kept ? {away: true} : {}, ...ok(r.returned) ? {returned: r.returned} : {}, ...ok(r.fed) ? {fed: r.fed} : {},
-        ...r.response && RESPONSE_KEYS.every((k) => ok(r.response![k])) ? {response: pick(r.response, RESPONSE_KEYS)} : {}};
+        ...r.response && RESPONSE_KEYS.every((k) => ok(r.response![k])) ? {response: pick(r.response, RESPONSE_KEYS)}
+            : fromOrigin(raw, ring, ok) ?? {}};
+}
+
+/** A level stored before the running response kept the response at the slot before its ring
+ *  (`origin`): it carries on from there, so the first start of this build keeps the bias history
+ *  instead of starting again from the ring's mean held long (review of 99bb32d). */
+function fromOrigin(raw: unknown, ring: LevelSlot[], ok: (v: unknown) => v is number): {response: Response} | undefined {
+    const o = (raw as {origin?: Partial<BiasState> & {slot?: unknown}}).origin;
+    const first = ring.reduce((m, s) => Math.min(m, s.slot), Infinity);
+    if (!o || !ok(o.slot) || !ok(o.curve) || !ok(o.air) || !ok(o.mass) || o.slot !== first - 1) return undefined;
+    const head = ring.find((s) => s.slot === first)!;
+    return {response: {slot: o.slot, bias: head.b + head.shift, curve: o.curve, air: o.air, mass: o.mass}};
 }
 
 const HOUSE_KEYS: (keyof HouseParams)[] = ['heatLoss', 'ci', 'cm', 'rim', 'f', 'sun', 'sunE', 'sunW', 'gains'];

@@ -929,9 +929,16 @@ export class HeatingFeed {
             this.limits = {...this.limits, weight: Math.max(this.limits.weight, PROFILE_WEIGHT.comfortable)};
         const plan = planLive({...aimed, comfort, previous: this.warmFrom(slot)}, this.limits, this.hooks.sunTrust());
         // What of it is catch-up, for the status and hot water; none while warming for Away's return.
-        const catchUp = warmingUp(comfort) || plan.reason === 'no_room' ? undefined
-            : catchUpPlan({...aimed, comfort, previous: this.plan?.catchUp && slot >= this.plan.slot
-                ? this.plan.catchUp.slice(slot - this.plan.slot) : undefined}, this.limits, this.hooks.sunTrust());
+        // Only labels: a failure leaves the plan as it is, labelled by its price alone.
+        let catchUp: number[] | undefined;
+        if (!warmingUp(comfort) && plan.reason !== 'no_room') {
+            try {
+                catchUp = catchUpPlan({...aimed, comfort, previous: this.plan?.catchUp && slot >= this.plan.slot
+                    ? this.plan.catchUp.slice(slot - this.plan.slot) : undefined}, this.limits, this.hooks.sunTrust());
+            } catch (e) {
+                this.hooks.log(`Autopilot heating: the catch-up split failed, statuses name the price only (${(e as Error)?.message ?? e}).`);
+            }
+        }
         const reason = plan.reason;
         this.planned = true;
         this.target = plan.biases[0];

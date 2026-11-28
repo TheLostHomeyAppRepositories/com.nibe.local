@@ -60,8 +60,9 @@ test('the larger part of the shift names it: catching up to the thermostat, or t
     const peak = live({bias: 3, setpoint: 21, catchUp: [0.5, 0.5, 0.5, 0.5], biases: [3, 3, 0.5, -2], forecast: forecast([1, 1, 1, 5])});
     assert.equal(heatingStatus(peak, now, t, time, undefined, time, temp).status, 'preheating');
     assert.match(heatingStatus(peak, now, t, time, undefined, time, temp).reason, /^preheating\(until=s2\), before\(why=peak/);
-    // The catch-up alone, after a pre-heat: the run ends where the price part does.
-    assert.deepEqual(priceShift(peak), [2.5, 2.5, 0, -2.5]);
+    // The catch-up alone, after a pre-heat: the run ends where the price part does. Where the plan
+    // eases off, a catch-up that would warm is no part of it (`catchUpPart`): all of it is price.
+    assert.deepEqual(priceShift(peak), [2.5, 2.5, 0, -2]);
     // A few tenths of catch-up is holding, like a few tenths of shift.
     assert.equal(heatingStatus(live({bias: 0.2, setpoint: 21, catchUp: [0.2, 0.2], biases: [0.2, 0.2]}), now, t, time).status, 'holding');
     // Warming for Away's return says so, whatever the parts.
