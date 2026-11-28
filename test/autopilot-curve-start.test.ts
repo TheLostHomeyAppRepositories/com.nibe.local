@@ -35,9 +35,11 @@ test('a curve that fits: the offset stays', () => {
     assert.equal(rec.to, rec.from);
 });
 
-test('a curve too high: the offset falls, at most MAX_STEPS and within the pump\'s range', () => {
+test('a curve too high: the offset falls the whole way at the start, within the pump\'s range', () => {
     assert.equal(startRecommendation({...base, level: levelFor(-2)})!.to, 1);
-    assert.equal(startRecommendation({...base, level: levelFor(-9)})!.to, 3 - MAX_STEPS);
+    // No 3-step cap at the start: the owner is shown what the home needs (Curve check keeps it).
+    assert.equal(startRecommendation({...base, level: levelFor(-9)})!.to, 3 - 9);
+    assert.equal(startRecommendation({...base, level: levelFor(-20)})!.to, OFFSET_RANGE[0]);
     assert.equal(startRecommendation({...base, offset: 9, level: levelFor(3)})!.to, OFFSET_RANGE[1]);
 });
 
@@ -213,13 +215,13 @@ test('an owner change the same day as Autopilot\'s write counts when it came aft
     assert.equal(startCurve({...at, ownerSince: true})!.write, true);
 });
 
-test('Heating setup, a curve too low: what the recommendation stands on, and the offset needed before the 3-step limit', () => {
+test('Heating setup, a curve too low: what the recommendation stands on, recommended the whole way', () => {
     const stepK = 1.53;
     const {d} = heating('auto', {autopilotHeatCurve: {choice: 'auto', samples: [], offset: 3}},
         {level: 6.2 / GAIN, te: 2, curveGain: GAIN, stepK, offsets: [5, 6, 7], days: 14, ready: false, readings: 1308, windowDays: 14, heatLoss: 271.6});
     const status = d.heatCurveStatus();
     assert.ok(Math.abs(status.recommend.supplyK - 6.2) < 1e-9);
-    assert.deepEqual({...status.recommend, supplyK: undefined}, {from: 3, to: 3 + MAX_STEPS, target: 22.5, days: 14, needed: 7,
+    assert.deepEqual({...status.recommend, supplyK: undefined}, {from: 3, to: 7, target: 22.5, days: 14, needed: 7,
         supplyK: undefined, stepK, measured: true, offsets: [5, 6, 7], readings: 1308, heatLoss: 272});
     assert.equal(status.wait, null);
 });

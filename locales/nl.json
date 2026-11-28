@@ -479,7 +479,6 @@
         "curve_key_needed": "Nodig",
         "curve_key_recommended": "Aanbevolen",
         "curve_aria": "Verschuiving stooklijn nu __from__, nodig ongeveer __need__, aanbevolen __to__.",
-        "curve_note": "Autopilot wijzigt de verschuiving van de stooklijn met maximaal 3 stappen tegelijk en stelt hem daarna fijn af.",
         "curve_wait_note": "Over __n__ dagen. Autopilot meldt het in de Tijdlijn.",
         "curve_wait_note_one": "Over 1 dag. Autopilot meldt het in de Tijdlijn.",
         "curve_self_wait_desc": "Autopilot vertelt je in de Tijdlijn wat je moet wijzigen. Let erop over __n__ dagen.",

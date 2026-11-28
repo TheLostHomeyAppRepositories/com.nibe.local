@@ -883,7 +883,6 @@ function NibeSetup(options) {
         key('k-need', a('curve_key_needed'));
         if (!fits) key('k-rec', a('curve_key_recommended'));
         node.appendChild(legend);
-        if (!fits) node.appendChild(el('p', a('curve_note'), 'cv-note'));
         /** The dot slides from now to the recommendation once the block has faded in (CSS, 500 ms). */
         function slide() {
             if (fits || still) return;

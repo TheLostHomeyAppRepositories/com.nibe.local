@@ -186,10 +186,10 @@ export function curveVerdict(input: AdviceInput): Advice | undefined {
 /** The offset that brings the level to about 0: positive level, the house needs more heat than the
  *  curve gives, a higher offset. `round(level · curveGain / stepK)` steps, at most `MAX_STEPS`,
  *  within `OFFSET_RANGE`. */
-export function offsetFor(level: number, offset: number, curveGain: number, stepK?: number): Advice {
+export function offsetFor(level: number, offset: number, curveGain: number, stepK?: number, maxSteps = MAX_STEPS): Advice {
     const supplyK = level * curveGain;
     const k = stepK !== undefined && stepK > 0 ? stepK : DEFAULT_STEP_K;
-    const steps = Math.max(-MAX_STEPS, Math.min(MAX_STEPS, Math.round(supplyK / k)));
+    const steps = Math.max(-maxSteps, Math.min(maxSteps, Math.round(supplyK / k)));
     const to = Math.max(OFFSET_RANGE[0], Math.min(OFFSET_RANGE[1], offset + steps));
     return {from: offset, to, supplyK, level};
 }
@@ -225,7 +225,10 @@ export function startRecommendation(input: RecommendInput): Advice | undefined {
     if (level === undefined || !Number.isFinite(level) || offset === undefined || !Number.isFinite(offset)
         || curveGain === undefined || !(curveGain > 0)) return undefined;
     const moved = fitOffset !== undefined && Number.isFinite(fitOffset) ? trimShiftFor(offset - fitOffset, curveGain, input.stepK) : 0;
-    return offsetFor(level + moved, offset, curveGain, input.stepK);
+    // The whole way at the start: the owner is shown what the home needs, so the recommendation is
+    // that, not a capped step towards it (28 Nov: "needs +7, recommend +6?"). Curve check's own
+    // later changes keep the 3-step cap.
+    return offsetFor(level + moved, offset, curveGain, input.stepK, Infinity);
 }
 
 export interface StartCurveInput extends RecommendInput {

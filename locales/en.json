@@ -479,7 +479,6 @@
         "curve_key_needed": "Needed",
         "curve_key_recommended": "Recommended",
         "curve_aria": "Curve offset now __from__, needed about __need__, recommended __to__.",
-        "curve_note": "Autopilot changes the curve offset by up to 3 steps at a time, then fine-tunes it.",
         "curve_wait_note": "In __n__ days. Autopilot tells you in the Timeline.",
         "curve_wait_note_one": "In 1 day. Autopilot tells you in the Timeline.",
         "curve_self_wait_desc": "Autopilot tells you in the Timeline what to change. Look for it in __n__ days.",

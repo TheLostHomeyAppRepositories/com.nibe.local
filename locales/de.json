@@ -479,7 +479,6 @@
         "curve_key_needed": "Nötig",
         "curve_key_recommended": "Empfohlen",
         "curve_aria": "Parallelverschiebung jetzt __from__, nötig etwa __need__, empfohlen __to__.",
-        "curve_note": "Autopilot ändert die Parallelverschiebung um höchstens 3 Stufen auf einmal und passt sie dann fein an.",
         "curve_wait_note": "In __n__ Tagen. Autopilot meldet es in der Zeitleiste.",
         "curve_wait_note_one": "In 1 Tag. Autopilot meldet es in der Zeitleiste.",
         "curve_self_wait_desc": "Autopilot sagt Ihnen in der Zeitleiste, was Sie ändern sollten. Achten Sie in __n__ Tagen darauf.",

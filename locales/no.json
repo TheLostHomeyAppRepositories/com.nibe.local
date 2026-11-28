@@ -479,7 +479,6 @@
         "curve_key_needed": "Trengs",
         "curve_key_recommended": "Anbefalt",
         "curve_aria": "Kurveforskyvning nå __from__, trengs omtrent __need__, anbefalt __to__.",
-        "curve_note": "Autopilot endrer kurveforskyvningen med høyst 3 trinn om gangen og finjusterer den deretter.",
         "curve_wait_note": "Om __n__ dager. Autopilot sier fra i Tidslinjen.",
         "curve_wait_note_one": "Om 1 dag. Autopilot sier fra i Tidslinjen.",
         "curve_self_wait_desc": "Autopilot forteller deg i Tidslinjen hva du bør endre. Se etter det om __n__ dager.",

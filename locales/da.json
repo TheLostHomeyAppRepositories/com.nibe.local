@@ -479,7 +479,6 @@
         "curve_key_needed": "Nødvendig",
         "curve_key_recommended": "Anbefalet",
         "curve_aria": "Kurveforskydning nu __from__, nødvendig omkring __need__, anbefalet __to__.",
-        "curve_note": "Autopilot ændrer kurveforskydningen med højst 3 trin ad gangen og finjusterer den derefter.",
         "curve_wait_note": "Om __n__ dage. Autopilot fortæller det i Tidslinjen.",
         "curve_wait_note_one": "Om 1 dag. Autopilot fortæller det i Tidslinjen.",
         "curve_self_wait_desc": "Autopilot fortæller dig i Tidslinjen, hvad du skal ændre. Hold øje om __n__ dage.",
