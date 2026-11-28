@@ -55,6 +55,8 @@ export interface LoopOptions {
     noReading?: (slot: number) => boolean;
     /** Slots planned on a stale forecast: no model inputs. */
     stale?: (slot: number) => boolean;
+    /** Slots before the house model exists (a new install learning it): no model inputs, none stored. */
+    noModel?: (slot: number) => boolean;
     /** Cycles after each start before the model's inputs load (default 0). */
     loading?: number;
     /** The pump as the S1155 is: back on its own sensor (the real outdoor) in a slot no write
@@ -136,7 +138,7 @@ export class Loop {
             neutral: () => false,
             sunTrust: () => 0,
             plan: (slot): ShiftInput | undefined => {
-                if (this.cycles < (this.o.loading ?? 0) || this.o.stale?.(slot)) return undefined;
+                if (this.cycles < (this.o.loading ?? 0) || this.o.stale?.(slot) || this.o.noModel?.(slot)) return undefined;
                 const last = Math.max(...s.history.keys());
                 const now = s.history.get(last)!.ti;
                 if (!Number.isFinite(now)) return undefined;

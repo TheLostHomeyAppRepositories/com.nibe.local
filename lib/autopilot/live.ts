@@ -17,7 +17,7 @@ import {SupplyCurve, curveInputFor} from './curve';
 import {effectivePrice} from './solar-surplus';
 import {Limits, PROFILE_WEIGHT, PresetId} from './presets';
 import {SLOT_MS, slotOf} from './prices';
-import {LevelGains, LevelState, biasPerK, fedLevel, handOver, gapOf, learningShift, levelGains, noteSlot, plannerGap, readSlots, retarget, shiftLevel, startLevel, stepLevel} from './level';
+import {LevelGains, LevelState, biasPerK, fedLevel, handOver, gapOf, learningShift, levelGains, noteSlot, plannerGap, readSlots, retarget, startLevel, stepLevel} from './level';
 
 /** `test` plans and reports without writing; `live` feeds BT1. */
 export type LiveMode = 'off' | 'test' | 'live';
@@ -86,8 +86,10 @@ export const HELD_MIN_K = 1;
 /** A start within this many slots of the last plan carries on from it (`resume`): past that the
  *  plan's start has gone stale and a fresh search is as good. */
 export const RESUME_SLOTS = 8;
-/** For this long after the owner's target changes (thermostat, Away on or off), slots, the plan
- *  weighs the distance from it as Comfortable does: it gets there first, then saves. */
+/** For this long after the thermostat moves to a value it has not had in the last two days
+ *  (level.ts `retarget` `changed`: a change that may be a new normal; not a recurring setback, not
+ *  Away), slots, the plan weighs the distance from it as Comfortable does: it gets there first,
+ *  then saves. */
 export const TARGET_SETTLE_SLOTS = 96;
 /** While the model learns, the feed waits once no slot has had an indoor reading for this long. */
 export const INDOOR_WAIT_SLOTS = 12;
@@ -470,6 +472,9 @@ export interface FeedSnapshot {
     /** ...because indoor is what is missing (no reading in the latest slots recorded): said from
      *  the level alone's first slot, and the owner is warned. */
     noIndoor?: boolean;
+    /** This run has planned, or started more than `STARTUP_REPLAN_MS` ago: the level alone is no
+     *  longer the start's wait for the model. */
+    started?: boolean;
 }
 
 /** The 30 s BT1 feed and the 15-min shift planner, on the Heating device. */
@@ -529,6 +534,8 @@ export class HeatingFeed {
     private warmingLoaded = false;
     /** Just started: the first plan begins from the shift the pump still holds, if any. */
     private adoptHeld = false;
+    /** This run has made a plan (`started`). */
+    private planned = false;
     /** The held shift was just adopted: the ramp counts from it, whatever the slot. */
     private adoptedNow = false;
     private warming(): number | undefined {
@@ -553,7 +560,8 @@ export class HeatingFeed {
             forecast: this.plan?.forecast, planReason: this.plan?.reason, indoor: this.plan?.indoor, neutral: this.neutral || undefined,
             sunTrusted: this.hooks.sunTrust() > 0 || undefined, level: this.level || undefined, setpoint: this.setpoint,
             back: this.plan?.back, learning: this.learning || undefined, startingUp: this.startingUp || undefined,
-            levelOnly: this.levelOnly || undefined, noIndoor: this.noIndoor || undefined};
+            levelOnly: this.levelOnly || undefined, noIndoor: this.noIndoor || undefined,
+            started: this.planned || this.hooks.now() - (this.startedAt ?? -Infinity) > STARTUP_REPLAN_MS || undefined};
     }
 
     start() {
@@ -563,6 +571,7 @@ export class HeatingFeed {
         this.failures = 0;
         this.startedAt = this.hooks.now();
         this.adoptHeld = true;
+        this.planned = false;
         this.resume();
         // Replan (and so re-check every guard) before the first write, even within a slot.
         this.plannedSlot = undefined;
@@ -752,12 +761,12 @@ export class HeatingFeed {
         const k = (v: number | undefined, d = 1) => v === undefined || !Number.isFinite(v) ? '-' : v.toFixed(d);
         const level = this.neutral ? 0 : this.level;
         const state = this.neutral ? 'neutral' : this.learning ? 'learning' : this.plan?.reason ?? 'shifting';
-        const gap = gapOf(this.levelState, this.setpoint, this.gains);
+        const gap = gapOf(this.levelState, this.levelState?.homeTarget ?? this.setpoint, this.gains);
         const extra = this.hooks.debug?.();
         // Fed = outdoor − bias, so a positive bias warms (the Insights shift is fed − outdoor, its negative).
         this.hooks.log(`Autopilot heating hour: ${state}; setpoint ${k(this.setpoint)}; `
             + `bias ${k(this.bias)} K = level ${k(level)} + shift ${k(this.bias - level)}; `
-            + `level b ${k(this.levelState?.b, 2)}, gap ${k(gap?.raw, 2)} K (${gap?.n ?? 0} usable slots${gap?.implausible ? ', implausible' : ''}), `
+            + `level b ${k(this.levelState?.b, 2)} at home ${k(this.levelState?.homeTarget)}, gap ${k(gap?.raw, 2)} K (${gap?.n ?? 0} usable slots${gap?.implausible ? ', implausible' : ''}), `
             + `w ${k(this.limits.weight)}; `
             + `fed ${k(this.lastFed?.fed)} = outdoor ${k(this.real?.value)} (${this.real?.source ?? '-'}) − bias${extra ? `; ${extra}` : ''}`
             + `${this.planLine(slot)}.`);
@@ -875,10 +884,12 @@ export class HeatingFeed {
         // model last known when this slot has none: never on the learning defaults).
         if (setpoint !== undefined) this.advanceLevel(slot, setpoint, input, false);
         if (!input) return held ? this.feedPlanInForce(slot, held) : this.feedLevel(slot);
-        // The planner aims at the thermostat: its band is setpoint ± range and its expected path
-        // heads there. It plans the shift on the level, which with the gap holds `setpoint − gap`:
-        // the curve's view and the bias in force are the shift's alone, since `heldAt` carries b.
-        const gap = setpoint === undefined ? undefined : plannerGap(this.levelState, setpoint, this.gains);
+        // The planner aims at the thermostat in force: its band is setpoint ± range and its expected
+        // path heads there. It plans the shift on the level fed, which is b moved to the setpoint in
+        // force (a setback, Away: level.ts `fedLevel`), so with the home target's gap it holds
+        // `setpoint − gap`: the curve's view and the bias in force are the shift's alone, since
+        // `heldAt` carries the level.
+        const gap = setpoint === undefined ? undefined : plannerGap(this.levelState, this.levelState?.homeTarget ?? setpoint, this.gains);
         const aimed: ShiftInput = {...input, mean: setpoint ?? input.mean, gap, curve: input.curve + this.level, bias: this.bias - this.level};
         // Away with an end time: the setpoint steps back up there, and the plan warms ahead of it.
         // No shift holds Away's setpoint, so the warm-up's pre-heat counts from the level the home
@@ -898,6 +909,7 @@ export class HeatingFeed {
             this.limits = {...this.limits, weight: Math.max(this.limits.weight, PROFILE_WEIGHT.comfortable)};
         const plan = planLive({...aimed, comfort, previous: this.warmFrom(slot)}, this.limits, this.hooks.sunTrust());
         const reason = plan.reason;
+        this.planned = true;
         this.target = plan.biases[0];
         this.warm = {slot, biases: plan.biases};
         this.resumed = undefined;
@@ -965,7 +977,8 @@ export class HeatingFeed {
         if (seen === undefined) return;
         // The pump holds level plus shift; the limits are the shift's. The bias last fed, when the
         // pump shows it (less the outdoor's drift since): the same feed as before, to the 0.1 K.
-        const level = Math.round(((this.levelState ?? this.hooks.loadLevel?.())?.b ?? 0) * 10) / 10;
+        const stored = this.levelState ?? this.hooks.loadLevel?.();
+        const level = stored ? fedLevel(stored, this.hooks.setpoint?.(), stored.model ? levelGains(stored.model.house, stored.model.lever) : {}) : 0;
         const last = this.resumed?.bias ?? this.hooks.loadResume?.()?.bias;
         const held = last !== undefined && Math.abs(real - seen - last) < HELD_MIN_K ? last
             : level + Math.max(-this.limits.maxCoastBias, Math.min(this.limits.maxBias, real - seen - level));
@@ -981,26 +994,33 @@ export class HeatingFeed {
     shiftLevel(deltaK: number) {
         if (!Number.isFinite(deltaK) || deltaK === 0) return;
         const state = this.levelState ?? this.hooks.loadLevel?.() ?? {b: 0, ring: []};
-        this.levelState = handOver(state, deltaK);
-        this.level = fedLevel(this.levelState);
+        this.levelState = handOver(state, deltaK, this.gains);
+        this.level = fedLevel(this.levelState, this.setpoint, this.gains);
         this.hooks.saveLevel?.(this.levelState);
         this.hooks.log(`Autopilot heating: the heat curve offset moved, the level by ${deltaK.toFixed(2)} K.`);
     }
 
-    /** The level set outright, K (Heating setup's start curve, device.ts `applyStartCurve`): the
-     *  ring is kept. Saved, and used from the next slot. */
+    /** The level set outright, K (Heating setup's start curve, device.ts `applyStartCurve`): b and
+     *  the ring's levels move together (level.ts `handOver`), so the gap is unchanged and does not
+     *  take it back. Saved, and used from the next slot. */
     setLevel(b: number) {
         if (!Number.isFinite(b)) return;
         const state = this.levelState ?? this.hooks.loadLevel?.() ?? {b: 0, ring: []};
-        this.levelState = shiftLevel(state, b - state.b);
-        this.level = fedLevel(this.levelState);
+        this.levelState = handOver(state, b - state.b, this.gains);
+        this.level = fedLevel(this.levelState, this.setpoint, this.gains);
         this.hooks.saveLevel?.(this.levelState);
         this.hooks.log(`Autopilot heating: the level set to ${this.levelState.b.toFixed(2)} K.`);
     }
 
-    /** The level's b, K of fed outdoor (positive warms): what the curve check samples. */
+    /** The level's b, K of fed outdoor (positive warms): the bias for the home target, what the
+     *  curve check samples. */
     get learnedLevel(): number {
         return (this.levelState ?? this.hooks.loadLevel?.())?.b ?? 0;
+    }
+
+    /** The owner's normal thermostat (level.ts `homeTarget`), once one has been seen. */
+    get homeTarget(): number | undefined {
+        return (this.levelState ?? this.hooks.loadLevel?.())?.homeTarget;
     }
 
     /** No plan yet: the model is learning. Room-sensor control is off from the day Autopilot is
@@ -1017,7 +1037,7 @@ export class HeatingFeed {
         this.rampFrom(slot);
         this.advanceLevel(slot, setpoint, undefined, true);
         this.learning = true;
-        this.target = learningShift(this.levelState, setpoint, this.limits);
+        this.target = learningShift(this.levelState, this.levelState?.homeTarget ?? setpoint, this.limits);
         this.warm = undefined;
         this.plan = undefined;
         this.resumed = undefined;
@@ -1058,14 +1078,14 @@ export class HeatingFeed {
             const stored = this.hooks.loadLevel?.();
             const day = input?.forecast.slice(0, 96).map((f) => f.te);
             const te = day?.length ? day.reduce((a, b) => a + b, 0) / day.length : undefined;
-            this.levelState = stored ?? {b: startLevel(input?.house, input?.supply, input?.heatPerSupplyK, setpoint, te), ring: [], target: setpoint};
+            this.levelState = stored ?? {b: startLevel(input?.house, input?.supply, input?.heatPerSupplyK, setpoint, te), ring: []};
         }
-        this.level = fedLevel(this.levelState);
         return this.levelState;
     }
 
-    /** The level for the slot about to be planned (level.ts): the ring's slots read from history, a
-     *  target change moving b at once, and b's step. The gains come from the model's inputs, else
+    /** The level for the slot about to be planned (level.ts): the ring's slots read from history, the
+     *  target in force noted (a new home target moving b at once), b's step on the home target's
+     *  gap, and the level fed at the target in force. The gains come from the model's inputs, else
      *  from the model stored with the level (a slot without them, a restart before the model loads);
      *  without either b steps only while learning (`learning`, the defaults). Live learns; Simulated
      *  and Away hold it. Saved every slot: a restart resumes it. */
@@ -1076,12 +1096,13 @@ export class HeatingFeed {
         const step = learning || state.model !== undefined;
         state = readSlots(state, slot, (s) => this.hooks.indoor?.(s));
         state = retarget(state, setpoint, slot, this.gains, this.hooks.away?.() === true);
-        // Away holds b: it is the bias for the home's thermostat, moved by Away's own temperature
-        // (`retarget`) and back at its end. Learnt on the days the house cools to Away's temperature
-        // and warms for the return, it came back 1.6 K off (radiator) and the house ran warm for days.
-        if (step) state = stepLevel(state, slot, setpoint, this.hooks.mode() === 'live' && this.hooks.away?.() !== true, this.gains);
+        // Away holds b: it is the bias for the home target, and the level fed follows Away's own
+        // temperature (`fedLevel`). Learnt on the days the house cools to Away's temperature and
+        // warms for the return, it came back 1.6 K off (radiator) and the house ran warm for days.
+        const home = state.homeTarget ?? setpoint;
+        if (step) state = stepLevel(state, slot, home, this.hooks.mode() === 'live' && this.hooks.away?.() !== true, this.gains);
         this.levelState = state;
-        this.level = fedLevel(state);
+        this.level = fedLevel(state, setpoint, this.gains);
         this.hooks.saveLevel?.(state);
     }
 
@@ -1093,7 +1114,8 @@ export class HeatingFeed {
         const state = this.levelState;
         if (!state || this.neutral || this.setpoint === undefined) return;
         const usable = this.hooks.mode() === 'live' && this.warmingFor === undefined && !out.clamped.some((c) => LEVEL_BLOCKED.includes(c));
-        const next = noteSlot(state, {slot, target: this.setpoint, b: this.level, shift: Math.round((out.bias - this.level) * 10) / 10, usable});
+        const next = noteSlot(state, {slot, target: this.setpoint, b: this.level, shift: Math.round((out.bias - this.level) * 10) / 10, usable},
+            this.gains);
         if (next === state) return;
         this.levelState = next;
         this.hooks.saveLevel?.(next);

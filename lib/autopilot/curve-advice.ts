@@ -198,8 +198,11 @@ export const RECOMMEND_MIN_DAYS = 7;
 export const RECOMMEND_WINDOW_DAYS = 14;
 
 export interface RecommendInput {
-    /** The level that would hold the thermostat on the curve as it is (collector `curveEstimate`). */
+    /** The level that would hold the home target on the curve as the fit has it (collector
+     *  `curveEstimate`), at the offset `fitOffset`. */
     level?: number;
+    fitOffset?: number;
+    /** The offset in force. */
     offset?: number;
     curveGain?: number;
     stepK?: number;
@@ -211,13 +214,43 @@ export interface RecommendInput {
 /** The curve offset Heating setup recommends, and Autopilot sets at its start with "auto": from
  *  the house model when ready, else from a rough fit on the history (Insights backfill) once it
  *  has `RECOMMEND_MIN_DAYS`. Undefined without enough to go on. `to` equal to `from`: the curve
- *  already fits. */
+ *  already fits. An estimate on a curve fitted at another offset than the one in force (the owner
+ *  set it since) is handed over to it first (`trimShiftFor`), so a change already made is not
+ *  recommended again. The steps and that hand-over use the same gain. */
 export function startRecommendation(input: RecommendInput): Advice | undefined {
-    const {level, offset, curveGain} = input;
+    const {level, offset, curveGain, fitOffset} = input;
     if (!input.ready && !((input.days ?? 0) >= RECOMMEND_MIN_DAYS)) return undefined;
     if (level === undefined || !Number.isFinite(level) || offset === undefined || !Number.isFinite(offset)
         || curveGain === undefined || !(curveGain > 0)) return undefined;
-    return offsetFor(level, offset, curveGain, input.stepK);
+    const moved = fitOffset !== undefined && Number.isFinite(fitOffset) ? trimShiftFor(offset - fitOffset, curveGain, input.stepK) : 0;
+    return offsetFor(level + moved, offset, curveGain, input.stepK);
+}
+
+export interface StartCurveInput extends RecommendInput {
+    /** Autopilot heating has fed live on this device before: its level is learned, not estimated. */
+    ranBefore: boolean;
+    choice: CurveChoice;
+    away: boolean;
+    today: number;
+    /** The day Autopilot last wrote the offset (`CurveStore.wrote`). */
+    wrote?: number;
+}
+
+/** What Autopilot heating's first start does with the curve (device.ts `applyStartCurve`), or
+ *  nothing: on a later start (a re-Verify must not replace a learned level), during Away (the
+ *  thermostat is not the home target) or without a recommendation. `level`: b, the estimate at the
+ *  offset in force, whatever else happens (a curve the owner already set right gets only the
+ *  residual, never the estimate on the curve before it). `change`: the recommendation is a change.
+ *  With "auto" and no write of Autopilot's own within `REPEAT_DAYS` it is written (`write`) and the
+ *  level then handed over to it by `handOver` K, with the gain the steps were counted with. */
+export function startCurve(input: StartCurveInput):
+    {advice: Advice; level: number; change: boolean; write: boolean; handOver: number} | undefined {
+    if (input.ranBefore || input.away) return undefined;
+    const advice = startRecommendation(input);
+    if (!advice) return undefined;
+    const change = advice.to !== advice.from;
+    const write = change && input.choice === 'auto' && !(input.wrote !== undefined && input.today - input.wrote < REPEAT_DAYS);
+    return {advice, level: advice.level, change, write, handOver: write ? trimShiftFor(advice.to - advice.from, input.curveGain, input.stepK) : 0};
 }
 
 /** Curve check may change the offset again within `REPEAT_DAYS` when Autopilot's last write was

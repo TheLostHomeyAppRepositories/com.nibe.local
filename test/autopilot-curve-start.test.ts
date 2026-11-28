@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import Module from 'node:module';
 import {sProfile} from '../drivers/nibe_s/profile';
 import {DEFAULT_STEP_K, MAX_STEPS, OFFSET_RANGE, RECOMMEND_MIN_DAYS, REPEAT_DAYS, curveVerdict, readCurveStore, startFineTune,
-    startRecommendation, trimShiftFor} from '../lib/autopilot/curve-advice';
+    startCurve, startRecommendation, trimShiftFor} from '../lib/autopilot/curve-advice';
 
 const loader = Module as any;
 const originalLoad = loader._load;
@@ -67,12 +67,12 @@ test('the start\'s change may be fine-tuned within the month; another change may
 /** A Heating device with the pump faked at the register: the offset reads `offset`, a write reads
  *  itself back (`curveOffsetRead`), as setValue does. */
 function heating(choice: 'auto' | 'self', stored: Record<string, any> = {}, estimate: any = {level: levelFor(3), te: 2, curveGain: GAIN,
-    stepK: DEFAULT_STEP_K, days: 14, ready: false}) {
+    stepK: DEFAULT_STEP_K, days: 14, ready: false}, at = 3) {
     const d = new DeviceClass();
     const store = new Map<string, any>([['autopilotHeatCurve', {choice, samples: []}], ...Object.entries(stored)]);
     const writes: [string, number][] = [];
     const notes: string[] = [];
-    let offset = 3;
+    let offset = at;
     Object.assign(d, {
         profile: sProfile, role: 'heating',
         autopilot: {curveEstimate: () => estimate ?? undefined, curveFacts: () => ({curveGain: GAIN, stepK: DEFAULT_STEP_K})},
@@ -154,4 +154,46 @@ test('a curve write the pump refuses at start stores nothing: offset, level and 
     d.writeRegister = async (_r: any, v: number) => { writes.push(v); await d.curveOffsetRead(v); };
     await d.applyStartCurve();
     assert.deepEqual(writes, [6]);
+});
+
+test('a later start (re-Verify) leaves the curve and a learned level alone', async () => {
+    // Started before: the flag, or a level that learned on live slots (a device from before the flag).
+    const learned = {b: 4, ring: [{slot: 1, target: 22.5, b: 4, shift: 0, usable: true, ti: 22.4, busy: false}]};
+    for (const stored of [{autopilotHeatingRan: true, autopilotLevel: {b: 4, ring: []}}, {autopilotLevel: learned}]) {
+        const {d, store, writes, notes} = heating('auto', stored);
+        await d.applyStartCurve();
+        assert.deepEqual([writes.length, notes.length, store.get('autopilotLevel').b], [0, 0, 4]);
+    }
+    // A first start that went through sets the flag; a Simulated ring (nothing usable) is no start.
+    const sim = heating('self', {autopilotLevel: {b: 0, ring: [{slot: 1, target: 22.5, b: 0, shift: 0, usable: false}]}});
+    await sim.d.applyStartCurve();
+    assert.equal(sim.store.get('autopilotHeatingRan'), true);
+    assert.equal(sim.notes.length, 1);
+});
+
+test('"self" with the recommended offset already set: no raise again, the level only what is left', async () => {
+    // The fit's curve ran at offset 3 and wants 6; the owner has set 6 since, before the start.
+    const {d, store, writes, notes} = heating('self', {autopilotHeatCurve: {choice: 'self', samples: [], offset: 6}},
+        {level: levelFor(3), te: 2, curveGain: GAIN, stepK: DEFAULT_STEP_K, fitOffset: 3, days: 14, ready: false}, 6);
+    assert.deepEqual([d.heatCurveStatus().recommend.from, d.heatCurveStatus().recommend.to], [6, 6], 'Setup: the curve fits');
+    await d.applyStartCurve();
+    assert.deepEqual([writes.length, notes.length], [0, 0]);
+    assert.equal(readCurveStore(store.get('autopilotHeatCurve')).start, undefined, 'nothing stored to raise');
+    // The level is the estimate handed over to the offset in force: about 0, not the estimate again.
+    assert.ok(Math.abs(store.get('autopilotLevel').b) < 1e-9, `b ${store.get('autopilotLevel').b}`);
+});
+
+test('the start\'s steps and its hand-over use the same gain; no gain, no write', () => {
+    const plan = startCurve({...base, level: levelFor(3), ranBefore: false, choice: 'auto', away: false, today: 100})!;
+    assert.deepEqual([plan.write, plan.advice.to], [true, 6]);
+    assert.ok(Math.abs(plan.level + plan.handOver - (levelFor(3) + trimShiftFor(3, GAIN, DEFAULT_STEP_K))) < 1e-9);
+    assert.equal(startCurve({...base, level: levelFor(3), curveGain: undefined, ranBefore: false, choice: 'auto', away: false, today: 100}), undefined);
+});
+
+test('during Away: no recommendation in Setup, nothing at a start', async () => {
+    const {d, store, writes, notes} = heating('auto', {autopilotHeatCurve: {choice: 'auto', samples: [], offset: 3}, autopilotHome: 22.5});
+    d.autopilotAway = () => true;
+    assert.equal(d.heatCurveStatus().recommend, null);
+    await d.applyStartCurve();
+    assert.deepEqual([writes.length, notes.length, store.get('autopilotLevel')], [0, 0, undefined]);
 });

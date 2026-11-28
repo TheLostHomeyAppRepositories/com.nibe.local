@@ -1,5 +1,10 @@
 # Heating working model: build spec (2026-11-28)
 
+> **Superseded.** What was built is described in
+> [docs/autopilot-control-loops.md](../docs/autopilot-control-loops.md), which is the source of truth.
+> The forecast-miss learning this spec describes was replaced by the level learning from the house as
+> measured (lib/autopilot/level.ts), and the home target since (2026-11-28 review).
+
 Approved by the owner. Background: docs/autopilot-control-loops.md, tasks/todo.md ("Heating:
 working model"). Autopilot is unreleased: no migration or back-compat for its stores, settings or
 cards. Owner text rules: CLAUDE.md, docs/voice.md, six languages, Dutch informal, German formal.

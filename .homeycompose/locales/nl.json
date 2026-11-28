@@ -312,6 +312,7 @@
         "range_off": "Comfortbereik staat op Uit. Je warmtepomp gebruikt de gemeten buitentemperatuur",
         "sun": "zon verwacht __from__–__to__",
         "no_indoor": "Houdt het gewone niveau: geen binnentemperatuur",
+        "no_forecast": "Houdt het gewone niveau: geen weersverwachting",
         "waiting": "Opstarten: wacht op de weersverwachting",
         "before": "voordat __why__",
         "back": "je om __at__ thuiskomt"

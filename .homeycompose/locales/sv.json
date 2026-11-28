@@ -312,6 +312,7 @@
         "range_off": "Komfortspann är Av. Din värmepump använder den uppmätta utetemperaturen",
         "sun": "sol väntas __from__–__to__",
         "no_indoor": "Håller vanlig nivå: ingen innetemperatur",
+        "no_forecast": "Håller vanlig nivå: ingen prognos",
         "waiting": "Startar: väntar på prognosen",
         "before": "innan __why__",
         "back": "du kommer hem kl. __at__"

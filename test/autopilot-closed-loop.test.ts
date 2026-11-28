@@ -34,23 +34,33 @@ for (const [name, house] of HOUSES) {
         }
     });
 
-    test(`${name}: a thermostat raised 1 K is reached within a day at every profile`, async (t) => {
+    test(`${name}: a thermostat raised 1 K is reached within a day at every profile, the new home target a day on`, async (t) => {
         for (const profile of PROFILES) {
             const loop = new Loop({house, profile, target: 22});
             await loop.run(5 * DAY);
             const at = loop.state.slot;
             loop.setTarget(23);
-            await loop.run(2 * DAY);
+            await loop.run(3 * DAY);
             const after = loop.log.filter((l) => l.slot >= at);
             const hour = (k: number) => after.slice(k, k + 4).reduce((a, l) => a + l.ti, 0) / 4;
             let reached: number | undefined;
             for (let k = 0; k + 4 <= after.length && reached === undefined; k += 4) if (Math.abs(hour(k) - 23) <= 0.3) reached = k / 4;
-            const second = loop.dayMean(at + 2 * DAY) - 23;
-            t.diagnostic(`${profile}: within 0.3 K after ${reached} h, the second day's mean ${second.toFixed(2)} K`);
+            const second = loop.dayMean(at + 2 * DAY) - 23, third = loop.dayMean(at + 3 * DAY) - 23;
+            const b = loop.log.find((l) => l.slot === at + DAY + 8)!.b - loop.log.find((l) => l.slot === at + DAY - 8)!.b;
+            const home = loop.state.level!.changed!;
+            t.diagnostic(`${profile}: within 0.3 K after ${reached} h, b moved ${b.toFixed(2)} K a day on, `
+                + `the second day's mean ${second.toFixed(2)} K, the third's ${third.toFixed(2)} K`);
             assert.ok(reached !== undefined && reached <= 24, `${profile}: reached after ${reached} h`);
-            // The day after, the 24 h mean holds it at every profile: for a day after the change the
-            // plan weighs comfort as Comfortable does (live.ts `TARGET_SETTLE_SLOTS`).
-            assert.ok(Math.abs(second) <= 0.3, `${profile}: the second day's mean is ${second.toFixed(2)} K off`);
+            // A value not had before opens the Comfortable window at once (live.ts `TARGET_SETTLE_SLOTS`);
+            // held a day it is the new home target, and b moves to it then.
+            assert.equal(home, at, 'the window from the move');
+            assert.equal(loop.state.level!.homeTarget, 23);
+            assert.ok(b > 1, `b moved ${b.toFixed(2)} K`);
+            // Once: no other step of more than half that in the three days.
+            const steps = after.slice(1).filter((l, k) => Math.abs(l.b - after[k].b) > 0.5 / 0.45);
+            assert.equal(steps.length, 1, `b stepped ${steps.length} times`);
+            // The day after, the 24 h mean holds it at every profile.
+            assert.ok(Math.abs(second) <= 0.3 && Math.abs(third) <= 0.3, `${profile}: the second day's mean is ${second.toFixed(2)} K off, the third's ${third.toFixed(2)} K`);
         }
     });
 
@@ -142,7 +152,8 @@ for (const [name, house] of HOUSES) {
                 if (verdict && verdict.to !== verdict.from) writes.push(loop.state.slot);
             }
         };
-        await check(5 * DAY);
+        // From a level settled: its first days overshoot a little (radiator b 4.46 on day 3, 3.92 from day 9).
+        await check(8 * DAY);
         const before = curveVerdict({today: Math.floor(loop.state.slot / DAY), samples: store.samples, offset: 0, readyDays: 30, curveGain: 1.5, target: 22});
         const from = loop.state.slot;
         loop.setTarget(17, {back: {at: (from + 7 * DAY) * SLOT_MS, setpoint: 22}});
@@ -314,9 +325,11 @@ for (const [name, house] of HOUSES) {
             assert.equal(loop.state.level!.disturbed, undefined, 'never held');
             assert.ok(days[13].b > 2, `b ${days[13].b.toFixed(2)}`);
             const late = days.slice(7).map((d) => Math.abs(d.error));
-            // Numbers 2026-11-28: 1 K ≤ 0.07 K both; 2 K: radiator ≤ 0.15 K (the morning's recovery
-            // after the deeper setback), slab ≤ 0.09 K.
-            assert.ok(Math.max(...late) <= (drop === 1 ? 0.1 : 0.2), `daytime errors ${late.map((e) => e.toFixed(2)).join(', ')}`);
+            // b is the home target's (the days without a setback learn the same, 3.9 K), so the
+            // morning's recovery from the setback is the planner's and shows in the daytime mean.
+            // Numbers 2026-11-28: 1 K radiator ≤ 0.08, slab ≤ 0.12; 2 K radiator ≤ 0.26, slab ≤ 0.26
+            // (falling). Before the home target b learned the recovery in, 0.6–1.5 K too high.
+            assert.ok(Math.max(...late) <= (drop === 1 ? 0.15 : 0.3), `daytime errors ${late.map((e) => e.toFixed(2)).join(', ')}`);
             if (drop === 1) assert.ok(Math.abs(days[6].b - days[13].b) <= 0.5, `b ${days[6].b.toFixed(2)} on day 7, ${days[13].b.toFixed(2)} on day 14`);
         });
     }
@@ -335,10 +348,10 @@ for (const [name, house] of HOUSES) {
             t.diagnostic(days.map((d, k) => `day ${k + 1} b ${d.b.toFixed(2)} ${d.error.toFixed(2)} K`).join('; '));
             assert.ok(days[13].b > 2, `b ${days[13].b.toFixed(2)}`);
             assert.ok(Math.abs(days[6].b - days[13].b) <= 0.5, `b ${days[6].b.toFixed(2)} on day 7, ${days[13].b.toFixed(2)} on day 14`);
-            // The 24 h mean, gap hours included (the pump on its own curve). Numbers 2026-11-28: from
-            // day 9 at most 0.08 K (a slab with the pump gap: 0.10 K on day 8).
+            // The 24 h mean, gap hours included (the pump on its own curve, which b cannot reach).
+            // Numbers 2026-11-28: from day 9 at most 0.02 K, a slab with the pump gap 0.12 K.
             const late = days.slice(8).map((d) => Math.abs(d.error));
-            assert.ok(Math.max(...late) <= 0.1, `day errors ${late.map((e) => e.toFixed(2)).join(', ')}`);
+            assert.ok(Math.max(...late) <= 0.15, `day errors ${late.map((e) => e.toFixed(2)).join(', ')}`);
             assert.equal(loop.state.level!.disturbed, undefined, 'never held');
         });
     }
@@ -467,3 +480,70 @@ test('the indoor sensor offline: the status says so from the first slot on the l
     assert.ok(alone !== undefined && alone <= 10, `the level alone from slot ${alone}`);
     assert.equal(told, alone);
 });
+
+test('a forecast gone stale after the feed has planned: the level alone says no forecast, not starting', async () => {
+    let stale = Infinity;
+    const loop = new Loop({house: RADIATOR_HOUSE, profile: 'comfortable', target: 22, ownSensor: true, stale: (s) => s >= stale});
+    await loop.run(3 * DAY);
+    stale = loop.state.slot;
+    await loop.run(12);
+    const st = loop.feed.state;
+    assert.ok(st.levelOnly && st.started && !st.noIndoor, JSON.stringify({levelOnly: st.levelOnly, started: st.started, noIndoor: st.noIndoor}));
+});
+
+// ---- The home target (2026-11-28 review): a schedule is not a new normal ----
+
+for (const [name, house] of HOUSES) {
+    test(`${name}: a 21/17 schedule every night for 14 days leaves b, Curve check and the home target as without it`, async (t) => {
+        const run = async (schedule: boolean) => {
+            const loop = new Loop({house, profile: 'save_some', target: 21});
+            let store: CurveStore = {choice: 'auto', samples: []};
+            const verdicts: (number | undefined)[] = [];
+            const homes = new Set<number | undefined>();
+            const windows = new Set<number>();
+            for (let d = 0; d < 18; d++) {
+                for (let k = 0; k < DAY; k++) {
+                    const h = hourOf(loop.state.slot);
+                    const want = schedule && d >= 4 && (h >= 22 || h < 6) ? 17 : 21;
+                    if (want !== loop.state.target) loop.setTarget(want);
+                    await loop.step();
+                    if (d >= 4) homes.add(loop.feed.homeTarget);
+                    if (loop.state.level!.changed !== undefined) windows.add(loop.state.level!.changed);
+                    // Curve check, hourly, as device.ts `checkHeatCurve` runs it: b at the home target.
+                    if (k % 4 === 3) store = noteDay(store, {today: Math.floor(loop.state.slot / DAY), away: false,
+                        level: loop.feed.learnedLevel, te: 0, target: loop.feed.homeTarget});
+                }
+                verdicts.push(curveVerdict({today: Math.floor(loop.state.slot / DAY), samples: store.samples, offset: 0, readyDays: 30,
+                    curveGain: 1.5, target: loop.feed.homeTarget})?.to);
+            }
+            return {b: loop.state.level!.b, verdicts, homes, windows};
+        };
+        const flat = await run(false), schedule = await run(true);
+        t.diagnostic(`b ${flat.b.toFixed(2)} without, ${schedule.b.toFixed(2)} with; verdicts ${flat.verdicts.join(' ')} / ${schedule.verdicts.join(' ')}`);
+        // Numbers 2026-11-28: radiator b 3.92 / 3.90, slab 3.92 / 3.68; the same offset every day.
+        assert.ok(Math.abs(schedule.b - flat.b) <= 0.3, `b ${flat.b.toFixed(2)} without, ${schedule.b.toFixed(2)} with`);
+        // The same offset advice on every day the flat run has one from its first week on: no write the
+        // schedule causes.
+        schedule.verdicts.slice(7).forEach((v, k) => assert.equal(v, flat.verdicts[7 + k], `day ${8 + k}`));
+        assert.deepEqual([...schedule.homes], [21], 'the home target stays 21: Setup says nothing about a lowered thermostat');
+        // Only the first night's 17, never seen before, opens the Comfortable window; the profile's weight after it.
+        assert.equal(schedule.windows.size, 1);
+    });
+
+    test(`${name}: while the model learns the loop is damped: within 0.3 K from day 4, never 0.2 K above`, async (t) => {
+        // A new install: a curve 3 K short, no house model for the first 7 days.
+        const loop = new Loop({house, profile: 'comfortable', target: 22, noModel: (s) => s < SIM_START_SLOT + 7 * DAY});
+        await loop.run(12 * DAY);
+        const means: {day: number; error: number}[] = [];
+        for (let s = SIM_START_SLOT + DAY; s <= SIM_START_SLOT + 12 * DAY; s += 4)
+            means.push({day: (s - SIM_START_SLOT) / DAY, error: loop.dayMean(s) - 22});
+        const worst = Math.max(...means.filter((m) => m.day >= 4).map((m) => Math.abs(m.error)));
+        const over = Math.max(...means.map((m) => m.error));
+        t.diagnostic(`worst from day 4 ${worst.toFixed(2)} K, most above ${over.toFixed(2)} K; day means `
+            + means.filter((m) => Number.isInteger(m.day)).map((m) => m.error.toFixed(2)).join(' '));
+        // Numbers 2026-11-28: radiator 0.16 / 0.11, slab 0.28 / 0.10. At the model's pace and KP 2 the
+        // slab swung +0.69 / −0.40 K over these days.
+        assert.ok(worst <= 0.3, `the 24 h mean ${worst.toFixed(2)} K off from day 4`);
+        assert.ok(over <= 0.2, `the 24 h mean ran ${over.toFixed(2)} K above`);
+    });
+}

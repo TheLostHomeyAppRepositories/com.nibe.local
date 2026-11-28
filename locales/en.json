@@ -717,6 +717,7 @@
         "range_off": "Comfort range is Off. Your heat pump uses the measured outdoor temperature",
         "sun": "sun expected __from__–__to__",
         "no_indoor": "Holding the usual level: no indoor temperature",
+        "no_forecast": "Holding the usual level: no forecast",
         "waiting": "Starting: waiting for the forecast",
         "before": "before __why__",
         "back": "you're back at __at__"

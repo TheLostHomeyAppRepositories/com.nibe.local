@@ -14,21 +14,25 @@
  *
  *  the indoor each slot would have had at the level in force now and no shift, against the target:
  *  the gap at zero shift, within ±`MAX_GAP`. `x_k` is what the bias fed explains of slot k's indoor
- *  (`biasResponse`): the ring's fed biases run through the house model from a steady start at the
- *  ring's oldest slot. It is worked out from the ring every time, so there is no running state to
- *  lose: a slot without a model input, a restart or a gap in the feed changes nothing. Without the
- *  model, `γ·(b_k + shift_k)`. A slot's target in force is kept for the sensor check: a slot further
+ *  (`biasResponse`): the ring's fed biases run through the house model from where the slots before
+ *  the ring left it (`origin`, carried on as slots drop out and stored with the ring, so a week of
+ *  nightly setbacks is in the mass as it was; without it, from the day before taken to be like the
+ *  ring). A slot without a model input, a restart or a gap in the feed changes nothing. Without
+ *  the model, `γ·(b_k + shift_k)`, `b_k` the level fed (a setback's included). A slot's target in force is kept for the sensor check: a slot further
  *  than `IMPLAUSIBLE_K` from its target does not count, and a day's mean that far is a sensor gone
  *  wrong: b holds. So does b while the latest reading is that far off: the slots before it still
  *  count, and would move b on a part of the day.
  *
  *  b moves by `e* · (H / lever) · hours · LEVEL_SPEED / τ` each slot: the gap as K of bias, closed in
- *  about τ / LEVEL_SPEED. The planner sizes its catch-up to the same e* (planner.ts `heldAt`).
+ *  about τ / LEVEL_SPEED. The planner sizes its catch-up to the same e* (planner.ts `heldAt`), and
+ *  acts on it within the day.
  *
- *  A target change (thermostat, Away) moves b at once by the bias the new target needs
- *  (`retarget`), as a curve offset change does (`handOver`, which moves the ring's biases with b).
- *  Away keeps the home's b aside (`home`) and its end puts it back as it was: b at Away's
- *  temperature is not clamped (only the level fed is), so a deep Away does not lose the home level.
+ *  b is the bias for the home target (`homeTarget`): the setpoint in force most of the last
+ *  `HOME_WINDOW` outside Away, the owner's normal. A scheduled setback (a change that comes back
+ *  within a day) and Away leave b alone: the level fed is b moved by the bias the target in force
+ *  needs, `(target − home) · H / lever` (`fedLevel`), and the planner holds the target in force
+ *  from there. Only a new normal moves b (`retarget`), as a curve offset change does (`handOver`,
+ *  which moves the ring's biases with b). The gap reads only slots at the home target.
  *
  *  After the house is disturbed (no slot fed or no reading for `GAP_SLOTS`) b holds and the
  *  planner's gap is 0 for one envelope time constant, at most `HOLD_MAX_H` (`holding`), and never
@@ -39,15 +43,18 @@
  *  response cannot be seeded from what the ring holds, and a seed from the model's mass estimate
  *  would bring the model's error into b instead. Read as level error that transient wound b to its
  *  clamp after a deep Away and 1.8 K off after a 2-day outage (resilience review, 2026-11-28).
- *  Nothing smaller arms it: a thermostat change moves b itself (`retarget`) and its mass transient
- *  is small, and a short gap's slots are simply not usable. Armed by those, a nightly setback or a
+ *  Nothing smaller arms it: a thermostat change is in the ring's levels fed and the bias
+ *  response, and a short gap's slots are simply not usable. Armed by those, a nightly setback or a
  *  daily gap of a few hours held b at its start for good (re-review, 2026-11-28).
  *
- *  Before the house model there is no plan: the shift is `LEARN_KP` × (target − the ring's mean
- *  indoor) (`learningShift`), recorded in the ring like any shift, so e* already counts it.
+ *  Before the house model there is no plan: the shift is `LEARN_KP` × (home target − the ring's mean
+ *  indoor at it) (`learningShift`), recorded in the ring like any shift, so e* already counts it, and
+ *  b steps at `LEARN_SPEED`: on the default gains the two together are damped (closed-loop test,
+ *  2026-11-28: at LEVEL_SPEED and KP 2 a slab swung +0.69 / −0.40 K over the first 11 days).
  *
- *  The whole state (b, the ring, the slot b last stepped at, the target last seen and when it last
- *  changed, the model b last stepped on) is stored, so a restart resumes it
+ *  The whole state (b, the ring, the slot b last stepped at, the target last seen, the setpoints of
+ *  the last two days, the home target and when it last changed, the model b last stepped on) is
+ *  stored, so a restart resumes it
  *  (docs/autopilot-control-loops.md). */
 import type {HouseParams} from './model';
 import {envelopeTau, stepHouse} from './model';
@@ -73,14 +80,19 @@ export const RECOVERED_K = 1;
 export const AWAY_HOLD_SLOTS = 7 * 96;
 /** Away off: the slots its thermostat may take to come back (`retarget`). */
 export const AWAY_END_SLOTS = 4;
+/** The home target is the setpoint in force for the most slots of this many, outside Away: a
+ *  change becomes the new home target once it has held for a day, a nightly setback never does. */
+export const HOME_WINDOW = 2 * 96;
 /** Usable slots of the last day the gap needs: half of it. */
 export const MIN_USABLE = 48;
 /** The gap counts as at most this, K indoor: a model or sensor gone wrong moves b no faster. */
 export const MAX_GAP = 2;
 /** A mean distance from the target beyond this is a sensor gone wrong, not a house: b holds, K. */
 export const IMPLAUSIBLE_K = 5;
-/** b closes a gap in about 1 / LEVEL_SPEED of the house's time constant. */
+/** b closes a gap in about 1 / LEVEL_SPEED of the house's time constant; before the model, at a
+ *  quarter of that pace (`learningShift`). */
 export const LEVEL_SPEED = 4;
+export const LEARN_SPEED = LEVEL_SPEED / 4;
 /** Past this b is a model or sensor gone wrong, not a house, K. */
 export const LEVEL_RANGE = 10;
 /** The time constant used when the house's is unknown, and the range one is trusted in, hours. */
@@ -89,7 +101,7 @@ export const TAU_RANGE_H = [12, 14 * 24] as const;
 /** K of bias per K indoor before the model knows its lever: the S1155's lever is ~0.45 H. */
 export const DEFAULT_BIAS_PER_K = 2;
 /** The learning shift, K of bias per K the house is under the target, and the usable slots it needs. */
-export const LEARN_KP = 2;
+export const LEARN_KP = 6;
 export const LEARN_MIN = 8;
 
 /** One slot as fed (`noteSlot`) and, once history has it, as measured (`readSlots`). */
@@ -111,15 +123,24 @@ export interface LevelState {
     ring: LevelSlot[];
     /** The slot b last stepped at: the next step counts the time since, at most an hour. */
     slot?: number;
-    /** The target last seen: a change moves b (`retarget`). */
+    /** The target in force last seen. */
     target?: number;
-    /** The slot the target last changed at (not the first one seen). */
+    /** The owner's normal: the setpoint in force most of the last `HOME_WINDOW` outside Away
+     *  (`retarget`). b is the bias for it. */
+    homeTarget?: number;
+    /** The setpoints of the last `HOME_WINDOW`, each from the slot it came in; none: Away. */
+    setpoints?: {from: number; target?: number}[];
+    /** The slot the thermostat last moved to a value it has not had in the last `HOME_WINDOW`
+     *  outside Away (not the first one seen): a change that may be a new normal, which the plan
+     *  reaches first (live.ts `TARGET_SETTLE_SLOTS`). A recurring setback never is, after its first. */
     changed?: number;
     /** The house model and lever b last stepped on: a slot without the model's inputs, a restart's
      *  first minute included, steps on it (`levelGains`). */
     model?: {house: HouseParams; lever: number};
-    /** While Away: the home's b and target, put back at its end (`retarget`). */
-    home?: {b: number; target: number; off?: number};
+    /** Away is on (`retarget`): its end holds b until the house is back (`returned`). */
+    away?: boolean;
+    /** The bias response at the end of the slot before the ring's first (`noteSlot`). */
+    origin?: BiasState & {slot: number};
     /** The slot the house was last disturbed at: b and the planner's gap hold from it (`holding`). */
     disturbed?: number;
     /** The first disturbance of the week in force: holds end `HOLD_WEEK_SLOTS` after it. */
@@ -158,15 +179,16 @@ function measured(ring: LevelSlot[]): (LevelSlot & {ti: number})[] {
 export const usableSlots = (ring: LevelSlot[]) => measured(ring).filter((s) => Math.abs(s.target - s.ti) <= IMPLAUSIBLE_K);
 const mean = (xs: number[]) => xs.reduce((a, v) => a + v, 0) / xs.length;
 
-/** The gap at zero shift and today's level (header), or undefined with fewer than `MIN_USABLE`
- *  usable slots. */
+/** The gap at zero shift and today's level (header), `target` the home target, or undefined with
+ *  fewer than `MIN_USABLE` usable slots at it. */
 export function gapOf(state: LevelState | undefined, target: number | undefined, gains: LevelGains = {}): Gap | undefined {
     if (!state || target === undefined || !Number.isFinite(target)) return undefined;
-    // Only slots at the target in force: across a change the house is between two levels.
+    // Only slots at the home target: a setback's slots are aimed elsewhere, and across a new home
+    // target the house is between two levels.
     const ok = usableSlots(state.ring).filter((s) => s.target === target);
     if (ok.length < MIN_USABLE) return undefined;
     const g = 1 / biasPerK(gains);
-    const x = biasResponse(state.ring, gains);
+    const x = biasResponse(state.ring, gains, state.origin);
     const raw = target - mean(ok.map((s) => s.ti - (x?.get(s.slot) ?? g * (s.b + s.shift)))) - g * state.b;
     const seen = measured(state.ring);
     const implausible = Math.abs(mean(seen.map((s) => s.target - s.ti))) > IMPLAUSIBLE_K;
@@ -193,7 +215,7 @@ export function holding(state: LevelState, slot: number | undefined, gains: Leve
     const d = state.disturbed;
     const gapped = d !== undefined && slot < d + holdSlots(gains) && slot < (state.held ?? d) + HOLD_WEEK_SLOTS;
     const r = state.returned;
-    return gapped || (r !== undefined && slot < r + AWAY_HOLD_SLOTS && !recovered(state, state.target));
+    return gapped || (r !== undefined && slot < r + AWAY_HOLD_SLOTS && !recovered(state, state.homeTarget ?? state.target));
 }
 
 /** The house is back at `target` after Away: the day's usable slots at it (`MIN_USABLE` of them)
@@ -214,50 +236,90 @@ function disturb(state: LevelState, slot: number): LevelState {
 /** K of indoor the bias fed explains at the end of each ring slot, with the model; undefined
  *  without it. The ring's fed biases (`b + shift`; none in a slot the ring lacks: the feed idled
  *  and handed BT1 back) through the curve's lag, the lever and the house's air and mass, as
- *  `stepHouse` runs them, no heat while hot water has the compressor. What came before the ring is
- *  not known, so the day before it is taken to be like it: the ring's shifts at its oldest level are
- *  run through once from steady there, and that end state starts the pass that counts. A steady start alone left the
- *  mass without the day's shifts (a gap rippling 0.4–0.8 K over the day in the closed-loop test,
- *  0.25–0.5 K this way). Worked out whole each time, from the ring alone. */
-export function biasResponse(ring: LevelSlot[], gains: LevelGains): Map<number, number> | undefined {
+ *  `stepHouse` runs them, no heat while hot water has the compressor (`biasRun`). */
+export function biasResponse(ring: LevelSlot[], gains: LevelGains, origin?: LevelState['origin']): Map<number, number> | undefined {
     const {house, lever} = gains;
     if (!house || !(lever! > 0) || !ring.length) return undefined;
     const sorted = [...ring].sort((p, q) => p.slot - q.slot);
-    // Twice through: the first pass takes the ring's shifts at its oldest level as the day before
-    // it, so the second starts where such a day leaves the house, mass included.
-    const b0 = sorted[0].b;
-    let x = biasSteady(b0, house, lever!);
-    let out = new Map<number, number>();
-    for (let pass = 0; pass < 2; pass++) {
-        out = new Map<number, number>();
-        let k = 0;
-        for (let slot = sorted[0].slot; slot <= sorted[sorted.length - 1].slot; slot++) {
-            const s = sorted[k]?.slot === slot ? sorted[k++] : undefined;
-            const bias = s ? (pass ? s.b : b0) + s.shift : 0;
-            const curve = bias + (x.curve - bias) * Math.exp(-0.25 / CURVE_TAU_H);
-            const q = s?.busy === true ? 0 : lever! * curve * 0.25;
-            const [air, mass] = stepHouse({...house, gains: 0}, x.air, x.mass, {te: 0, q, sun: 0});
-            x = {curve, air, mass};
-            if (s) out.set(slot, air);
-        }
-    }
-    return out;
+    const states = biasRun(sorted, house, lever!, origin);
+    return new Map(sorted.map((s) => [s.slot, states.get(s.slot)!.air]));
 }
 
-/** The bias response held at `bias` for long: the bias as the curve sees it, and the air and mass
- *  it holds above what no bias would (K). */
-function biasSteady(bias: number, house: HouseParams, lever: number): {curve: number; air: number; mass: number} {
+/** The bias response's state at the end of each slot of the (sorted) ring. It starts from where
+ *  the slots before the ring left it (`origin`, carried on as they drop out: `noteSlot`), so a
+ *  week's nightly setbacks are in the mass as they were. Without it (before the model, after a gap
+ *  or a curve offset change) the day before is taken to be like the ring: its shifts at its oldest
+ *  level are run through once from steady there, and that end state starts the pass that counts. A
+ *  steady start alone left the mass without the day's shifts (a gap rippling 0.4–0.8 K over the day
+ *  in the closed-loop test, 0.25–0.5 K this way), and the day before alone read a nightly 4 K setback
+ *  as 1.7 K short on a slab (2026-11-28): its mass carries days of them. */
+function biasRun(sorted: LevelSlot[], house: HouseParams, lever: number, origin?: LevelState['origin']): Map<number, BiasState> {
+    const first = sorted[0].slot, last = sorted[sorted.length - 1].slot;
+    const run = (start: BiasState, level?: number) => {
+        const out = new Map<number, BiasState>();
+        let x = start, k = 0;
+        for (let slot = first; slot <= last; slot++) {
+            const s = sorted[k]?.slot === slot ? sorted[k++] : undefined;
+            x = biasStep(x, s && (level === undefined ? s : {...s, b: level}), house, lever);
+            out.set(slot, x);
+        }
+        return out;
+    };
+    if (origin && origin.slot === first - 1) return run(origin);
+    const b0 = sorted[0].b;
+    return run(run(biasSteady(b0, house, lever), b0).get(last)!);
+}
+
+/** Slots without a feed after which the bias response is taken to be gone (`noteSlot`). */
+const ORIGIN_FADE_SLOTS = 14 * 96;
+
+/** One slot of the bias response: `s` fed (none: no bias), hot water taking the heat if it ran. */
+function biasStep(x: BiasState, s: LevelSlot | undefined, house: HouseParams, lever: number): BiasState {
+    const bias = s ? s.b + s.shift : 0;
+    const curve = bias + (x.curve - bias) * Math.exp(-0.25 / CURVE_TAU_H);
+    const q = s?.busy === true ? 0 : lever * curve * 0.25;
+    const [air, mass] = stepHouse({...house, gains: 0}, x.air, x.mass, {te: 0, q, sun: 0});
+    return {curve, air, mass};
+}
+
+/** The bias response: the bias as the curve sees it, and the air and mass it holds above what no
+ *  bias would (K). */
+export interface BiasState {
+    curve: number;
+    air: number;
+    mass: number;
+}
+
+/** The bias response held at `bias` for long. */
+function biasSteady(bias: number, house: HouseParams, lever: number): BiasState {
     const air = lever * bias / house.heatLoss;
     return {curve: bias, air, mass: air + house.f * lever * bias * house.rim};
 }
 
 /** The slot being fed, as its first feed starts it: into the ring, the day before it dropped.
  *  Later feeds in the slot keep the first, and a slot older than the newest (the clock went back)
- *  is not noted: the newer slots stay. */
-export function noteSlot(state: LevelState, fed: {slot: number; target: number; b: number; shift: number; usable: boolean}): LevelState {
+ *  is not noted: the newer slots stay. With the model (`gains`), the bias response is carried on
+ *  through the slots that drop (`origin`), and through slots not fed as no bias (after
+ *  `ORIGIN_FADE_SLOTS` of them, none is left); without the model it is let go. */
+export function noteSlot(state: LevelState, fed: {slot: number; target: number; b: number; shift: number; usable: boolean},
+    gains: LevelGains = {}): LevelState {
     if (state.ring.some((s) => s.slot >= fed.slot)) return state;
     const ring = state.ring.filter((s) => s.slot > fed.slot - LEVEL_WINDOW && s.slot < fed.slot);
-    return {...state, ring: [...ring, {...fed}]};
+    const next: LevelState = {...state, ring: [...ring, {...fed}]};
+    if (ring.length === state.ring.length) return next;
+    delete next.origin;
+    const {house, lever} = gains;
+    if (!house || !(lever! > 0)) return next;
+    const sorted = [...state.ring].sort((p, q) => p.slot - q.slot);
+    const to = next.ring[0].slot - 1;
+    const states = biasRun(sorted, house, lever!, state.origin);
+    let at = sorted.filter((s) => s.slot <= to).pop()!.slot;
+    let x = states.get(at)!;
+    // Slots between the last dropped and the ring's first were not fed: no bias. After two weeks of
+    // that, none is left.
+    if (to - at > ORIGIN_FADE_SLOTS) return {...next, origin: {slot: to, curve: 0, air: 0, mass: 0}};
+    for (; at < to; at++) x = biasStep(x, undefined, house, lever!);
+    return {...next, origin: {slot: to, ...x}};
 }
 
 /** The ring's slots before `slot` not yet read, read from their own history record (`indoor(s)`:
@@ -280,7 +342,7 @@ export function readSlots(state: LevelState, slot: number,
     return changed ? {...state, ring} : state;
 }
 
-/** b's step for `slot` (header): once a slot, holding while it may not learn (Simulated, Away), the gap
+/** b's step for `slot` (header), `target` the home target: once a slot, holding while it may not learn (Simulated, Away), the gap
  *  is unknown, a sensor is implausible, or within the hold after a disturbance. A gap of more than
  *  `GAP_SLOTS` since the newest slot fed or the newest reading dates a disturbance here. */
 export function stepLevel(state: LevelState, slot: number, target: number, integrate: boolean, gains: LevelGains = {}): LevelState {
@@ -297,44 +359,77 @@ export function stepLevel(state: LevelState, slot: number, target: number, integ
     if (next.returned === undefined) delete next.returned;
     const off = latest !== undefined && Math.abs(latest.target - latest.ti) > IMPLAUSIBLE_K;
     const gap = integrate && !off && !holding(next, slot, gains) ? gapOf(state, target, gains) : undefined;
+    // Before the model, slower: with the learning shift on top it is damped (`LEARN_SPEED`).
+    const speed = gains.house ? LEVEL_SPEED : LEARN_SPEED;
     const b = gap && !gap.implausible
-        ? clamp(state.b + gap.gap * biasPerK(gains) * hours * LEVEL_SPEED / tau(gains.tauHours), LEVEL_RANGE) : state.b;
+        ? clamp(state.b + gap.gap * biasPerK(gains) * hours * speed / tau(gains.tauHours), LEVEL_RANGE) : state.b;
     return {...next, b};
 }
 
-/** A target change at `slot`: b moves at once by the bias the new target needs, `Δtarget · H /
- *  lever`, and the change is dated (`changed`). The first target seen is only noted. `away`: Away
- *  is on. Its first slot keeps the home's b and target aside (`home`); while it lasts b is the
- *  home's moved to Away's temperature, unclamped (and does not learn: live.ts `advanceLevel`); the
- *  first slot after it puts the home's b back, moved only by a home target other than the one
- *  left, and holds b until the house is back (`returned`): the days at Away's temperature are in the mass. */
+/** The target in force at `slot`, `away`: Away is on. Outside Away it is noted with the last
+ *  `HOME_WINDOW`'s setpoints, and the home target is the one in force for the most of those slots
+ *  (`homeOf`): the first target seen, then a change that holds for about a day. A new home target
+ *  moves b at once by the bias it needs, `Δhome · H / lever`; a setback that comes back sooner, and
+ *  Away, leave b and the home target as they are (the level fed follows the target in force,
+ *  `fedLevel`). A move to a value not had in that window is dated (`changed`): a scheduled setback
+ *  recurs, so only its first night is. Away's end holds b until the house is back (`returned`): the
+ *  days at Away's temperature are in the mass. */
 export function retarget(state: LevelState, target: number, slot: number, gains: LevelGains = {}, away = false): LevelState {
     if (!Number.isFinite(target)) return state;
-    if (state.target === undefined) return {...state, target};
-    const moved = state.target !== target;
-    const dated = moved ? {changed: slot} : {};
-    const k = biasPerK(gains);
-    if (away) {
-        if (state.home && !moved) return state.home.off === undefined ? state : {...state, home: {b: state.home.b, target: state.home.target}};
-        const home = state.home ? {b: state.home.b, target: state.home.target} : {b: state.b, target: state.target};
-        return {...state, home, b: home.b + (target - home.target) * k, target, ...dated};
-    }
-    if (state.home) {
-        // Away off before the thermostat comes back (Homey's order): the home's b waits for it,
-        // an hour at most, or a clamp in between would lose it.
-        if (!moved && state.home.off === undefined) return {...state, home: {...state.home, off: slot}};
-        if (!moved && slot - state.home.off! <= AWAY_END_SLOTS) return state;
-        const {home, ...rest} = state;
-        return {...rest, b: clamp(home.b + (target - home.target) * k, LEVEL_RANGE), target, changed: slot, returned: slot};
-    }
-    if (!moved) return state;
-    return {...shiftLevel(state, (target - state.target) * k), target, ...dated};
+    const before = state.setpoints ?? [];
+    const setpoints = noteSetpoint(before, away ? undefined : target, slot);
+    const next: LevelState = {...state, target, setpoints};
+    if (away) return {...next, away: true};
+    if (state.away) { delete next.away; next.returned = slot; }
+    // Away off before the thermostat comes back (Homey's order): Away's temperature then is no move.
+    if (next.returned !== undefined && slot - next.returned < AWAY_END_SLOTS && target !== state.homeTarget) return next;
+    if (state.homeTarget !== undefined && !homeSlots(before, slot - 1).some((r) => r.target === target && r.n > 0)) next.changed = slot;
+    // Until the window is full the home target is the one in force, as if each change were a new
+    // normal: a first night's setback is not taken for the owner's normal.
+    const full = homeSlots(setpoints, slot).reduce((a, r) => a + r.n, 0) >= HOME_WINDOW;
+    const home = full ? homeOf(setpoints, slot, state.homeTarget) : target;
+    if (state.homeTarget === undefined || home === state.homeTarget) return {...next, homeTarget: home ?? target};
+    return {...shiftLevel(next, (home! - state.homeTarget) * biasPerK(gains)), homeTarget: home};
 }
 
-/** The shift while the model learns: `LEARN_KP` × (target − the ring's mean usable indoor), within
- *  the profile's limits; 0 before `LEARN_MIN` usable slots. */
+/** The setpoints with `target` in force from `slot` (undefined: Away), only the runs the last
+ *  `HOME_WINDOW` slots outside Away reach kept. A slot before the newest run's (the clock went back)
+ *  changes nothing. */
+function noteSetpoint(runs: {from: number; target?: number}[], target: number | undefined, slot: number): {from: number; target?: number}[] {
+    const last = runs[runs.length - 1];
+    if (last && slot < last.from) return runs;
+    const next = last && last.target === target ? runs : [...runs, {from: slot, ...target !== undefined ? {target} : {}}];
+    return next.slice(next.length - homeSlots(next, slot).length);
+}
+
+/** The runs the last `HOME_WINDOW` slots outside Away up to `slot` reach, newest first, each with
+ *  its slots inside them (Away's: 0, not counted against the window). */
+function homeSlots(runs: {from: number; target?: number}[], slot: number): {target?: number; n: number}[] {
+    const out: {target?: number; n: number}[] = [];
+    let left = HOME_WINDOW;
+    for (let k = runs.length - 1; k >= 0 && left > 0; k--) {
+        const r = runs[k];
+        const n = r.target === undefined ? 0 : Math.min(left, Math.max(0, Math.min(runs[k + 1]?.from ?? slot + 1, slot + 1) - r.from));
+        left -= n;
+        out.push({...r.target !== undefined ? {target: r.target} : {}, n});
+    }
+    return out;
+}
+
+/** The target in force for the most of the last `HOME_WINDOW` slots outside Away up to `slot`; a
+ *  tie keeps `current`. Undefined without any. */
+export function homeOf(runs: {from: number; target?: number}[], slot: number, current?: number): number | undefined {
+    const count = new Map<number, number>();
+    for (const r of homeSlots(runs, slot)) if (r.target !== undefined && r.n > 0) count.set(r.target, (count.get(r.target) ?? 0) + r.n);
+    let best = current;
+    for (const [t, n] of count) if (n > (best === undefined ? 0 : count.get(best) ?? 0)) best = t;
+    return best;
+}
+
+/** The shift while the model learns: `LEARN_KP` × (the home target − the ring's mean usable indoor
+ *  at it), within the profile's limits; 0 before `LEARN_MIN` usable slots. */
 export function learningShift(state: LevelState | undefined, target: number, limits: {maxBias: number; maxCoastBias: number}): number {
-    const ok = state ? usableSlots(state.ring) : [];
+    const ok = state ? usableSlots(state.ring).filter((s) => s.target === target) : [];
     if (ok.length < LEARN_MIN || !Number.isFinite(target)) return 0;
     const shift = LEARN_KP * (target - mean(ok.map((s) => s.ti)));
     return Math.round(Math.max(-limits.maxCoastBias, Math.min(limits.maxBias, shift)) * 10) / 10;
@@ -356,7 +451,8 @@ export function startLevel(house: HouseParams | undefined, supply: SupplyCurve |
     return clamp(Math.round(comfortBias(house, {supply, heatPerSupplyK}, setpoint, te) * 10) / 10, LEVEL_RANGE);
 }
 
-/** b moved by `deltaK`, the ring as it is: a target change (`retarget`) or the level set outright. */
+/** b moved by `deltaK`, the ring as it is: a new home target (`retarget`), whose slots before it do
+ *  not count. */
 export function shiftLevel(state: LevelState, deltaK: number): LevelState {
     return Number.isFinite(deltaK) ? {...state, b: clamp(state.b + deltaK, LEVEL_RANGE)} : state;
 }
@@ -365,17 +461,24 @@ export function shiftLevel(state: LevelState, deltaK: number): LevelState {
  *  bias itself, so b moves by `deltaK` and the ring's levels with it, as if that heat had always
  *  come from the curve. The house's heat is unchanged, and so is the gap: the bias response is
  *  worked out from the ring, so it needs no model to move. */
-export function handOver(state: LevelState, deltaK: number): LevelState {
+export function handOver(state: LevelState, deltaK: number, gains: LevelGains = {}): LevelState {
     if (!Number.isFinite(deltaK)) return state;
-    const b = state.home ? state.b + deltaK : clamp(state.b + deltaK, LEVEL_RANGE);
+    const b = clamp(state.b + deltaK, LEVEL_RANGE);
     const d = b - state.b;
-    return {...state, b, ring: state.ring.map((s) => ({...s, b: s.b + d})), ...state.home ? {home: {...state.home, b: state.home.b + d}} : {}};
+    // The bias before the ring moves with it, held long (`biasSteady`); without the model it is let go.
+    const {origin, ...rest} = state;
+    const {house, lever} = gains;
+    const moved = origin && house && lever! > 0 ? biasSteady(d, house, lever!) : undefined;
+    return {...rest, b, ring: state.ring.map((s) => ({...s, b: s.b + d})),
+        ...origin && moved ? {origin: {slot: origin.slot, curve: origin.curve + moved.curve, air: origin.air + moved.air, mass: origin.mass + moved.mass}} : {}};
 }
 
-/** The level fed for b: within `LEVEL_RANGE`, to 0.1 K. b itself is not clamped while Away keeps
- *  the home's aside (`retarget`). */
-export function fedLevel(state: LevelState): number {
-    return Math.round(clamp(state.b, LEVEL_RANGE) * 10) / 10;
+/** The level fed at `target` (the target in force): b moved by the bias the distance from the home
+ *  target needs, `(target − home) · H / lever` (a setback, Away), within `LEVEL_RANGE`, to 0.1 K. */
+export function fedLevel(state: LevelState, target = state.target, gains: LevelGains = {}): number {
+    const home = state.homeTarget;
+    const away = target !== undefined && home !== undefined && Number.isFinite(target) ? (target - home) * biasPerK(gains) : 0;
+    return Math.round(clamp(state.b + away, LEVEL_RANGE) * 10) / 10;
 }
 
 /** A stored level, or undefined when it is not one. */
@@ -388,13 +491,20 @@ export function readLevel(raw: unknown): LevelState | undefined {
         usable: s.usable === true, ...s.ti !== undefined ? {ti: s.ti} : {}, ...typeof s.busy === 'boolean' ? {busy: s.busy} : {}})) : [];
     const m = r.model;
     const house = m?.house && HOUSE_KEYS.every((k) => ok(m.house[k])) ? m.house : undefined;
-    const home = r.home && ok(r.home.b) && ok(r.home.target)
-        ? {b: clamp(r.home.b, LEVEL_RANGE), target: r.home.target, ...ok(r.home.off) ? {off: r.home.off} : {}} : undefined;
-    return {b: home ? r.b! : clamp(r.b!, LEVEL_RANGE), ring, ...ok(r.slot) ? {slot: r.slot} : {},
-        ...ok(r.target) ? {target: r.target} : {}, ...ok(r.changed) ? {changed: r.changed} : {},
+    // Before the home target, Away kept the home's b and target aside (`home`): they are b and it.
+    const old = (raw as {home?: {b?: unknown; target?: unknown}}).home;
+    const kept = old && ok(old.b) && ok(old.target) ? {b: old.b, target: old.target} : undefined;
+    const setpoints = Array.isArray(r.setpoints) ? r.setpoints.filter((p) => p && ok(p.from) && (p.target === undefined || ok(p.target)))
+        .map((p) => ({from: p.from, ...p.target !== undefined ? {target: p.target} : {}})) : [];
+    const homeTarget = kept?.target ?? r.homeTarget;
+    return {b: clamp(kept?.b ?? r.b!, LEVEL_RANGE), ring, ...ok(r.slot) ? {slot: r.slot} : {},
+        ...ok(r.target) ? {target: r.target} : {}, ...ok(homeTarget) ? {homeTarget} : {},
+        ...setpoints.length ? {setpoints} : {}, ...ok(r.changed) ? {changed: r.changed} : {},
         ...house && ok(m!.lever) && m!.lever > 0 ? {model: {house: {...house}, lever: m!.lever}} : {},
-        ...home ? {home} : {}, ...ok(r.disturbed) ? {disturbed: r.disturbed} : {}, ...ok(r.held) ? {held: r.held} : {},
-        ...ok(r.returned) ? {returned: r.returned} : {}};
+        ...r.away === true || kept ? {away: true} : {}, ...ok(r.disturbed) ? {disturbed: r.disturbed} : {}, ...ok(r.held) ? {held: r.held} : {},
+        ...ok(r.returned) ? {returned: r.returned} : {},
+        ...r.origin && ['slot', 'curve', 'air', 'mass'].every((k) => ok((r.origin as any)[k]))
+            ? {origin: {slot: r.origin.slot, curve: r.origin.curve, air: r.origin.air, mass: r.origin.mass}} : {}};
 }
 
 const HOUSE_KEYS: (keyof HouseParams)[] = ['heatLoss', 'ci', 'cm', 'rim', 'f', 'sun', 'sunE', 'sunW', 'gains'];

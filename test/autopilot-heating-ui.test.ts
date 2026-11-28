@@ -176,3 +176,9 @@ test('pool and cooling: SPA on and off through their own switches; the pool\'s i
     assert.deepEqual(smartModeWrites('pool', 'spa', spa), [[spa.master, true], [spa.poolInfluence, POOL_INFLUENCE_DEFAULT]]);
     assert.deepEqual(smartModeWrites('pool', 'spa', {...spa, poolInfluence: undefined}), [], 'no pool SPA on this model');
 });
+
+test('the level alone says why: no indoor, no forecast once started, waiting for the forecast only just after a start', () => {
+    assert.deepEqual(heatingStatus(live({levelOnly: true, noIndoor: true, started: true}), now, t, time), {status: 'holding', reason: 'no_indoor'});
+    assert.deepEqual(heatingStatus(live({levelOnly: true, started: true}), now, t, time), {status: 'holding', reason: 'no_forecast'});
+    assert.deepEqual(heatingStatus(live({levelOnly: true}), now, t, time), {status: 'holding', reason: 'waiting'});
+});

@@ -717,6 +717,7 @@
         "range_off": "Komfortinterval er Fra. Din varmepumpe bruger den målte udetemperatur",
         "sun": "sol ventet __from__–__to__",
         "no_indoor": "Holder det sædvanlige niveau: ingen indetemperatur",
+        "no_forecast": "Holder det sædvanlige niveau: ingen prognose",
         "waiting": "Starter: venter på prognosen",
         "before": "før __why__",
         "back": "du kommer hjem kl. __at__"

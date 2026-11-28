@@ -28,8 +28,8 @@ import {HeatingStatus, heatingStatus, learningText} from './autopilot/heating-st
 import {PeriodWatch, pricePeriods, startedTrigger} from './autopilot/heating-flows';
 import {AWAY_UNTIL_SETTING, awayUntilLabel, readAwayUntil} from './autopilot/away';
 import {forecastCorrection} from './autopilot/outdoor';
-import {handOver, readLevel, shiftLevel} from './autopilot/level';
-import {Advice, CurveStore, RECOMMEND_WINDOW_DAYS, REPEAT_DAYS, curveVerdict, isNews, noteDay, readCurveStore, startFineTune, startRecommendation, trimShiftFor} from './autopilot/curve-advice';
+import {handOver, readLevel} from './autopilot/level';
+import {Advice, CurveStore, RECOMMEND_WINDOW_DAYS, REPEAT_DAYS, curveVerdict, isNews, noteDay, readCurveStore, startCurve, startFineTune, startRecommendation, trimShiftFor} from './autopilot/curve-advice';
 import {WidgetData, aimingFor, chargeBands, symmetricAxis, formatDuration, heatingSlots, niceAxis, shiftBars, stripLead, ticks, todaySlots} from './autopilot/widget';
 import {HotwaterUseData, TodayRow, hotwaterWeek, useRuns} from './autopilot/hotwater-use';
 import {TankWidgetData, tankChart} from './autopilot/hotwater-tank';
@@ -81,6 +81,8 @@ const BACKFILL_RETRY_MS = 10 * 60_000;
 const BACKFILL_TRIES = 6;
 /** The heating level's state (autopilot/level.ts), kept across restarts. */
 const LEVEL_STORE = 'autopilotLevel';
+/** Autopilot heating has started live on this device: a later Verify leaves the curve and level alone. */
+const HEATING_RAN_STORE = 'autopilotHeatingRan';
 /** The trim the level replaced: Autopilot is unreleased, so it is only deleted (`startHeatingFeed`). */
 const TRIM_STORE = 'autopilotTrim';
 /** Autopilot Setup: settling outside the comfort range this many days after it started is more
@@ -2499,7 +2501,12 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
             state = {start: localDate(now, timeZone, -2), days: []};
             await this.setStoreValue(SETTLE_STORE, state);
         }
-        if (state.liveAt === undefined) {
+        if (state.liveAt === undefined && state.live !== undefined) {
+            // Done before `liveAt` existed: it has shifted prices since its start, and its savings
+            // stand as they are (nothing is read again).
+            state = {...state, liveAt: Date.parse(`${state.start}T00:00:00Z`)};
+            await this.setStoreValue(SETTLE_STORE, state);
+        } else if (state.liveAt === undefined) {
             // Price shifts start with the first plan, once the model is ready (there is no Setup hold).
             // Savings count from the first shifted hour: the start, the baseline (the days before
             // it) and the days are read again from Insights, dated from here (refreshSavings).
@@ -2617,7 +2624,8 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
             const n = daysBetween(today, date);
             return n <= 0 ? t('when_tomorrow') : n <= 6 ? t('when_day', {day: dayLabel(date)}) : t('when_days', {n});
         };
-        const setpoint = Number(this.getCapabilityValue('target_temperature'));
+        // The home target (level.ts): a nightly setback is not the thermostat the card is about.
+        const setpoint = this.homeTarget() ?? NaN;
         const goal = Number.isFinite(setpoint) ? setpoint : state?.days[state.days.length - 1]?.setpoint ?? 0;
         const target = this.celsius(goal);
         // The last two weeks' days, in every step: the story does not break between them.
@@ -2657,9 +2665,10 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
             const settleWhy = (down: boolean, at = target) => t(down ? 'settle_why_down' : 'settle_why', {target: at});
             if (!scored.length) return card(t('settling_big', {target}), '', t('first_result'), settleWhy(false), graph());
             const latest = scored[scored.length - 1];
-            // The thermostat moved since the last day scored (not Away, which says itself): the step
-            // carries on to the new target, which the level moves to at once and the planner
-            // reaches (level.ts `retarget`); then `SETTLED_DAYS` on it. Ends once a day on it has been scored.
+            // A new home target since the last day scored (not a setback, not Away, which says
+            // itself): the step carries on to it, which the planner reaches and the level moves to
+            // once it holds (level.ts `retarget`); then `SETTLED_DAYS` on it. Ends once a day on it
+            // has been scored.
             if (!this.autopilotAway() && Number.isFinite(setpoint) && Math.abs(setpoint - latest.setpoint) > SETPOINT_MOVED_K) {
                 return card(t('settling_big', {target}), '', t('yesterday_when', {temp: one(latest.mean), when: when(after(today, SETTLED_DAYS))}),
                     t(setpoint < latest.setpoint ? 'target_down_why' : 'target_up_why', {target}), graph());
@@ -2936,60 +2945,79 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
     }
 
     /** For Heating setup: the owner's choice, the change Autopilot made (for Undo), the advice now,
-     *  and the offset that holds the thermostat (`recommend`: the start recommendation, null
-     *  without enough history). */
+     *  and the offset that holds the home target (`recommend`: the start recommendation, null
+     *  without enough history and during Away). */
     heatCurveStatus() {
         const store = this.heatCurveStore();
-        const target = Number(this.getCapabilityValue('target_temperature'));
-        const rec = store.offset === undefined ? undefined : this.curveRecommendation(store.offset, target);
+        const target = this.homeTarget();
+        const rec = store.offset === undefined ? undefined : this.curveRecommendation(store.offset);
         return {choice: store.choice, offset: store.offset ?? null,
             adjusted: store.adjusted ? {from: store.adjusted.from, to: store.adjusted.to, at: store.adjusted.at} : null,
             advice: store.told && dayNumber(Date.now()) - store.told.day < REPEAT_DAYS ? store.told : null,
-            recommend: rec ? {from: rec.from, to: rec.to, target, days: RECOMMEND_WINDOW_DAYS} : null};
+            recommend: rec && target !== undefined ? {from: rec.from, to: rec.to, target, days: RECOMMEND_WINDOW_DAYS} : null};
     }
 
-    /** The offset that holds `target` (curve-advice.ts `startRecommendation`), from the curve offset
-     *  `offset`; undefined without enough to go on. The estimated level comes with it. */
-    private curveRecommendation(offset: number, target: number): Advice | undefined {
-        if (!Number.isFinite(target)) return undefined;
-        const estimate = this.autopilot?.curveEstimate(target);
-        return estimate && startRecommendation({...estimate, offset});
+    /** The offset that holds the home target (curve-advice.ts `startRecommendation`), from the curve
+     *  offset in force `offset`; undefined without enough to go on, and during Away. */
+    private curveRecommendation(offset: number): Advice | undefined {
+        return startRecommendation({...this.curveEstimate(), offset});
     }
 
-    /** Autopilot heating has just started (Verify, or pairing's): the start recommendation. With
-     *  "auto" the offset is written once, as Curve check writes it (dated and kept for Undo, so
-     *  `REPEAT_DAYS` and Undo hold), and the level is set to the estimate less what the new curve
-     *  gives (`trimShiftFor`), whatever the feed had stored: what is left is only the estimate's
-     *  residual. The offset is stored as written first, so the read-back does not move it again.
-     *  With "self" the owner is told, and the level is the estimate itself.
-     *  Either way it goes to the Timeline and Autopilot Setup shows it. Not when Autopilot changed
-     *  the offset within `REPEAT_DAYS`, nor when the curve already fits. */
+    /** The house model's estimate of the level that holds the home target on the curve as fitted
+     *  (collector `curveEstimate`); none during Away, when the thermostat is not the home target. */
+    private curveEstimate() {
+        const target = this.homeTarget();
+        return this.autopilotAway() || target === undefined ? undefined : this.autopilot?.curveEstimate(target);
+    }
+
+    /** The owner's normal thermostat (level.ts `homeTarget`): the feed's, else the stored level's,
+     *  else the thermostat outside Away, else the one Away put aside. */
+    private homeTarget(): number | undefined {
+        const known = this.heatingFeed?.homeTarget ?? this.storedLevel()?.homeTarget;
+        if (known !== undefined) return known;
+        const v = Number(this.autopilotAway() ? this.getStoreValue('autopilotHome') : this.getCapabilityValue('target_temperature'));
+        return Number.isFinite(v) ? v : undefined;
+    }
+
+    /** Autopilot heating's first start on this device (Verify, or pairing's): the start
+     *  recommendation (curve-advice.ts `startCurve`). Never on a later start, whose level is learned,
+     *  nor during Away. The level is set to the estimate at the offset in force. With "auto" the
+     *  offset is written once, as Curve check writes it (dated and kept for Undo, so `REPEAT_DAYS`
+     *  and Undo hold), and the level handed over to the new curve with the same gain the steps were
+     *  counted with. The offset is stored as written first, so the read-back does not move it again.
+     *  With "self" the owner is told. Either way it goes to the Timeline and Autopilot Setup shows it. */
     private async applyStartCurve() {
         const name = this.profile.autopilotFeed?.curveOffset;
         if (this.role !== 'heating' || !name || !this.autopilot) return;
+        // Fed live before (the flag, or a level that learned on live slots): the level is learned.
+        if (this.getStoreValue(HEATING_RAN_STORE) === true || this.storedLevel()?.ring.some((s) => s.usable)) return;
+        await this.startCurveOnce(name);
+        // Only once it went through: a write the pump refused is tried again at the next start.
+        await this.setStoreValue(HEATING_RAN_STORE, true).catch(this.error);
+    }
+
+    /** The start recommendation, applied (`applyStartCurve`). */
+    private async startCurveOnce(name: string) {
         const raw = await this.readNamed(name);
         const offset = raw === null || raw === undefined ? NaN : Number(raw);
-        const target = Number(this.getCapabilityValue('target_temperature'));
         if (!Number.isFinite(offset)) return;
-        const rec = this.curveRecommendation(offset, target);
-        if (!rec || rec.to === rec.from) return;
         const store = this.heatCurveStore();
         const today = dayNumber(Date.now());
+        const plan = startCurve({...this.curveEstimate(), offset, ranBefore: false, choice: store.choice, away: this.autopilotAway(), today,
+            wrote: store.wrote});
+        if (!plan) return;
+        const rec = plan.advice;
         const fmt = (v: number) => (v > 0 ? `+${v}` : String(v));
         const tokens = {from: fmt(rec.from), to: fmt(rec.to)};
-        if (store.choice === 'auto') {
-            // Never written while Away holds the house at another temperature.
-            if (this.autopilotAway()) return;
-            if (store.wrote !== undefined && today - store.wrote < REPEAT_DAYS) return;
-            const facts = this.autopilot.curveFacts();
+        if (plan.write) {
             // Written first: nothing is stored unless the pump took it. Its read-back is left to
             // this write (`curveWriting`), which stores the offset and moves the level itself.
             this.curveWriting = rec.to;
             try {
                 await this.writeRegister(this.profile.registerByName[name], rec.to);
                 // The estimate, then the hand-over to the new curve: b and the ring move together, once.
-                await this.setLevel(rec.level);
-                await this.handOverLevel(trimShiftFor(rec.to - rec.from, facts.curveGain, facts.stepK));
+                await this.setLevel(plan.level);
+                await this.handOverLevel(plan.handOver);
                 await this.setStoreValue(CURVE_STORE, {...this.heatCurveStore(), offset: rec.to, changed: today, wrote: today, moved: {from: rec.from, to: rec.to},
                     told: undefined, adjusted: {day: today, at: Date.now(), from: rec.from, to: rec.to}, start: {day: today, from: rec.from, to: rec.to, applied: true}});
             } finally {
@@ -2997,12 +3025,16 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
             }
             this.log(`Heat curve at start: offset ${rec.from} -> ${rec.to} (level ${rec.level.toFixed(2)} K, ${rec.supplyK.toFixed(1)} K of supply).`);
             await this.homey.notifications.createNotification({excerpt: this.homey.__('autopilot.heating.curve.adjusted', tokens)}).catch(this.error);
-        } else {
-            await this.setLevel(rec.level);
-            await this.setStoreValue(CURVE_STORE, {...store, start: {day: today, from: rec.from, to: rec.to, applied: false}});
-            this.log(`Heat curve at start told: offset ${rec.from} -> ${rec.to} (level ${rec.level.toFixed(2)} K).`);
-            await this.homey.notifications.createNotification({excerpt: this.homey.__('autopilot.heating.curve.advise', tokens)}).catch(this.error);
+            return;
         }
+        await this.setLevel(plan.level);
+        if (!plan.change || store.choice !== 'self') {
+            this.log(`Heat curve at start: offset ${rec.from} kept (level ${rec.level.toFixed(2)} K).`);
+            return;
+        }
+        await this.setStoreValue(CURVE_STORE, {...this.heatCurveStore(), start: {day: today, from: rec.from, to: rec.to, applied: false}});
+        this.log(`Heat curve at start told: offset ${rec.from} -> ${rec.to} (level ${rec.level.toFixed(2)} K).`);
+        await this.homey.notifications.createNotification({excerpt: this.homey.__('autopilot.heating.curve.advise', tokens)}).catch(this.error);
     }
 
     /** Setup's choice: Autopilot changes the offset, or tells the owner to. */
@@ -3027,7 +3059,8 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         const today = dayNumber(Date.now());
         // A day with Away has no sample, and nothing is written or told while it is on (`noteDay`).
         const away = this.autopilotAway();
-        const target = Number(this.getCapabilityValue('target_temperature'));
+        // b is the level for the home target, whatever the thermostat says this hour (a setback).
+        const target = this.homeTarget() ?? NaN;
         const noted = noteDay(store, {today, away, level: this.heatingFeed.learnedLevel, te: facts.te, target});
         if (away) {
             await this.setStoreValue(CURVE_STORE, {...this.heatCurveStore(), away: noted.away, samples: noted.samples});
@@ -3119,10 +3152,11 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         else await this.setStoreValue(LEVEL_STORE, handOver(this.storedLevel() ?? {b: 0, ring: []}, shift));
     }
 
-    /** The level set outright: through the feed when it runs, so its state in memory follows. */
+    /** The level set outright, b and the ring's levels together (level.ts `handOver`): through the
+     *  feed when it runs, so its state in memory follows. */
     private async setLevel(b: number) {
         if (this.heatingFeed) this.heatingFeed.setLevel(b);
-        else await this.setStoreValue(LEVEL_STORE, shiftLevel(this.storedLevel() ?? {b: 0, ring: []}, b - (this.storedLevel()?.b ?? 0)));
+        else await this.setStoreValue(LEVEL_STORE, handOver(this.storedLevel() ?? {b: 0, ring: []}, b - (this.storedLevel()?.b ?? 0)));
     }
 
     /** The heating level as stored; none, and the feed starts from the model's estimate. */

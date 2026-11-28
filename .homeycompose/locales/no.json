@@ -312,6 +312,7 @@
         "range_off": "Komfortområde er Av. Varmepumpen din bruker den målte utetemperaturen",
         "sun": "sol ventet __from__–__to__",
         "no_indoor": "Holder vanlig nivå: ingen innetemperatur",
+        "no_forecast": "Holder vanlig nivå: ingen prognose",
         "waiting": "Starter: venter på prognosen",
         "before": "før __why__",
         "back": "du kommer hjem kl. __at__"

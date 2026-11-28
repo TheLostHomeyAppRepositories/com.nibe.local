@@ -312,6 +312,7 @@
         "range_off": "Komfortbereich ist Aus. Ihre Wärmepumpe nutzt die gemessene Außentemperatur",
         "sun": "Sonne erwartet __from__–__to__",
         "no_indoor": "Hält das übliche Niveau: keine Innentemperatur",
+        "no_forecast": "Hält das übliche Niveau: keine Prognose",
         "waiting": "Startet: wartet auf die Prognose",
         "before": "vor der __why__",
         "back": "Rückkehr um __at__"

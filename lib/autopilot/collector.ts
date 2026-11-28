@@ -282,11 +282,12 @@ export class AutopilotCollector {
     }
 
     /** For the start recommendation (curve-advice.ts `startRecommendation`): the level that would
-     *  hold `setpoint` on the curve as it is, from the house model and the learned heat curve at the
+     *  hold `setpoint` on the curve as the fit has it (at `fitOffset`, the offset its newest points ran at), from the house model and the learned heat curve at the
      *  mean outdoor temperature of the last `RECOMMEND_WINDOW_DAYS` (trim.ts `comfortBias`), the
      *  curve's gain and step there, and what the fit stands on. Undefined without a model, a learned
      *  curve or a day of outdoor readings. Reads only. */
-    curveEstimate(setpoint: number): {level: number; te: number; curveGain: number; stepK?: number; days: number; ready: boolean} | undefined {
+    curveEstimate(setpoint: number): {level: number; te: number; curveGain: number; stepK?: number; fitOffset?: number; days: number;
+        ready: boolean} | undefined {
         const fit = this.fit;
         const pump = fit?.pump;
         if (!fit?.params || !fit.curve || !pump?.supply || !(pump.heatPerSupplyK! > 0) || !Number.isFinite(setpoint)) return undefined;
@@ -298,7 +299,7 @@ export class AutopilotCollector {
         const mean = te.reduce((a, b) => a + b, 0) / te.length;
         const level = comfortBias(fit.params, {supply: pump.supply, heatPerSupplyK: pump.heatPerSupplyK}, setpoint, mean);
         return {level, te: mean, curveGain: gainBetween(fit.curve, mean - 5, mean + 5), stepK: fit.curve.offsetGain,
-            days: fit.validDays, ready: this.readyAt !== undefined};
+            ...fit.curve.offset !== undefined ? {fitOffset: fit.curve.offset} : {}, days: fit.validDays, ready: this.readyAt !== undefined};
     }
 
     /** Whether Homey Energy gives this home dynamic prices (anything to shift against). */

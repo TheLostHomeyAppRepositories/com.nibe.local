@@ -104,9 +104,10 @@ export function heatingStatus(s: FeedSnapshot, now: number, t: Translate, time: 
     if (s.startingUp) return {status: 'holding', reason: say(t('starting'))};
     if (s.stopped) return {status: 'paused', reason: say(t(`paused.${s.stopped}`))};
     if (s.neutral) return {status: 'holding', reason: say(t('range_off'))};
-    // The level alone (live.ts `feedLevel`): no indoor reading, or the model's inputs not in yet.
+    // The level alone (live.ts `feedLevel`): no indoor reading, or no forecast (the model's other
+    // input once it is ready); just after a start, the model's inputs not loaded yet.
     if (s.noIndoor) return {status: 'holding', reason: say(t('no_indoor'))};
-    if (s.levelOnly) return {status: 'holding', reason: say(t('waiting'))};
+    if (s.levelOnly) return {status: 'holding', reason: say(t(s.started ? 'no_forecast' : 'waiting'))};
     const biases = s.biases ?? [];
     const slot0 = s.slot ?? Math.floor(now / SLOT_MS);
     // Where in the plan "now" is: the plan was made at its slot's start.
