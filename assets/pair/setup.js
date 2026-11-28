@@ -862,15 +862,11 @@ function NibeSetup(options) {
         node.appendChild(value);
         var offsets = rec.measured && rec.offsets ? rec.offsets : null;
         var needAt = rec.from + rec.supplyK / rec.stepK;
-        var marks = [rec.from, rec.to, rec.needed].concat(offsets || []);
-        var lo = Math.max(OFFSET_RANGE[0], Math.min.apply(null, marks)), hi = Math.min(OFFSET_RANGE[1], Math.max.apply(null, marks));
-        // At least five offsets on the scale, so a one-step change still reads as a scale.
-        for (var grow = 0; hi - lo < 4 && grow < 8; grow++) {
-            if (grow % 2 === 0 && hi < OFFSET_RANGE[1]) hi++; else if (lo > OFFSET_RANGE[0]) lo--;
-        }
+        // The pump's whole range (menu 1.1.1: −10 to +10), so where the curve sits reads at a glance.
+        var lo = OFFSET_RANGE[0], hi = OFFSET_RANGE[1];
         var X0 = 70, X1 = 342;
         var x = function (v) { return X0 + (v - lo) * (X1 - X0) / (hi - lo); };
-        var supplyRow = !fits && rec.measured;
+        var supplyRow = false;
         var svg = svgEl('svg', {viewBox: '0 18 364 ' + (supplyRow ? 86 : 66), 'class': 'cv-chart', role: 'img',
             'aria-label': a('curve_aria', {from: signed(rec.from), need: signed(rec.needed), to: signed(rec.to)})});
         if (offsets) {
@@ -882,7 +878,9 @@ function NibeSetup(options) {
         for (var k = lo; k <= hi; k++) {
             var strong = k === rec.to || (!fits && k === rec.from);
             svg.appendChild(svgEl('line', {x1: x(k), y1: 42, x2: x(k), y2: 50, 'class': 'cv-tick'}));
-            if (spacing >= 26 || strong || (k - lo) % 2 === 0)
+            // Every fifth offset, and now and the recommendation; a label next to theirs would collide.
+            var nearStrong = !strong && (Math.abs(k - rec.to) < 2 || (!fits && Math.abs(k - rec.from) < 2));
+            if (strong || (k % 5 === 0 && !nearStrong))
                 svg.appendChild(svgEl('text', {x: x(k), y: 78, 'text-anchor': 'middle', 'class': strong ? 'is-strong' : 'is-soft'}, signed(k)));
             if (supplyRow && (spacing >= 34 || k === rec.from || k === rec.to))
                 svg.appendChild(svgEl('text', {x: x(k), y: 97, 'text-anchor': 'middle', 'class': 'is-dim'},
