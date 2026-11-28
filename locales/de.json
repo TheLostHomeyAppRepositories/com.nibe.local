@@ -698,6 +698,8 @@
         "starting": "Startet",
         "peak": "Preisspitze __from__–__to__",
         "easing_off": "Drosselt bis __until__",
+        "warming_up": "Bringt Ihr Zuhause auf __target__",
+        "coasting": "Lässt Ihr Zuhause auf __target__ abkühlen",
         "preheating": "Heizt vor bis __until__",
         "holding": "Konstant. Keine Änderungen geplant",
         "holding_even": "Konstant. Preise zu gleichmäßig zum Verschieben",
@@ -727,6 +729,8 @@
         "holding": "Konstant",
         "preheating": "Heizt vor",
         "easing_off": "Drosselt",
+        "warming_up": "Heizt auf",
+        "coasting": "Lässt abkühlen",
         "paused": "Pausiert",
         "off": "Aus"
       },

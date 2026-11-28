@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {ASK_WAIT_DAYS, CALIBRATE_MAX_DAYS, CHECK_DAYS, MAX_DAYS, SettleState, calibrateDay, change, checkedWhileSettling, readSettle, scoreDay, settleDone, settleRun, stepOf,
+import {ASK_WAIT_DAYS, onTarget, CALIBRATE_MAX_DAYS, CHECK_DAYS, MAX_DAYS, SettleState, calibrateDay, change, checkedWhileSettling, readSettle, scoreDay, settleDone, settleRun, stepOf,
     projectSettle, settleProgress, shiftEta, streak} from '../lib/autopilot/settling';
 
 const day = (date: string, mean: number | undefined, setpoint = 22.5, slots = 96, setMin = setpoint) =>
@@ -39,6 +39,30 @@ test('a day with a moved setpoint or too few readings is skipped, not scored', (
     assert.equal(away.state.days.length, 0);
     assert.equal(scoreDay(s, day('2026-11-23', 22, 22.5, 50)).event, undefined, 'half a day read');
     assert.equal(scoreDay(s, day('2026-11-23', undefined)).event, undefined);
+});
+
+test('a scheduled day is scored against its time-weighted setpoint; Away and a new home target skip it', () => {
+    const s: SettleState = {start: '2026-11-22', days: [], home: 22};
+    // 22 °C by day, 20 °C for 8 h at night: a mean setpoint of 21.33 over the read slots.
+    const sched = {...day('2026-11-23', 21.4, 22, 96, 20), target: 22 - 2 * 8 / 24, home: 22};
+    const scored = scoreDay(s, sched);
+    assert.deepEqual(scored.event, {kind: 'progress', day: {date: '2026-11-23', mean: 21.4, setpoint: 21.3}});
+    assert.ok(onTarget(scored.state.days[0]), 'within 0.2 K of the time-weighted setpoint');
+    // Two such days settle it: the schedule is no reason to wait.
+    const next = scoreDay(scored.state, {...sched, date: '2026-11-24', mean: 21.2});
+    assert.equal(next.event?.kind, 'settled');
+    // A day with Away in it, or the day the home target changed, is skipped (and the new home kept).
+    assert.equal(scoreDay(s, {...sched, away: true}).event, undefined);
+    const moved = scoreDay(s, {...sched, home: 21});
+    assert.deepEqual([moved.event, moved.state.home, moved.state.checked], [undefined, 21, '2026-11-23']);
+    assert.equal(scoreDay(moved.state, {...sched, date: '2026-11-24', home: 21}).event?.kind, 'progress', 'the day after counts');
+    assert.equal(readSettle(JSON.parse(JSON.stringify(moved.state)))!.home, 21);
+    // Calibrating's check days are scored the same way.
+    let c = settledOn('2026-11-24');
+    const curve = {fits: false, changed: '2026-11-25'};
+    c = calibrateDay(c, {...sched, date: '2026-11-26'}, curve).state;
+    assert.deepEqual(c.calibrating!.days.map((d) => [d.setpoint, d.ok]), [[21.3, true]]);
+    assert.equal(calibrateDay(c, {...sched, date: '2026-11-27', away: true}, curve).state.calibrating!.days.length, 1, 'Away skipped');
 });
 
 test('it stops after three weeks without settling', () => {

@@ -293,6 +293,8 @@
         "starting": "Starting",
         "peak": "prices peak __from__–__to__",
         "easing_off": "Easing off until __until__",
+        "warming_up": "Bringing your home to __target__",
+        "coasting": "Letting your home settle to __target__",
         "preheating": "Pre-heating until __until__",
         "holding": "Holding. No changes planned",
         "holding_even": "Holding. Prices are too even to shift",
@@ -322,6 +324,8 @@
         "holding": "Holding",
         "preheating": "Pre-heating",
         "easing_off": "Easing off",
+        "warming_up": "Warming up",
+        "coasting": "Coasting",
         "paused": "Paused",
         "off": "Off"
       },

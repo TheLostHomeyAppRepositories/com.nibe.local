@@ -294,6 +294,9 @@ for the cheaper hours before) and `loss` (heat would have waited too long) are s
 both mean the charge is not the cheapest of its window, and the shared taxonomy keeps four values. Not `reason`: that name was removed from
 `Lost Connection`, where it carried raw error text, and the old values are still in Amplitude.
 
+`state` is heating's status as the owner sees it: `learning`, `holding`, `preheating`, `easing_off`,
+`warming_up` (catching up to the thermostat), `coasting` (settling down to it), `paused`, `off`.
+
 `blocked_by` covers hot water's lever (`hot_water_off`, `spa_on`, `smart_control`, `daily_limit`),
 a plan with no prices (`no_prices`), and heating's waits (`spa_on`, `room_control`, `immersion_only`,
 `cooling`, `no_outdoor`, `feed_failed`). Heating's `no_model` is learning, which is a `state`, and

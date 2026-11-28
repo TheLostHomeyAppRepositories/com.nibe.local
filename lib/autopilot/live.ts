@@ -17,7 +17,7 @@ import {SupplyCurve, curveInputFor} from './curve';
 import {effectivePrice} from './solar-surplus';
 import {Limits, PROFILE_WEIGHT, PresetId} from './presets';
 import {SLOT_MS, slotOf} from './prices';
-import {LevelGains, LevelState, biasPerK, fedLevel, handOver, gapOf, learningShift, levelGains, noteSlot, plannerGap, readSlots, retarget, startLevel, stepLevel} from './level';
+import {LevelGains, LevelState, biasPerK, fedLevel, handOver, gapOf, learningShift, levelGains, noteIdle, noteSlot, plannerGap, readSlots, retarget, startLevel, stepLevel} from './level';
 
 /** `test` plans and reports without writing; `live` feeds BT1. */
 export type LiveMode = 'off' | 'test' | 'live';
@@ -259,6 +259,19 @@ export function returnLimits(limits: Limits, lift: number, gains: LevelGains = {
     return lift > 0 && Number.isFinite(lift) ? {...limits, maxBias: limits.maxBias + Math.round(lift * biasPerK(gains))} : limits;
 }
 
+/** The catch-up in a plan: what the planner shifts with every price the same (the horizon's mean,
+ *  `margin` 0), so for comfort alone: the level's gap, a new thermostat the house has yet to reach,
+ *  a setback or an outage to recover from. The rest of the plan's shift is the price's
+ *  (heating-status.ts `priceShift`). Away's return warm-up is not asked: it is all pre-heat.
+ *  Warm-started from the last catch-up (`previous`): from cold it took 5–7 times the plan's own
+ *  time in the closed-loop test. */
+export function catchUpPlan(input: ShiftInput, limits: Limits, trust = 0): number[] {
+    const prices = input.forecast.map((s) => s.price).filter(Number.isFinite);
+    const mean = prices.length ? prices.reduce((a, v) => a + v, 0) / prices.length : 0;
+    const flat = input.forecast.map((s) => ({...s, price: mean, ...s.spot !== undefined ? {spot: mean} : {}}));
+    return planLive({...input, forecast: flat}, {...limits, margin: 0}, trust).biases;
+}
+
 /** The limits widened to the shifts a plan in force feeds, never narrowed. */
 export function coverPlan(limits: Limits, biases: number[]): Limits {
     const most = Math.max(0, ...biases), least = Math.min(0, ...biases);
@@ -463,6 +476,9 @@ export interface FeedSnapshot {
     sunTrusted?: boolean;
     /** Away ends at this time inside the plan, and the plan warms the house for it. */
     back?: number;
+    /** K of bias in each slot's planned shift that is catch-up (`catchUpPlan`); the rest is the
+     *  price's. */
+    catchUp?: number[];
     /** No plan yet (the model learning): it feeds the level alone, to hold the setpoint. */
     learning?: boolean;
     /** Just started and waiting for the first outdoor temperature: starting, not paused. */
@@ -510,7 +526,7 @@ export class HeatingFeed {
     /** Whether the pump holds a value we wrote, so going idle or stopping hands it back. */
     private holding = false;
     private limits: Limits = LIVE_LIMITS;
-    private plan?: {slot: number; biases: number[]; forecast: ForecastSlot[]; reason?: string; indoor?: number[]; back?: number};
+    private plan?: {slot: number; biases: number[]; forecast: ForecastSlot[]; reason?: string; indoor?: number[]; back?: number; catchUp?: number[]};
     private neutral = false;
     /** The level in force (level.ts `b`, to 0.1 K), the setpoint it holds, and its stored state. */
     private level = 0;
@@ -559,7 +575,7 @@ export class HeatingFeed {
             real: this.real?.value, stopped: this.shownStop, slot: this.plan?.slot, biases: this.plan?.biases,
             forecast: this.plan?.forecast, planReason: this.plan?.reason, indoor: this.plan?.indoor, neutral: this.neutral || undefined,
             sunTrusted: this.hooks.sunTrust() > 0 || undefined, level: this.level || undefined, setpoint: this.setpoint,
-            back: this.plan?.back, learning: this.learning || undefined, startingUp: this.startingUp || undefined,
+            back: this.plan?.back, catchUp: this.plan?.catchUp, learning: this.learning || undefined, startingUp: this.startingUp || undefined,
             levelOnly: this.levelOnly || undefined, noIndoor: this.noIndoor || undefined,
             started: this.planned || this.hooks.now() - (this.startedAt ?? -Infinity) > STARTUP_REPLAN_MS || undefined};
     }
@@ -608,6 +624,9 @@ export class HeatingFeed {
         this.timer = undefined;
         if (this.work) await this.work.catch(() => undefined);
         if (handBack) {
+            // From here the pump is on its own sensor: the level's bias response steps on with none.
+            // Without the hand-back (the app closing) it holds what it was fed: the bias last known.
+            this.idleSlot(slotOf(this.hooks.now()));
             await this.handBack();
             // An owner's stop is not a plan to carry on from.
             this.hooks.saveResume?.({slot: slotOf(this.hooks.now()), biases: []});
@@ -833,6 +852,7 @@ export class HeatingFeed {
      *  to the bias it left (14 K in one write in the resilience re-review). Told after
      *  `PUMP_GRACE_MS`, so a minute's blip is not. */
     private waitForPump(slot: number) {
+        this.idleSlot(slot);
         const now = this.hooks.now();
         this.pumpLostAt ??= now;
         if (this.stopState !== 'no_pump') {
@@ -908,13 +928,17 @@ export class HeatingFeed {
         if (changed !== undefined && slot - changed < TARGET_SETTLE_SLOTS)
             this.limits = {...this.limits, weight: Math.max(this.limits.weight, PROFILE_WEIGHT.comfortable)};
         const plan = planLive({...aimed, comfort, previous: this.warmFrom(slot)}, this.limits, this.hooks.sunTrust());
+        // What of it is catch-up, for the status and hot water; none while warming for Away's return.
+        const catchUp = warmingUp(comfort) || plan.reason === 'no_room' ? undefined
+            : catchUpPlan({...aimed, comfort, previous: this.plan?.catchUp && slot >= this.plan.slot
+                ? this.plan.catchUp.slice(slot - this.plan.slot) : undefined}, this.limits, this.hooks.sunTrust());
         const reason = plan.reason;
         this.planned = true;
         this.target = plan.biases[0];
         this.warm = {slot, biases: plan.biases};
         this.resumed = undefined;
         this.plan = {slot, biases: plan.biases, forecast: input.forecast, reason, indoor: plan.plan.ti,
-            back: warmingUp(comfort) ? back!.at : undefined};
+            back: warmingUp(comfort) ? back!.at : undefined, catchUp};
         this.saveResume();
         this.hooks.record({slot, bias: this.bias, level: this.level, setpoint: this.setpoint, fed: this.lastFed?.fed, real: this.real?.value,
             source: this.real?.source, clamped: this.lastFed?.clamped ?? [], planned: plan.biases.slice(0, 8), reason});
@@ -1109,13 +1133,31 @@ export class HeatingFeed {
     /** The slot's first feed puts it in the level's ring: the target, level and shift in force, and
      *  whether it may learn (live, not clamped by the pump's own thresholds: where those held the
      *  feed the level could not act, so it does not learn there; not warming for Away's return, a
-     *  plan aimed at another target than the one in force, whose gap read +4 K). */
+     *  plan aimed at another target than the one in force, whose gap read +4 K). The shift is what
+     *  the pump got: a test run and the comfort range Off feed it none, so the level's bias
+     *  response steps on what the house had (level.ts `stepResponse`). */
     private noteFed(slot: number, out: ActuatorOutput) {
-        const state = this.levelState;
-        if (!state || this.neutral || this.setpoint === undefined) return;
-        const usable = this.hooks.mode() === 'live' && this.warmingFor === undefined && !out.clamped.some((c) => LEVEL_BLOCKED.includes(c));
-        const next = noteSlot(state, {slot, target: this.setpoint, b: this.level, shift: Math.round((out.bias - this.level) * 10) / 10, usable},
-            this.gains);
+        const live = this.hooks.mode() === 'live';
+        const usable = live && !this.neutral && this.warmingFor === undefined && !out.clamped.some((c) => LEVEL_BLOCKED.includes(c));
+        this.noteBias(slot, live ? out.bias : 0, usable);
+    }
+
+    /** A slot the feed idles in (a wait, the heat pump out of reach, a stop that hands BT1 back): no
+     *  bias, the pump on its own sensor, from this slot on (`fed`), however the slot was noted. */
+    private idleSlot(slot: number) {
+        this.noteBias(slot, 0, false);
+        const state = this.levelState ?? this.hooks.loadLevel?.();
+        if (!state || state.fed === 0) return;
+        this.levelState = noteIdle(state);
+        this.hooks.saveLevel?.(this.levelState);
+    }
+
+    private noteBias(slot: number, bias: number, usable: boolean) {
+        const state = this.levelState ?? this.hooks.loadLevel?.();
+        const target = this.setpoint ?? state?.target;
+        if (!state || target === undefined) return;
+        const gains = this.gains.house ? this.gains : state.model ? levelGains(state.model.house, state.model.lever) : {};
+        const next = noteSlot(state, {slot, target, b: this.level, shift: Math.round((bias - this.level) * 10) / 10, usable}, gains);
         if (next === state) return;
         this.levelState = next;
         this.hooks.saveLevel?.(next);
@@ -1134,6 +1176,7 @@ export class HeatingFeed {
     }
 
     private async idle(reason: StopReason) {
+        this.idleSlot(slotOf(this.hooks.now()));
         const graceOver = this.hooks.now() - (this.startedAt ?? -Infinity) > OUTDOOR_GRACE_MS;
         if (this.stopState === reason) {
             // Still none once the start-up minutes are over: now it is worth telling, and the

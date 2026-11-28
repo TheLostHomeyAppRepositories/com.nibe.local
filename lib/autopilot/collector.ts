@@ -338,16 +338,21 @@ export class AutopilotCollector {
             .slice(-days).map(([date, d]) => ({date, mean: d.sum / d.n}));
     }
 
-    /** One local day's indoor mean and the setpoint's range over it, for settling.ts. Reads only. */
-    indoorDay(date: string, timeZone: string): DayReading {
-        let sum = 0, slots = 0, setMin = Infinity, setMax = -Infinity;
+    /** One local day's indoor mean, the setpoint's range and its mean over the same slots, and
+     *  whether Away was on in it (`away(slot)`), for settling.ts. Reads only. */
+    indoorDay(date: string, timeZone: string, away?: (slot: number) => boolean): DayReading {
+        let sum = 0, slots = 0, setMin = Infinity, setMax = -Infinity, setSum = 0, setN = 0, wasAway = false;
         for (const slot of this.history.range()) {
             if (localDate(slot * SLOT_MS, timeZone) !== date) continue;
             const v = this.history.get(slot)!;
             if (Number.isFinite(v.ti)) { sum += v.ti; slots++; }
             if (Number.isFinite(v.tset)) { setMin = Math.min(setMin, v.tset); setMax = Math.max(setMax, v.tset); }
+            // The thermostat over the slots the mean counts: a schedule's day scored against its own.
+            if (Number.isFinite(v.ti) && Number.isFinite(v.tset)) { setSum += v.tset; setN++; }
+            if (away?.(slot)) wasAway = true;
         }
-        return {date, slots, ...slots ? {mean: sum / slots} : {}, ...Number.isFinite(setMax) ? {setMin, setMax} : {}};
+        return {date, slots, ...slots ? {mean: sum / slots} : {}, ...Number.isFinite(setMax) ? {setMin, setMax} : {},
+            ...setN ? {target: setSum / setN} : {}, ...wasAway ? {away: true} : {}};
     }
 
     /** Called after each hourly refit, for the owner-facing labels. */

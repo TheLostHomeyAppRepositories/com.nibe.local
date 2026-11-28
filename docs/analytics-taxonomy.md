@@ -139,7 +139,7 @@ so it has no listener at all.
 | `started_by` | string | `autopilot`, `device` | nibe |
 | `charge_reason` | string | `cheap`, `before_use`, `reserve`, `surplus` | nibe |
 | `blocked_by` | string | `spa_on`, `hot_water_off`, `smart_control`, `daily_limit`, `no_prices`, `room_control`, `immersion_only`, `cooling`, `no_outdoor`, `feed_failed` | nibe |
-| `state` | string | `learning`, `holding`, `preheating`, `easing_off`, `paused`, `off` — Autopilot heating's status | nibe |
+| `state` | string | `learning`, `holding`, `preheating`, `easing_off`, `warming_up`, `coasting`, `paused`, `off` — Autopilot heating's status | nibe |
 | `use_vs_expected`, `price_vs_day_mean` | string | `<0.5`, `0.5-0.8`, `0.8-1.25`, `1.25-2`, `>2` | nibe |
 | `indoor_off_target`, `forecast_error` | string | `<0.3`, `0.3-0.7`, `0.7-1.5`, `>1.5` (K, mean absolute) | nibe |
 | `solar_share` | string | `0`, `<50%`, `>=50%` | nibe |

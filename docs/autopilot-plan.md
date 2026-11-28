@@ -1086,14 +1086,14 @@ Runs every 15 min and on new prices or weather. Horizon: 24–36 h of slots.
        fed, usable or not). Unusable: Simulated, Off, idle, a feed the pump's thresholds clamped
        (`pass_through`, `stop_heating`, `add_heat`, `range`), hot water in the slot or the one
        before (history's busy flag, planned or not), no indoor reading, or indoor more than 5 K
-       from its target. With ≥ 48 usable slots at the target in force (across a change the house is
-       between two levels) the gap at zero shift is
-       `e* = target − mean(ti_k − x_k) − γ·b`, γ = lever / H, where `x_k` is the indoor the bias
+       from its target. With ≥ 48 usable slots (any target with the model: the level fed carries
+       the setback) the gap at zero shift is
+       `e* = home − mean(ti_k − x_k) − γ·b`, γ = lever / H, where `x_k` is the indoor the bias
        fed explains, run through the house model (curve lag, lever, air and mass;
-       `γ·(b_k + shift_k)` before the model). x is stateless: worked out whole each slot from the
-       ring's stored fed biases (`biasResponse`), from a steady start at the ring's oldest slot, so
-       a slot without the model's inputs, a restart or an idle gap has no running state to lose or
-       reset. b steps on the model stored with it (`autopilotLevel.model`) when a slot lacks the
+       `γ·(b_k + shift_k)` on the home target's slots before the model). x is a running state
+       (`stepResponse`), stepped every slot with the bias the pump had (0 while idle, the bias last
+       fed in a slot the app missed) and stored with the level, so a restart resumes it exactly
+       and Away, an outage or a gap leave their mass in x rather than in e*: no hold. b steps on the model stored with it (`autopilotLevel.model`) when a slot lacks the
        inputs, a restart's first minute included. b moves by `clamp(e*, ±2) · H / lever · hours · 4 / τ`
        a slot; it holds when the day's mean is more than 5 K off (a sensor), and while Away is on:
        learnt on the days the house cools to Away's temperature and warms for the return, b came

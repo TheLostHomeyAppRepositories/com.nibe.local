@@ -19,12 +19,14 @@
  *  (the S1155's 115 h, 2026-11-22). Until then indoor can sit up to about 1 °C off, which reads as
  *  "Autopilot is getting it wrong" unless the owner can see it moving the right way.
  *
- *  So just after midnight the day before is scored: its indoor mean against the thermostat. The
- *  Getting started widget draws the days, and a timeline message says it from 07:00. Two days
- *  in a row within `SETTLED_K` is settled. A day whose setpoint moved (Away, the owner's thermostat) is skipped:
- *  its mean is no reading of the level. A new thermostat does not start it over: each day is scored
- *  against its own thermostat, and the planner reaches a new one within a day. After `MAX_DAYS` it
- *  stops and calibrating starts: a curve that far off is what the curve advice is for. */
+ *  So just after midnight the day before is scored: its indoor mean against the thermostat in force
+ *  over it, time-weighted (the mean of target − indoor over its read slots), so a schedule's day is
+ *  scored like any other. The Getting started widget draws the days, and a timeline message says it
+ *  from 07:00. Two days in a row within `SETTLED_K` is settled. A day with Away in it, or the day
+ *  the home target changed (level.ts `retarget`), is skipped: the house is between two levels. A
+ *  new thermostat does not start it over: each day is scored against its own, and the planner
+ *  reaches a new one within a day. After `MAX_DAYS` it stops and calibrating starts: a curve that
+ *  far off is what the curve advice is for. */
 
 /** A day's mean this close to the setpoint counts as holding it, K. */
 export const SETTLED_K = 0.2;
@@ -34,7 +36,8 @@ export const SETTLED_DAYS = 2;
 export const MAX_DAYS = 21;
 /** A day needs this share of its quarter-hours read to be scored. */
 export const MIN_COVERAGE = 0.75;
-/** A setpoint that moved more than this within the day skips the day, K. */
+/** A setpoint that moved more than this within the day, or from the day before, dates the last
+ *  target move (`targetAt`), K. */
 export const SETPOINT_MOVED_K = 0.2;
 /** Days in a row holding the thermostat after a curve change that end calibrating: the same as
  *  settling's, since the level gives back what the offset adds (curve-advice.ts `trimShiftFor`)
@@ -56,7 +59,7 @@ export interface SettleDay {
     date: string;
     /** Indoor mean, °C, one decimal. */
     mean: number;
-    /** The thermostat that day, °C. */
+    /** The thermostat that day, time-weighted over its read slots, °C. */
     setpoint: number;
 }
 
@@ -80,6 +83,9 @@ export interface SettleState {
     /** The last local date the target moved (during the day, or from the last day scored): the
      *  widget's "stuck" counts from here, not from the start. */
     targetAt?: string;
+    /** The home target (level.ts `homeTarget`) when the last day was looked at: a day it changed
+     *  is skipped. */
+    home?: number;
 }
 
 export interface Calibrating {
@@ -110,6 +116,13 @@ export interface DayReading {
     slots: number;
     setMin?: number;
     setMax?: number;
+    /** The setpoint's mean over the slots `mean` counts: with it, `target − mean` is the day's
+     *  time-weighted distance from the thermostat. */
+    target?: number;
+    /** Away was on in some of the day. */
+    away?: boolean;
+    /** The home target (level.ts `homeTarget`) as the day ends. */
+    home?: number;
 }
 
 export type SettleEvent =
@@ -129,19 +142,31 @@ export function settleDone(state: SettleState | undefined): boolean {
     return !!state && (state.settled !== undefined || state.stopped !== undefined);
 }
 
+/** The day as scored (`scoreDay`): its indoor mean against its time-weighted setpoint. Undefined
+ *  when it is skipped: too few readings, no setpoint, Away in it, or the home target changed
+ *  (`home`: the home target when the day before was looked at). */
+export function scoredDay(reading: DayReading, home?: number): SettleDay | undefined {
+    // Without the setpoint's mean, only a day it held still can be scored.
+    const still = reading.setMin !== undefined && reading.setMax !== undefined && reading.setMax - reading.setMin <= SETPOINT_MOVED_K;
+    const target = reading.target ?? (still ? reading.setMax : undefined);
+    if (reading.mean === undefined || !Number.isFinite(reading.mean) || reading.slots < 96 * MIN_COVERAGE) return undefined;
+    if (target === undefined || !Number.isFinite(target) || reading.away) return undefined;
+    if (home !== undefined && reading.home !== undefined && reading.home !== home) return undefined;
+    return {date: reading.date, mean: round1(reading.mean), setpoint: round1(target)};
+}
+
 /** Score one finished day. Returns the new state and what to tell, or no event when the day is
- *  skipped (before the start, too few readings, a moved setpoint) or it has already ended. */
+ *  skipped (before the start, `scoredDay`) or it has already ended. */
 export function scoreDay(state: SettleState, reading: DayReading): {state: SettleState; event?: SettleEvent} {
     if (settleDone(state) || reading.date <= state.start || (state.checked && reading.date <= state.checked))
         return {state};
     const within = reading.setMin !== undefined && reading.setMax !== undefined && reading.setMax - reading.setMin > SETPOINT_MOVED_K;
     const previous: SettleDay | undefined = state.days[state.days.length - 1];
     const since = reading.setMax !== undefined && previous !== undefined && Math.abs(reading.setMax - previous.setpoint) > SETPOINT_MOVED_K;
-    const checked = {...state, checked: reading.date, ...within || since ? {targetAt: reading.date} : {}};
-    const moved = reading.setMin === undefined || reading.setMax === undefined || within;
-    if (reading.mean === undefined || !Number.isFinite(reading.mean) || reading.slots < 96 * MIN_COVERAGE || moved)
-        return {state: checked};
-    const day: SettleDay = {date: reading.date, mean: round1(reading.mean), setpoint: round1(reading.setMax!)};
+    const checked = {...state, checked: reading.date, ...within || since ? {targetAt: reading.date} : {},
+        ...reading.home !== undefined ? {home: reading.home} : {}};
+    const day = scoredDay(reading, state.home);
+    if (!day) return {state: checked};
     const days = [...state.days, day];
     const recent = days.slice(-SETTLED_DAYS);
     if (recent.length === SETTLED_DAYS && recent.every(onTarget))
@@ -176,6 +201,8 @@ export function calibrateDay(state: SettleState, reading: DayReading, curve: Cur
     if (end === undefined || state.live || reading.date <= end) return {state};
     const cal: Calibrating = state.calibrating ?? {start: end, days: []};
     if (cal.checked && reading.date <= cal.checked) return {state};
+    const home = state.home;
+    if (reading.home !== undefined) state = {...state, home: reading.home};
     const next: Calibrating = {...cal, checked: reading.date};
     const live = (reason: LiveReason, c = next) =>
         ({state: {...state, calibrating: c, live: reading.date, ...reason === 'fits' ? {fits: true} : {}}, event: {kind: 'live' as const, reason}});
@@ -187,9 +214,8 @@ export function calibrateDay(state: SettleState, reading: DayReading, curve: Cur
         if (!cal.checked && !cal.days.length) next.days = daysAfter(state.days, changed);
         const keep = {state: {...state, calibrating: next}};
         if (reading.date <= changed) return keep;
-        const moved = reading.setMin === undefined || reading.setMax === undefined || reading.setMax - reading.setMin > SETPOINT_MOVED_K;
-        if (reading.mean !== undefined && Number.isFinite(reading.mean) && reading.slots >= 96 * MIN_COVERAGE && !moved) {
-            const day = {date: reading.date, mean: round1(reading.mean), setpoint: round1(reading.setMax!)};
+        const day = scoredDay(reading, home);
+        if (day) {
             const days = [...next.days, {...day, ok: onTarget(day)}];
             next.days = days;
             if (streak(days) >= CHECK_DAYS) return live('steady', next);
@@ -238,7 +264,8 @@ export function readSettle(raw: unknown): SettleState | undefined {
     const text = (k: 'checked' | 'settled' | 'stopped' | 'live') => (typeof r[k] === 'string' ? {[k]: r[k]} : {});
     return {start: r.start, days, ...text('checked'), ...text('settled'), ...text('stopped'),
         ...calibrating ? {calibrating} : {}, ...text('live'), ...r.fits === true ? {fits: true} : {},
-        ...Number.isFinite(r.liveAt) ? {liveAt: r.liveAt} : {}, ...typeof r.targetAt === 'string' ? {targetAt: r.targetAt} : {}};
+        ...Number.isFinite(r.liveAt) ? {liveAt: r.liveAt} : {}, ...typeof r.targetAt === 'string' ? {targetAt: r.targetAt} : {},
+        ...Number.isFinite(r.home) ? {home: r.home} : {}};
 }
 
 /** The change from the day before, one decimal, and its direction. */

@@ -293,6 +293,8 @@
         "starting": "Opstarten",
         "peak": "prijzen pieken __from__–__to__",
         "easing_off": "Bouwt af tot __until__",
+        "warming_up": "Brengt je huis naar __target__",
+        "coasting": "Laat je huis afkoelen naar __target__",
         "preheating": "Verwarmt voor tot __until__",
         "holding": "Wacht af. Geen wijzigingen gepland",
         "holding_even": "Wacht af. Prijzen te gelijk om te verschuiven",
@@ -322,6 +324,8 @@
         "holding": "Wacht af",
         "preheating": "Verwarmt voor",
         "easing_off": "Bouwt af",
+        "warming_up": "Warmt op",
+        "coasting": "Laat afkoelen",
         "paused": "Gepauzeerd",
         "off": "Uit"
       },

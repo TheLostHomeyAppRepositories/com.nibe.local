@@ -24,11 +24,11 @@ import {DAY_TYPE_SETTING, DEFAULT_DAY_TYPE, DayTypeState, awayOn, dayTypeAt, hom
 import {Sample} from './autopilot/history';
 import {DEFAULT_PROFILE, HeatingFeed, LiveMode, PumpFacts, StopReason, VERIFY_GAP_MS, VERIFY_TRIES, liveMode, profileLimits, rangeFacts, readResume, storedRange, sunTrust, surplusPrices, withHotwater} from './autopilot/live';
 import {AUTOPILOT_FUNCTIONS, SMART_MODE_STORE, SmartFunction, SmartMode, autopilotRuns, shownSmartMode, smartMode, smartModeWrites, spaOn} from './autopilot/smart-mode';
-import {HeatingStatus, heatingStatus, learningText} from './autopilot/heating-status';
+import {HeatingStatus, heatingStatus, learningText, priceShift} from './autopilot/heating-status';
 import {PeriodWatch, pricePeriods, startedTrigger} from './autopilot/heating-flows';
 import {AWAY_UNTIL_SETTING, awayUntilLabel, readAwayUntil} from './autopilot/away';
 import {forecastCorrection} from './autopilot/outdoor';
-import {handOver, readLevel} from './autopilot/level';
+import {awayAt, handOver, readLevel} from './autopilot/level';
 import {Advice, CurveStore, RECOMMEND_WINDOW_DAYS, REPEAT_DAYS, curveVerdict, isNews, noteDay, readCurveStore, startCurve, startFineTune, startRecommendation, trimShiftFor} from './autopilot/curve-advice';
 import {WidgetData, aimingFor, chargeBands, symmetricAxis, formatDuration, heatingSlots, niceAxis, shiftBars, stripLead, ticks, todaySlots} from './autopilot/widget';
 import {HotwaterUseData, TodayRow, hotwaterWeek, useRuns} from './autopilot/hotwater-use';
@@ -2195,7 +2195,9 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
             },
             changed: () => {
                 const state = this.heatingFeed?.state;
-                this.round().setHeating(state?.slot !== undefined && state.biases ? {slot: state.slot, biases: state.biases} : undefined,
+                // Hot water steers clear of heating's price pre-heats only, not of its catch-up.
+                const biases = state && priceShift(state);
+                this.round().setHeating(state?.slot !== undefined && biases ? {slot: state.slot, biases} : undefined,
                     this.heatingMode === 'test');
                 this.showHeatingStatus().catch(this.error);
             },
@@ -2427,7 +2429,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         const t = (key: string, tokens?: Record<string, string | number>) => this.homey.__(`autopilot.heating.status.${key}`, tokens);
         const state = feed.state;
         const {status, reason} = heatingStatus(state, Date.now(), t, this.clock,
-            house, (ms) => this.clockOn(ms));
+            house, (ms) => this.clockOn(ms), (c) => this.celsius(c));
         const set = async (name: string, value: any) => {
             if (this.hasCapability(name) && this.getCapabilityValue(name) !== value) await this.setCapabilityValue(name, value);
         };
@@ -2517,7 +2519,10 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         }
         const last = settleDone(state) ? state.calibrating?.checked : state.checked;
         if (state.live || localMinutes(now, timeZone) < SETTLE_FROM_MIN || (last && last >= yesterday)) return undefined;
-        const reading = collector.indoorDay(yesterday, timeZone);
+        // Away's days and the day the home target changes are skipped (settling.ts `scoredDay`).
+        const level = this.storedLevel();
+        const home = this.homeTarget();
+        const reading = {...collector.indoorDay(yesterday, timeZone, (slot) => awayAt(level, slot)), ...home !== undefined ? {home} : {}};
         // Price shifts run from the model's first plan (above), so Done only says Setup is done.
         const done = this.homey.__('autopilot.heating.settle.done');
         let next: SettleState;

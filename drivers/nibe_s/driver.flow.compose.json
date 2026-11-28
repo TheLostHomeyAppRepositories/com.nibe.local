@@ -4216,6 +4216,28 @@
               }
             },
             {
+              "id": "warming_up",
+              "label": {
+                "en": "Warming up",
+                "sv": "Värmer upp",
+                "de": "Heizt auf",
+                "nl": "aan het opwarmen",
+                "no": "Varmer opp",
+                "da": "Varmer op"
+              }
+            },
+            {
+              "id": "coasting",
+              "label": {
+                "en": "Coasting",
+                "sv": "Låter huset svalna",
+                "de": "Lässt abkühlen",
+                "nl": "aan het afkoelen",
+                "no": "Lar huset kjøles ned",
+                "da": "Lader huset køle af"
+              }
+            },
+            {
               "id": "paused",
               "label": {
                 "en": "Paused",

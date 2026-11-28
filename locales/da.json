@@ -698,6 +698,8 @@
         "starting": "Starter",
         "peak": "priserne topper __from__–__to__",
         "easing_off": "Skruer ned indtil __until__",
+        "warming_up": "Varmer huset op til __target__",
+        "coasting": "Lader huset køle af til __target__",
         "preheating": "Forvarmer indtil __until__",
         "holding": "Holder stille. Ingen ændringer planlagt",
         "holding_even": "Holder stille. Priserne er for jævne til at flytte",
@@ -727,6 +729,8 @@
         "holding": "Holder stille",
         "preheating": "Forvarmer",
         "easing_off": "Skruer ned",
+        "warming_up": "Varmer op",
+        "coasting": "Lader huset køle af",
         "paused": "På pause",
         "off": "Fra"
       },

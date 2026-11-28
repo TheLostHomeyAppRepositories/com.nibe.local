@@ -2,10 +2,11 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {
     DEFAULT_BIAS_PER_K, DEFAULT_TAU_H, IMPLAUSIBLE_K, LEARN_KP, LEARN_SPEED, LEVEL_RANGE, LEVEL_SPEED, LEVEL_WINDOW, HOME_WINDOW, homeOf, LevelGains, LevelState, MAX_GAP, MIN_USABLE,
-    biasResponse, gapOf, handOver, learningShift, levelGains, noteSlot, plannerGap, readLevel, readSlots, retarget, shiftLevel, startLevel,
-    stepLevel, usableSlots, fedLevel, holding, holdSlots, GAP_SLOTS, HOLD_MAX_H, HOLD_WEEK_SLOTS, WEEK_SLOTS, AWAY_HOLD_SLOTS,
-    RECOVERED_K,
+    gapOf, handOver, learningShift, levelGains, noteIdle, noteSlot, plannerGap, readLevel, readSlots, retarget, shiftLevel, startLevel,
+    stepLevel, stepResponse, usableSlots, fedLevel, awayAt, AWAY_END_SLOTS, READ_WAIT_SLOTS,
 } from '../lib/autopilot/level';
+import {stepHouse} from '../lib/autopilot/model';
+import {CURVE_TAU_H} from '../lib/autopilot/actuator';
 import {PROFILE_LIMITS} from '../lib/autopilot/live';
 import {ForecastSlot, comfortPenalty, planShift, steadyState} from '../lib/autopilot/planner';
 import {RADIATOR_HOUSE} from './autopilot-house-sim';
@@ -20,10 +21,25 @@ function feed(state: LevelState, slots: number, ti: (slot: number) => number | u
     for (let s = from; s < from + slots; s++) {
         state = readSlots(state, s, (k) => ({ti: ti(k), busy: o.busy?.(k) ?? false}));
         state = stepLevel(state, s, target, o.integrate ?? true, o.gains);
-        state = noteSlot(state, {slot: s, target, b: state.b, shift: o.shift?.(s) ?? 0, usable: o.usable ?? true});
+        state = noteSlot(state, {slot: s, target, b: state.b, shift: o.shift?.(s) ?? 0, usable: o.usable ?? true}, o.gains);
     }
     return state;
 }
+
+/** The model's house under a bias alone, as the level's bias response runs it: the curve's lag,
+ *  then the lever's heat into air and mass. */
+function biasPlant() {
+    let curve = 0, air = 0, mass = 0;
+    return {
+        get air() { return air; },
+        step(bias: number) {
+            curve = bias + (curve - bias) * Math.exp(-0.25 / CURVE_TAU_H);
+            [air, mass] = stepHouse({...RADIATOR_HOUSE, gains: 0}, air, mass, {te: 0, q: 0.45 * RADIATOR_HOUSE.heatLoss * curve * 0.25, sun: 0});
+        },
+    };
+}
+/** Indoor at no bias where b 3.8 holds 22 °C. */
+const BASE = 22 - 0.45 * 3.8;
 
 test('the gap needs half a day of usable slots, then is the target less the indoor no shift would hold', () => {
     const short = feed(empty(), MIN_USABLE, () => 21.5, {integrate: false});
@@ -137,22 +153,63 @@ test('a curve offset hand-over moves b and the ring alike: the gap is unchanged,
     assert.equal(shiftLevel({b: 9, ring: []}, 5).b, LEVEL_RANGE);
 });
 
-test('the bias response is worked out from the ring: a slot missing, unread or fed without the model moves nothing', () => {
+test('the bias response steps every slot with the bias fed: an unread slot waits, then counts; without the model the steady form', () => {
     const gains = levelGains(RADIATOR_HOUSE, 0.45 * RADIATOR_HOUSE.heatLoss);
     // A day at b 4 with a deep evening coast and an afternoon pre-heat, the house measured at 22.
     const shift = (s: number) => (s % 96 >= 72 && s % 96 < 84 ? -15 : s % 96 >= 56 && s % 96 < 68 ? 6 : 0);
-    const day = feed({b: 4, ring: [], target: 22}, LEVEL_WINDOW + 80, () => 22, {integrate: false, shift});
-    const gap = gapOf(day, 22, gains)!.raw;
-    // The same ring, stored and read back (a restart): the same gap.
-    assert.equal(gapOf(readLevel(JSON.parse(JSON.stringify(day))), 22, gains)!.raw, gap);
-    // Mid coast, one slot not read (no reading yet, or none at all): the gap moves by a hair.
+    const day = feed({b: 4, ring: [], target: 22}, LEVEL_WINDOW + 80, () => 22, {integrate: false, shift, gains});
+    assert.equal(day.response!.slot, LEVEL_WINDOW + 78, 'through the slot before the one being fed');
+    // The response follows the coast through the house's lag.
+    const x = (slot: number) => day.ring.find((s) => s.slot === slot)!.x!;
     const coast = day.ring.find((s) => s.slot % 96 === 76)!.slot;
-    const unread = {...day, ring: day.ring.map((s) => (s.slot === coast ? {...s, busy: undefined, ti: undefined} : s))};
-    assert.ok(Math.abs(gapOf(unread, 22, gains)!.raw - gap) < 0.02, `${gapOf(unread, 22, gains)!.raw} vs ${gap}`);
-    // The response follows the coast through the house's lag, from the ring alone.
-    const x = biasResponse(day.ring, gains)!;
-    assert.ok(x.get(coast)! < x.get(coast - 8)!, 'the coast lowers what the bias explains');
-    assert.equal(biasResponse(day.ring, {}), undefined, 'without the model: none, the steady form instead');
+    assert.ok(x(coast) < x(coast - 8), 'the coast lowers what the bias explains');
+    // It is the model's: the same biases through `stepHouse` from no bias at the first feed.
+    const plant = biasPlant();
+    for (let k = 0; k <= coast; k++) plant.step(4 + shift(k));
+    assert.ok(Math.abs(x(coast) - plant.air) < 1e-9, `${x(coast)} vs ${plant.air}`);
+    // A slot not read yet holds it back, up to READ_WAIT_SLOTS; then it is stepped as read without hot water.
+    let open = noteSlot({b: 4, ring: [], target: 22}, {slot: 0, target: 22, b: 4, shift: 0, usable: true}, gains);
+    open = stepResponse(open, 3, gains);
+    assert.equal(open.response!.slot, -1, 'waits for slot 0');
+    assert.equal(stepResponse(open, 1 + READ_WAIT_SLOTS + 1, gains).response!.slot, 1 + READ_WAIT_SLOTS, 'then goes on');
+    // Without the model there is no response: the steady form, from the levels and shifts fed.
+    const plain = feed({b: 4, ring: [], target: 22}, LEVEL_WINDOW, () => 22, {integrate: false, shift});
+    assert.equal(plain.response, undefined);
+    assert.ok(gapOf(plain, 22)!.n > 0);
+});
+
+test('a restart resumes the bias response exactly, mid-slot and mid-gap; a missed slot steps with the bias last fed', () => {
+    const gains = levelGains(RADIATOR_HOUSE, 0.45 * RADIATOR_HOUSE.heatLoss);
+    const shift = (s: number) => (s % 96 >= 64 && s % 96 < 76 ? -6 : 2);
+    const one = (state: LevelState, s: number) => {
+        state = readSlots(state, s, () => ({ti: 21.8, busy: false}));
+        state = stepLevel(state, s, 22, true, gains);
+        return noteSlot(state, {slot: s, target: 22, b: state.b, shift: shift(s), usable: true}, gains);
+    };
+    let run: LevelState = {b: 3, ring: [], target: 22};
+    for (let s = 0; s < 150; s++) run = one(run, s);
+    // Mid-slot: stored after slot 150's first feed, read back, the slot's later cycles and the next slots.
+    const mid = one(run, 150);
+    const restored = readLevel(JSON.parse(JSON.stringify(mid)))!;
+    assert.deepEqual(restored, mid, 'stored whole');
+    let a = mid, b = restored;
+    for (let s = 150; s < 200; s++) { a = one(a, s); b = one(b, s); }
+    assert.deepEqual(b, a, 'the same from there');
+    // Mid-gap: the app down for 30 slots after slot 150, its pump holding the bias last fed. The
+    // response steps those slots with it, so it is the run that fed them.
+    const fed = mid.fed!;
+    assert.equal(fed, mid.b + shift(150));
+    let gapped = readLevel(JSON.parse(JSON.stringify(mid)))!;
+    gapped = stepResponse(gapped, 181, gains, 200);
+    let held = mid;
+    for (let s = 151; s < 181; s++) held = noteSlot(held, {slot: s, target: 22, b: fed, shift: 0, usable: false}, gains);
+    held = stepResponse(held, 181, gains, 200);
+    for (const k of ['curve', 'air', 'mass'] as const) assert.ok(Math.abs(gapped.response![k] - held.response![k]) < 1e-9, k);
+    // A feed that hands BT1 back: the slots after it step with no bias.
+    const idle = noteIdle(mid);
+    assert.equal(idle.fed, 0);
+    assert.ok(stepResponse(idle, 181, gains, 200).response!.air < gapped.response!.air, 'the house loses the bias');
+    assert.equal(noteIdle(idle), idle);
 });
 
 test('while the model learns, the shift is KP × the day\'s distance from the target, within the limits', () => {
@@ -229,7 +286,7 @@ test('the penalty is symmetric: warmth above is credited as cold below is bought
     }
 });
 
-test('Away leaves b alone: the level fed follows its temperature, clamped; its end holds b until the house is back', () => {
+test('Away leaves b alone: the level fed follows its temperature, clamped; its slots are the response\'s, not a level error', () => {
     const gains = levelGains(RADIATOR_HOUSE, 0.45 * RADIATOR_HOUSE.heatLoss);
     const home = retarget({b: 3.8, ring: []}, 22, 9, gains);
     // The order Homey gives: Away on first, then the thermostat; at the end, the same.
@@ -237,58 +294,44 @@ test('Away leaves b alone: the level fed follows its temperature, clamped; its e
     assert.deepEqual([away.b, away.homeTarget, away.away, away.changed], [3.8, 22, true, undefined]);
     assert.equal(fedLevel(away, 15, gains), -LEVEL_RANGE, 'only the level fed is clamped');
     assert.deepEqual(readLevel(JSON.parse(JSON.stringify(away))), away, 'a restart keeps it');
+    assert.ok(awayAt(away, 12) && !awayAt(away, 9) && !awayAt(undefined, 12), 'Away is dated');
     const back = retarget(retarget(away, 15, 700, gains, false), 22, 701, gains, false);
     assert.deepEqual([back.b, back.homeTarget, back.away, back.changed], [3.8, 22, undefined, undefined]);
-    assert.equal(back.returned, 700);
-    assert.ok(holding(back, 700 + holdSlots(gains), gains) && !holding(back, 700 + AWAY_HOLD_SLOTS, gains), 'b holds up to a week');
-    // The house back within RECOVERED_K over the day's usable slots ends it, for good.
-    const cold = feed(back, LEVEL_WINDOW, () => 22 - RECOVERED_K - 0.2, {from: 702, integrate: false, gains});
-    assert.ok(holding(cold, cold.slot, gains), 'still cold: holds');
-    const warm = feed(cold, LEVEL_WINDOW, () => 22 - RECOVERED_K + 0.2, {from: 702 + LEVEL_WINDOW, integrate: false, gains});
-    assert.equal(warm.returned, undefined);
-    assert.ok(!holding({...warm, ring: cold.ring}, warm.slot, gains), 'a colder day later is not Away');
+    assert.equal(back.returned, 700, 'the thermostat coming back from Away is no move');
+    assert.equal(stepLevel(back, 700 + AWAY_END_SLOTS, 22, true, gains).returned, undefined, 'for AWAY_END_SLOTS');
+    // A house a week at Away's temperature, then home: the cold mass is the response's, the gap the level's.
+    const plant = biasPlant();
+    let state: LevelState = {b: 3.8, ring: [], target: 22, homeTarget: 22};
+    // 22 °C is held at b 3.8: the house is BASE + what the bias holds.
+    for (let s = 0; s < 14 * 96; s++) {
+        const target = s >= 96 && s < 8 * 96 ? 15 : 22;
+        state = readSlots(state, s, () => ({ti: BASE + plant.air, busy: false}));
+        state = stepLevel(state, s, 22, target === 22, gains);
+        const b = fedLevel(state, target, gains);
+        state = noteSlot(state, {slot: s, target, b, shift: 0, usable: true}, gains);
+        plant.step(b);
+        if (s > 8 * 96 + 60) assert.ok(Math.abs(gapOf(state, 22, gains)!.raw) < 0.03, `slot ${s}: gap ${gapOf(state, 22, gains)!.raw}`);
+    }
+    assert.ok(Math.abs(state.b - 3.8) < 0.05, `b ${state.b}`);
     // A level stored with Away's old stash comes back as the home's b and target.
     assert.deepEqual(readLevel({b: -12, ring: [], target: 15, home: {b: 3.8, target: 22}}), {b: 3.8, ring: [], target: 15, homeTarget: 22, away: true});
 });
 
-test('a gap in the feed or the readings holds b and the planner gap for τ', () => {
+test('a gap in the feed holds nothing: b reads the level through it', () => {
     const gains = levelGains(RADIATOR_HOUSE, 0.45 * RADIATOR_HOUSE.heatLoss);
-    const fed = feed({b: 2, ring: [], target: 22}, LEVEL_WINDOW, () => 21, {integrate: false, gains});
-    const last = fed.ring[fed.ring.length - 1].slot;
-    const gapped = stepLevel(fed, last + GAP_SLOTS + 2, 22, true, gains);
-    assert.equal(gapped.disturbed, last + GAP_SLOTS + 2);
-    assert.equal(gapped.b, 2, 'b holds');
-    assert.equal(plannerGap(gapped, 22, gains), 0);
-    assert.ok(holdSlots(gains) <= HOLD_MAX_H * 4);
-    // No thermostat move holds it, small or large: b moves with it (a nightly setback held it for good).
-    assert.equal(retarget(fed, 22.5, last + 1, gains).disturbed, undefined);
-    assert.equal(retarget(fed, 19, last + 1, gains).disturbed, undefined);
-    // A gap of a few hours does not either: its slots simply do not count.
-    assert.equal(stepLevel(fed, last + 15, 22, true, gains).disturbed, undefined, '3.5 h');
-    assert.equal(GAP_SLOTS, 48, '12 h');
-});
-
-test('b holds at most 3 days in any 7 after gaps; Away\'s end is not capped', () => {
-    const gains = levelGains(RADIATOR_HOUSE, 0.45 * RADIATOR_HOUSE.heatLoss);
-    const tau = {...gains, tauHours: 200};
-    const reading = (slot: number) => ({slot, target: 22, b: 3, shift: 0, usable: true, ti: 22, busy: false});
-    // A gap ending at slot 1000, then a 13 h gap 2 days later: the hold still ends 3 days after the first.
-    const back = stepLevel({b: 3, ring: [reading(900)], target: 22, slot: 999}, 1000, 22, true, tau);
-    assert.equal(back.disturbed, 1000);
-    const ring = feed(back, 4, () => 22, {from: 1001, integrate: false, gains: tau}).ring;
-    const gapped = stepLevel({...back, ring, slot: 1004}, 1004 + 2 * 96, 22, true, tau);
-    assert.equal(gapped.disturbed, 1004 + 2 * 96);
-    assert.ok(holding(gapped, 1000 + HOLD_WEEK_SLOTS - 1, tau) && !holding(gapped, 1000 + HOLD_WEEK_SLOTS, tau), 'capped');
-    // Away ending in the same week holds past the cap and leaves the week's count alone.
-    const away = retarget(retarget(retarget(gapped, 15, 1200, gains, true), 15, 1240, gains, false), 22, 1241, gains, false);
-    assert.equal(away.held, 1000);
-    assert.ok(holding(away, 1000 + HOLD_WEEK_SLOTS + 96, tau), 'not capped');
-    // A week on, a new disturbance holds in full again.
-    const later = stepLevel({...gapped, ring: [{slot: 1000 + WEEK_SLOTS, target: 22, b: 3, shift: 0, usable: true, ti: 22, busy: false}]},
-        1000 + WEEK_SLOTS + GAP_SLOTS + 1, 22, true, tau);
-    assert.equal(later.held, 1000 + WEEK_SLOTS + GAP_SLOTS + 1);
-    assert.ok(holding(later, later.disturbed! + HOLD_WEEK_SLOTS - 1, tau));
-    assert.deepEqual(readLevel(JSON.parse(JSON.stringify(later))), later, 'a restart keeps the week');
+    const plant = biasPlant();
+    let state: LevelState = {b: 3.8, ring: [], target: 22, homeTarget: 22};
+    // Two days on the pump's own sensor (bias 0, not usable) in the middle of a week at b 3.8.
+    for (let s = 0; s < 7 * 96; s++) {
+        const idle = s >= 2 * 96 && s < 4 * 96;
+        state = readSlots(state, s, () => ({ti: BASE + plant.air, busy: false}));
+        state = stepLevel(state, s, 22, true, gains);
+        state = noteSlot(state, {slot: s, target: 22, b: state.b, shift: idle ? -state.b : 0, usable: !idle}, gains);
+        plant.step(idle ? 0 : state.b);
+        const gap = gapOf(state, 22, gains);
+        if (gap) assert.ok(Math.abs(gap.raw) < 0.03, `slot ${s}: gap ${gap.raw}`);
+    }
+    assert.ok(Math.abs(state.b - 3.8) < 0.02, `b ${state.b}`);
 });
 
 test('the clock going back: older slots are not noted, newer ones are closed without a reading', () => {
@@ -299,7 +342,7 @@ test('the clock going back: older slots are not noted, newer ones are closed wit
     assert.deepEqual(read.ring[0], {slot: 20, target: 22, b: 0, shift: 0, usable: true, busy: false}, 'no reading from another pass');
 });
 
-test('the bias response before the ring is carried on as slots drop out, kept across a restart, moved by a hand-over', () => {
+test('the bias response is carried on as slots drop out, kept across a restart, moved by a hand-over', () => {
     const gains = levelGains(RADIATOR_HOUSE, 0.45 * RADIATOR_HOUSE.heatLoss);
     // Two days, with and without a 4 K setback (−8.9 K of level fed) for 8 h each night.
     const run = (drop: number) => {
@@ -311,11 +354,14 @@ test('the bias response before the ring is carried on as slots drop out, kept ac
         return state;
     };
     const state = run(4);
-    assert.equal(state.origin?.slot, state.ring[0].slot - 1, 'from the slot before the ring');
+    assert.equal(state.response?.slot, state.ring[0].slot - 1, 'through the slots that dropped out');
     // The mass remembers the setbacks of the day before the ring.
-    assert.ok(state.origin!.mass < run(0).origin!.mass - 0.1, `${state.origin!.mass} vs ${run(0).origin!.mass}`);
+    assert.ok(state.response!.mass < run(0).response!.mass - 0.1, `${state.response!.mass} vs ${run(0).response!.mass}`);
     assert.deepEqual(readLevel(JSON.parse(JSON.stringify(state))), state, 'a restart keeps it');
     const moved = handOver(state, -1, gains);
-    assert.ok(moved.origin && moved.origin.air < state.origin!.air, 'moved with b');
-    assert.equal(handOver(state, -1).origin, undefined, 'without the model, let go');
+    assert.ok(moved.response && moved.response.air < state.response!.air, 'moved with b');
+    assert.ok(moved.ring.every((s, k) => s.x === undefined || s.x < state.ring[k].x!), 'and the ring\'s');
+    assert.equal(handOver(state, -1).response, undefined, 'without the model, let go');
+    const stored = {...state, model: {house: RADIATOR_HOUSE, lever: 0.45 * RADIATOR_HOUSE.heatLoss}};
+    assert.deepEqual(handOver(stored, -1).response, moved.response, 'the feed stopped: on the model stored with it');
 });

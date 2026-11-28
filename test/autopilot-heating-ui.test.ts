@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {heatingStatus, pricePeak} from '../lib/autopilot/heating-status';
+import {heatingStatus, priceShift, pricePeak} from '../lib/autopilot/heating-status';
+import {preheatSlots} from '../lib/autopilot/orchestrator';
 import {FeedSnapshot} from '../lib/autopilot/live';
 import {POOL_INFLUENCE_DEFAULT, shownSmartMode, smartMode, smartModeWrites, spaOn} from '../lib/autopilot/smart-mode';
 import {SLOT_MS} from '../lib/autopilot/prices';
@@ -45,6 +46,30 @@ test('pre-heating names the peak it is for, not the highest price left', () => {
     // Pre-heat now, ease off at s4–s5 (price 4); s8 is higher but far beyond the run.
     const s = live({bias: 2, biases: [2, 2, 0, 0, -2, -2, 0, 0, 0], forecast: forecast([1, 1, 2, 2, 4, 4, 2, 2, 4.2])});
     assert.equal(heatingStatus(s, now, t, time).reason, 'preheating(until=s2), before(why=peak(from=s4,to=s6))');
+});
+
+test('the larger part of the shift names it: catching up to the thermostat, or the price', () => {
+    const temp = (c: number) => `${c}C`;
+    // Catch-up only: the house 1 K under, the plan's shift all catch-up.
+    const cold = live({bias: 2.2, setpoint: 21, catchUp: [2.2, 2.2, 2.2], biases: [2.2, 2.2, 2.2], forecast: forecast([1, 1, 1])});
+    assert.deepEqual(heatingStatus(cold, now, t, time, undefined, time, temp), {status: 'warming_up', reason: 'warming_up(target=21C)'});
+    // Over the thermostat: the plan eases off to close it, with no price to name.
+    const warm = live({bias: -1.5, setpoint: 21, catchUp: [-1.5, -1.5], biases: [-1.5, -1.5], forecast: forecast([1, 1])});
+    assert.deepEqual(heatingStatus(warm, now, t, time, undefined, time, temp), {status: 'coasting', reason: 'coasting(target=21C)'});
+    // A price pre-heat on top of a small catch-up: the price part is larger, and named as before.
+    const peak = live({bias: 3, setpoint: 21, catchUp: [0.5, 0.5, 0.5, 0.5], biases: [3, 3, 0.5, -2], forecast: forecast([1, 1, 1, 5])});
+    assert.equal(heatingStatus(peak, now, t, time, undefined, time, temp).status, 'preheating');
+    assert.match(heatingStatus(peak, now, t, time, undefined, time, temp).reason, /^preheating\(until=s2\), before\(why=peak/);
+    // The catch-up alone, after a pre-heat: the run ends where the price part does.
+    assert.deepEqual(priceShift(peak), [2.5, 2.5, 0, -2.5]);
+    // A few tenths of catch-up is holding, like a few tenths of shift.
+    assert.equal(heatingStatus(live({bias: 0.2, setpoint: 21, catchUp: [0.2, 0.2], biases: [0.2, 0.2]}), now, t, time).status, 'holding');
+    // Warming for Away's return says so, whatever the parts.
+    const back = live({bias: 4, setpoint: 15, catchUp: [4, 4, 4], back: (slot0 + 3) * SLOT_MS, biases: [4, 4, 4], forecast: forecast([1, 1, 1])});
+    assert.equal(heatingStatus(back, now, t, time).status, 'preheating');
+    // Hot water steers clear of the price part only: a catch-up is no pre-heat to keep out of.
+    assert.equal(preheatSlots({slot: slot0, biases: priceShift(cold)!}, [], slot0).size, 0);
+    assert.ok(preheatSlots({slot: slot0, biases: priceShift(peak)!}, [], slot0).has(slot0));
 });
 
 test('holding names the next move, or why there is none', () => {

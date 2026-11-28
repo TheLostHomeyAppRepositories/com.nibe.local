@@ -3,8 +3,8 @@
 import {FeedSnapshot} from './live';
 import {SLOT_MS} from './prices';
 
-export type HeatingStatus = 'learning' | 'holding' | 'preheating' | 'easing_off' | 'paused' | 'off';
-export const HEATING_STATUSES: HeatingStatus[] = ['learning', 'holding', 'preheating', 'easing_off', 'paused', 'off'];
+export type HeatingStatus = 'learning' | 'holding' | 'preheating' | 'easing_off' | 'warming_up' | 'coasting' | 'paused' | 'off';
+export const HEATING_STATUSES: HeatingStatus[] = ['learning', 'holding', 'preheating', 'easing_off', 'warming_up', 'coasting', 'paused', 'off'];
 
 /** A bias smaller than this is holding: the ramp and rounding leave a few tenths behind. */
 export const SHIFT_K = 0.25;
@@ -87,9 +87,19 @@ function afterRun(biases: number[], end: number): [number, number] {
     return [from, runEnd(biases, from, -1)];
 }
 
-/** `on` formats a time that may be days away (Away's return), with its day when not today. */
+/** The plan's price part, slot by slot: its shift less its catch-up (live.ts `catchUpPlan`).
+ *  What pre-heats or eases off for a price; hot water reads only this (orchestrator.ts
+ *  `preheatSlots`). Warming for Away's return (`back`) is all pre-heat. */
+export function priceShift(s: Pick<FeedSnapshot, 'biases' | 'catchUp' | 'back'>): number[] | undefined {
+    const c = s.back === undefined ? s.catchUp : undefined;
+    return s.biases && (c ? s.biases.map((b, k) => b - (c[k] ?? 0)) : s.biases);
+}
+
+/** `on` formats a time that may be days away (Away's return), with its day when not today;
+ *  `temp` a temperature. */
 export function heatingStatus(s: FeedSnapshot, now: number, t: Translate, time: (ms: number) => string,
-    learning?: Learning, on: (ms: number) => string = time): {status: HeatingStatus; reason: string} {
+    learning?: Learning, on: (ms: number) => string = time, temp: (c: number) => string = (c) => `${c} °C`):
+    {status: HeatingStatus; reason: string} {
     const test = s.mode === 'test';
     const say = (text: string) => (test ? t('test', {text}) : text);
     if (s.mode === 'off' && s.stopped !== 'feed_failed') return {status: 'off', reason: ''};
@@ -108,15 +118,21 @@ export function heatingStatus(s: FeedSnapshot, now: number, t: Translate, time: 
     // input once it is ready); just after a start, the model's inputs not loaded yet.
     if (s.noIndoor) return {status: 'holding', reason: say(t('no_indoor'))};
     if (s.levelOnly) return {status: 'holding', reason: say(t(s.started ? 'no_forecast' : 'waiting'))};
-    const biases = s.biases ?? [];
+    // The plan's price part (`priceShift`), never the level inside the bias nor the catch-up: a
+    // house held up to its setpoint, or brought back to it, is not pre-heating for a price.
+    const biases = priceShift(s) ?? [];
     const slot0 = s.slot ?? Math.floor(now / SLOT_MS);
     // Where in the plan "now" is: the plan was made at its slot's start.
     const at = Math.max(0, Math.min(biases.length, Math.floor(now / SLOT_MS) - slot0));
     const prices = (s.forecast ?? []).map((f) => f.price).slice(at);
     const clock = (k: number) => time((slot0 + k) * SLOT_MS);
-    // The plan's own shift, never the level inside the bias: a house held up to its setpoint is not
-    // pre-heating for a price.
-    const shift = at < biases.length ? biases[at] : s.bias - (s.level ?? 0);
+    const catchUp = s.back === undefined ? s.catchUp?.[at] ?? 0 : 0;
+    const shift = at < biases.length ? biases[at] : s.bias - (s.level ?? 0) - catchUp;
+    // The larger part names it: closing the gap to the thermostat, or the price. Not while warming
+    // for Away's return, which says so itself.
+    if (Math.abs(catchUp) >= SHIFT_K && Math.abs(catchUp) > Math.abs(shift) && s.setpoint !== undefined)
+        return catchUp > 0 ? {status: 'warming_up', reason: say(t('warming_up', {target: temp(s.setpoint)}))}
+            : {status: 'coasting', reason: say(t('coasting', {target: temp(s.setpoint)}))};
     const sign = Math.abs(shift) < SHIFT_K ? 0 : Math.sign(shift);
     if (sign !== 0) {
         const end = runEnd(biases, at, sign);

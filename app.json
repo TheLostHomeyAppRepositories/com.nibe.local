@@ -2347,6 +2347,28 @@
                 }
               },
               {
+                "id": "warming_up",
+                "label": {
+                  "en": "Warming up",
+                  "sv": "Värmer upp",
+                  "de": "Heizt auf",
+                  "nl": "aan het opwarmen",
+                  "no": "Varmer opp",
+                  "da": "Varmer op"
+                }
+              },
+              {
+                "id": "coasting",
+                "label": {
+                  "en": "Coasting",
+                  "sv": "Låter huset svalna",
+                  "de": "Lässt abkühlen",
+                  "nl": "aan het afkoelen",
+                  "no": "Lar huset kjøles ned",
+                  "da": "Lader huset køle af"
+                }
+              },
+              {
                 "id": "paused",
                 "label": {
                   "en": "Paused",
@@ -8814,6 +8836,28 @@
             "nl": "Bouwt af",
             "no": "Trapper ned",
             "da": "Skruer ned"
+          }
+        },
+        {
+          "id": "warming_up",
+          "title": {
+            "en": "Warming up",
+            "sv": "Värmer upp",
+            "de": "Heizt auf",
+            "nl": "Warmt op",
+            "no": "Varmer opp",
+            "da": "Varmer op"
+          }
+        },
+        {
+          "id": "coasting",
+          "title": {
+            "en": "Coasting",
+            "sv": "Låter huset svalna",
+            "de": "Lässt abkühlen",
+            "nl": "Laat afkoelen",
+            "no": "Lar huset kjøles ned",
+            "da": "Lader huset køle af"
           }
         },
         {

@@ -34,6 +34,10 @@ docs/autopilot-control-loops.md and the summary artifact (claude.ai/artifact/8td
 
 ### Phase 2 (after the house test, not now)
 
+- "A bit cooler at night" as a comfort preference Autopilot plans itself (timed with cheap
+  hours and the house's own pace), instead of an owner's setback Flow that the planner has to
+  follow. Setbacks are handled correctly since ab0837d (home target) but not encouraged; no FAQ.
+
 - An advanced choice beyond Prioritize savings, for owners who accept more for less: a wider
   swing, a lower average while prices are high (e.g. "cooler by up to X °C when the price is above
   Y"). Custom was removed 2026-11-28.
