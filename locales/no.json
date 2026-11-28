@@ -449,7 +449,9 @@
         "curve_set_desc": "Autopilot setter kurveforskyvningen til __to__ når du starter, finjusterer den når den kjenner hjemmet ditt, og sier fra i Tidslinjen. Du kan angre det her.",
         "curve_self_set_desc": "Sett kurveforskyvningen til __to__ i meny 1.1.1 på varmepumpen før du starter. Autopilot sier fra i Tidslinjen hvis det trengs mer.",
         "curve_fits_auto_desc": "Hvis hjemmet ditt trenger det senere, endrer Autopilot kurveforskyvningen med høyst 3 trinn og sier fra i Tidslinjen. Du kan angre det her.",
-        "curve_fits_self_desc": "Autopilot sier fra i Tidslinjen hvis kurveforskyvningen bør endres."
+        "curve_fits_self_desc": "Autopilot sier fra i Tidslinjen hvis kurveforskyvningen bør endres.",
+        "saved_title": "Allerede lagret",
+        "saved_curve": "Kurveforskyvning __from__ → __to__ (meny 1.1.1)"
       },
       "gets_added": "Dette legges til",
       "gets_added_intro": "Disse enhetene legges til.",

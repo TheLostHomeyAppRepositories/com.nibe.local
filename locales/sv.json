@@ -449,7 +449,9 @@
         "curve_set_desc": "Autopilot ställer kurvförskjutningen på __to__ när du startar, finjusterar den när den känner ditt hem och berättar det i Tidslinjen. Du kan ångra det här.",
         "curve_self_set_desc": "Ställ kurvförskjutningen på __to__ i meny 1.1.1 på din värmepump innan du startar. Autopilot berättar i Tidslinjen om det behövs mer.",
         "curve_fits_auto_desc": "Om ditt hem behöver det senare ändrar Autopilot kurvförskjutningen med högst 3 steg och berättar det i Tidslinjen. Du kan ångra det här.",
-        "curve_fits_self_desc": "Autopilot berättar i Tidslinjen om kurvförskjutningen behöver ändras."
+        "curve_fits_self_desc": "Autopilot berättar i Tidslinjen om kurvförskjutningen behöver ändras.",
+        "saved_title": "Redan sparat",
+        "saved_curve": "Kurvförskjutning __from__ → __to__ (meny 1.1.1)"
       },
       "gets_added": "Det här läggs till",
       "gets_added_intro": "De här enheterna läggs till.",

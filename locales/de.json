@@ -449,7 +449,9 @@
         "curve_set_desc": "Autopilot stellt die Parallelverschiebung beim Start auf __to__, passt sie fein an, sobald es Ihr Haus kennt, und meldet es in der Zeitleiste. Sie können es hier rückgängig machen.",
         "curve_self_set_desc": "Stellen Sie die Parallelverschiebung vor dem Start im Menü 1.1.1 Ihrer Wärmepumpe auf __to__. Autopilot meldet es in der Zeitleiste, wenn mehr nötig ist.",
         "curve_fits_auto_desc": "Wenn Ihr Haus es später braucht, ändert Autopilot die Parallelverschiebung um höchstens 3 Stufen und meldet es in der Zeitleiste. Sie können es hier rückgängig machen.",
-        "curve_fits_self_desc": "Autopilot meldet es in der Zeitleiste, wenn die Parallelverschiebung geändert werden sollte."
+        "curve_fits_self_desc": "Autopilot meldet es in der Zeitleiste, wenn die Parallelverschiebung geändert werden sollte.",
+        "saved_title": "Bereits gespeichert",
+        "saved_curve": "Parallelverschiebung __from__ → __to__ (Menü 1.1.1)"
       },
       "gets_added": "Das wird hinzugefügt",
       "gets_added_intro": "Diese Geräte werden hinzugefügt.",

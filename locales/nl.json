@@ -449,7 +449,9 @@
         "curve_set_desc": "Autopilot zet de verschuiving van de stooklijn op __to__ als je start, stelt hem fijn af zodra hij je huis kent en meldt het in de Tijdlijn. Je kunt het hier ongedaan maken.",
         "curve_self_set_desc": "Zet de verschuiving van de stooklijn op __to__ in menu 1.1.1 van je warmtepomp voordat je start. Autopilot meldt het in de Tijdlijn als er meer nodig is.",
         "curve_fits_auto_desc": "Als je huis het later nodig heeft, wijzigt Autopilot de verschuiving van de stooklijn met maximaal 3 stappen en meldt het in de Tijdlijn. Je kunt het hier ongedaan maken.",
-        "curve_fits_self_desc": "Autopilot meldt het in de Tijdlijn als de verschuiving van de stooklijn moet veranderen."
+        "curve_fits_self_desc": "Autopilot meldt het in de Tijdlijn als de verschuiving van de stooklijn moet veranderen.",
+        "saved_title": "Al opgeslagen",
+        "saved_curve": "Verschuiving stooklijn __from__ → __to__ (menu 1.1.1)"
       },
       "gets_added": "Dit wordt toegevoegd",
       "gets_added_intro": "Deze apparaten worden toegevoegd.",

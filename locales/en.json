@@ -449,7 +449,9 @@
         "curve_set_desc": "Autopilot sets the curve offset to __to__ when you start, fine-tunes it once it knows your home, and tells you in the Timeline. You can undo it here.",
         "curve_self_set_desc": "Set the curve offset to __to__ in menu 1.1.1 on your heat pump before you start. Autopilot tells you in the Timeline if it needs more.",
         "curve_fits_auto_desc": "If your home needs it later, Autopilot changes the curve offset by up to 3 steps and tells you in the Timeline. You can undo it here.",
-        "curve_fits_self_desc": "Autopilot tells you in the Timeline if the curve offset needs changing."
+        "curve_fits_self_desc": "Autopilot tells you in the Timeline if the curve offset needs changing.",
+        "saved_title": "Already saved",
+        "saved_curve": "Curve offset __from__ → __to__ (menu 1.1.1)"
       },
       "gets_added": "What gets added",
       "gets_added_intro": "These devices will be added.",

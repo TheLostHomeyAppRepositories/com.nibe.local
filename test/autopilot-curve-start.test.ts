@@ -205,3 +205,9 @@ test('the first start may set the curve when the owner changed it after Autopilo
     // The owner set it today, after that write: the start may set it again.
     assert.equal(startCurve({...at, wrote: 99, changed: 100})!.write, true);
 });
+
+test('an owner change the same day as Autopilot\'s write counts when it came after it', () => {
+    const at = {...base, level: levelFor(3), ranBefore: false, choice: 'auto' as const, away: false, today: 100, wrote: 100, changed: 100};
+    assert.equal(startCurve({...at, ownerSince: false})!.write, false);
+    assert.equal(startCurve({...at, ownerSince: true})!.write, true);
+});

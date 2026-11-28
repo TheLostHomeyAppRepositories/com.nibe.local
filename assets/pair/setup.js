@@ -63,6 +63,8 @@ function NibeSetup(options) {
         error = el('p', '', 'setup-error'); error.setAttribute('role', 'alert'); shell.appendChild(error);
     }
     function fail(err) { error.textContent = err && err.message || String(err); }
+    /** Settings this visit already wrote to the pump (Repair), for the review. */
+    var savedNow = [];
     var LOCAL = {smart_choose: true, hotwater_household: true, hotwater_reserve: true, hotwater_legionella: true, heating_range: true, heating_curve: true};
     function emit(event, data) {
         if (options.mode === 'pair' && LOCAL[event]) {
@@ -728,7 +730,11 @@ function NibeSetup(options) {
         view.querySelector('.pair-hero-title').textContent = a('curve_title');
         shell.appendChild(radios('ap-curve', options, choice, function (id) { choice = id; }));
         var go = button(t('next'), function () {
-            emit('heating_curve', {value: choice}).then(function () { ap.curve = choice; next(); }).catch(fail);
+            emit('heating_curve', {value: choice}).then(function (res) {
+                // A curve the step set on the pump right away: Repair's review lists it as saved.
+                if (res && res.applied) savedNow.push(a('saved_curve', {from: signed(res.applied.from), to: signed(res.applied.to)}));
+                ap.curve = choice; next();
+            }).catch(fail);
         }, true);
         shell.appendChild(go); back(from);
     }
@@ -1541,6 +1547,16 @@ function NibeSetup(options) {
     function review() {
         var pair = options.mode === 'pair';
         clear(t(pair ? 'gets_added' : 'what_changes'), t(pair ? 'gets_added_intro' : 'what_changes_intro'));
+        if (savedNow.length) {
+            var done = el('section', undefined, 'setup-change-device');
+            done.appendChild(el('h3', a('saved_title')));
+            savedNow.forEach(function (text) {
+                var row = el('div', undefined, 'setup-change is-add');
+                row.append(el('span', '✓', 'setup-change-mark'), el('strong', text));
+                done.appendChild(row);
+            });
+            shell.appendChild(done);
+        }
         var list = el('div', undefined, 'setup-changes'); shell.appendChild(list);
         var loading = el('p', t('checking')); list.appendChild(loading);
         if (zoneLabel()) shell.appendChild(el('p', t('thermostat_zone_review').replace('__zone__', zoneLabel()), 'register-desc'));
