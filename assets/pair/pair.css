@@ -1106,3 +1106,17 @@ body {
     .setup-shell .cv-in { animation: cv-in .25s ease both; }
     @keyframes cv-in { from { opacity: 0; transform: translateY(3px); } }
 }
+
+/* Curve step: each row's loader, and the check once its value has counted up. */
+.setup-shell .cv-facts li { position: relative; }
+.setup-shell .cv-spin { display: inline-block; width: .9em; height: .9em; vertical-align: -.1em; border-radius: 50%;
+    border: 2px solid var(--sel); border-right-color: transparent; animation: cv-spin .7s linear infinite; }
+@keyframes cv-spin { to { transform: rotate(360deg); } }
+.setup-shell .cv-check { position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-size: .85em; font-weight: 700;
+    color: #168447; animation: cv-pop .32s cubic-bezier(.34, 1.56, .64, 1) both; }
+@media (prefers-color-scheme: dark) { .setup-shell .cv-check { color: #4cc38a; } }
+@keyframes cv-pop { from { opacity: 0; transform: translateY(-50%) scale(.4); } to { opacity: 1; transform: translateY(-50%) scale(1); } }
+.setup-shell .cv-facts b { font-variant-numeric: tabular-nums; }
+.setup-shell .cv-rec-value .to { font-variant-numeric: tabular-nums; }
+.setup-shell svg.cv-chart .cv-dot.is-sliding { transition: transform .8s cubic-bezier(.65, 0, .35, 1); }
+@media (prefers-reduced-motion: reduce) { .setup-shell .cv-spin, .setup-shell .cv-check { animation: none; } }

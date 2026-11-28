@@ -747,6 +747,18 @@ function NibeSetup(options) {
         return s.length < 2 ? s.join('') : s.slice(0, -1).join(', ') + ' ' + a('hw_and') + ' ' + s[s.length - 1];
     }
     function inDays(n) { return n === 1 ? a('curve_later_one') : a('curve_later', {n: n}); }
+    /** A value counting from `spec.from` to `spec.to` over `ms`, written by `spec.fmt`; then `done`. */
+    function countUp(node, spec, ms, done) {
+        var start = null;
+        var ease = function (t) { return 1 - Math.pow(1 - t, 3); };
+        function step(now) {
+            if (start === null) start = now;
+            var t = Math.min(1, (now - start) / ms);
+            node.textContent = spec.fmt(spec.from + (spec.to - spec.from) * ease(t));
+            if (t < 1) requestAnimationFrame(step); else if (done) done();
+        }
+        requestAnimationFrame(step);
+    }
     /** The curve step once the status is in: rows 150 ms apart, then the rest. */
     function curveReveal(curve, list, head, go, run, still, pick, choice) {
         var rec = curve && curve.recommend;
@@ -761,14 +773,19 @@ function NibeSetup(options) {
             var to = signed(rec.to);
             fits = rec.to === rec.from;
             intro = a(fits ? 'curve_fits_intro' : rec.to > rec.from ? 'curve_low_intro' : 'curve_high_intro', {target: target});
-            if (typeof rec.readings === 'number') rows.push([a('curve_fact_readings', {n: rec.days}), a('curve_fact_readings_value', {count: count(rec.readings)})]);
-            if (typeof rec.heatLoss === 'number') rows.push([a('curve_fact_heatloss'), a('curve_fact_heatloss_value', {w: count(rec.heatLoss)})]);
+            // Each value with how it counts up (from, to, as written) once its row is read.
+            if (typeof rec.readings === 'number') rows.push([a('curve_fact_readings', {n: rec.days}), a('curve_fact_readings_value', {count: count(rec.readings)}), null, '',
+                {from: 0, to: rec.readings, fmt: function (v) { return a('curve_fact_readings_value', {count: count(Math.round(v))}); }}]);
+            if (typeof rec.heatLoss === 'number') rows.push([a('curve_fact_heatloss'), a('curve_fact_heatloss_value', {w: count(rec.heatLoss)}), null, '',
+                {from: 0, to: rec.heatLoss, fmt: function (v) { return a('curve_fact_heatloss_value', {w: count(Math.round(v))}); }}]);
             rows.push([!rec.measured ? a('curve_fact_step_default') : rec.offsets ? a('curve_fact_step_at', {offsets: offsetList(rec.offsets)}) : a('curve_fact_step_measured'),
-                a('curve_fact_step_value', {k: num(rec.stepK, 1)})]);
+                a('curve_fact_step_value', {k: num(rec.stepK, 1)}), null, '',
+                {from: 0, to: rec.stepK, fmt: function (v) { return a('curve_fact_step_value', {k: num(v, 1)}); }}]);
             var change = rec.needed !== rec.from;
             rows.push([!change ? a('curve_fact_hold', {target: target})
                 : a(rec.supplyK > 0 ? 'curve_fact_need_up' : 'curve_fact_need_down', {target: target, k: num(Math.abs(rec.supplyK), 1)}),
-                a('curve_fact_about', {to: signed(rec.needed)})]);
+                a('curve_fact_about', {to: signed(rec.needed)}), null, '',
+                change ? {from: rec.from, to: rec.needed, fmt: function (v) { return a('curve_fact_about', {to: signed(Math.round(v))}); }} : undefined]);
             choices = fits ? [
                 {id: 'auto', title: a('curve_auto'), description: a('curve_fits_auto_desc')},
                 {id: 'self', title: a('curve_self'), description: a('curve_fits_self_desc')},
@@ -796,20 +813,33 @@ function NibeSetup(options) {
         var waiting = Array.from(list.children);
         waiting.slice(rows.length).forEach(function (n) { n.remove(); });
         if (!rows.length) head.remove();
+        // One row at a time: its label with a loader, then its value counting up, then a check.
+        var ROW = 700, LOAD = 380, COUNT = 520;
         rows.forEach(function (r, k) {
-            later(k * 150, function () {
-                var li = waiting[k] || list.appendChild(el('li'));
+            var li = waiting[k] || list.appendChild(el('li'));
+            var value = el('b', still ? r[1] : '');
+            var settle = function () {
+                value.textContent = r[1];
+                if (r[2]) li.appendChild(r[2]);
+                if (!still && !r[3]) li.appendChild(el('span', '✓', 'cv-check'));
+            };
+            later(k * ROW, function () {
                 li.className = (r[3] || '') + (still ? '' : ' cv-in');
                 li.removeAttribute('aria-hidden');
-                li.replaceChildren(el('span', r[0]), el('b', r[1]));
-                if (r[2]) li.appendChild(r[2]);
+                li.replaceChildren(el('span', r[0]), value);
+                if (still) { settle(); return; }
+                value.appendChild(el('i', undefined, 'cv-spin'));
+                later(LOAD, function () {
+                    if (!r[4]) { settle(); return; }
+                    countUp(value, r[4], COUNT, settle);
+                });
             });
         });
-        var at = rows.length ? (rows.length - 1) * 150 + 250 : 0;
+        var at = rows.length ? (rows.length - 1) * ROW + LOAD + COUNT + 200 : 0;
         var box = rec ? curveBox(rec, fits, still) : null;
         if (box) {
             later(at, function () { list.after(box.node); box.slide(); });
-            at += fits ? 250 : 650;
+            at += fits ? 300 : 1000;
         }
         var radiosBox = radios('ap-curve', choices, choice, pick);
         var note = wait ? el('p', a(left === 1 ? 'curve_wait_note_one' : 'curve_wait_note', {n: left}), 'cv-note cv-wait-note') : null;
@@ -827,7 +857,8 @@ function NibeSetup(options) {
         node.appendChild(el('div', a(fits ? 'curve_rec_label_fits' : 'curve_rec_label'), 'cv-rec-label'));
         var value = el('div', undefined, 'cv-rec-value');
         if (fits) value.append(el('span', signed(rec.to), 'to'), el('span', a('curve_no_change'), 'same'));
-        else value.append(el('span', signed(rec.from), 'from'), el('span', '→', 'arr'), el('span', signed(rec.to), 'to'));
+        var toEl = el('span', signed(rec.to), 'to');
+        if (!fits) value.append(el('span', signed(rec.from), 'from'), el('span', '→', 'arr'), toEl);
         node.appendChild(value);
         var offsets = rec.measured && rec.offsets ? rec.offsets : null;
         var needAt = rec.from + rec.supplyK / rec.stepK;
@@ -888,7 +919,12 @@ function NibeSetup(options) {
             if (fits || still) return;
             // Its starting place must be drawn once, or there is nothing to move from.
             void dot.getBoundingClientRect();
-            setTimeout(function () { dot.classList.add('is-sliding'); dot.style.transform = ''; }, 150);
+            // The big number steps up with the dot: +3, +4 … +7.
+            toEl.textContent = signed(rec.from);
+            setTimeout(function () {
+                dot.classList.add('is-sliding'); dot.style.transform = '';
+                countUp(toEl, {from: rec.from, to: rec.to, fmt: function (v) { return signed(Math.round(v)); }}, 800);
+            }, 150);
         }
         return {node: node, slide: slide};
     }
