@@ -1109,7 +1109,11 @@ export class HeatingFeed {
             const stored = this.hooks.loadLevel?.();
             const day = input?.forecast.slice(0, 96).map((f) => f.te);
             const te = day?.length ? day.reduce((a, b) => a + b, 0) / day.length : undefined;
-            this.levelState = stored ?? {b: startLevel(input?.house, input?.supply, input?.heatPerSupplyK, setpoint, te), ring: []};
+            // A level nothing has learned yet (no usable slot in its ring) is only an estimate: made
+            // again from the model at the curve in force, not carried over from a curve since moved.
+            const learned = stored?.ring.some((s) => s.usable);
+            this.levelState = stored && (learned || !input?.house)
+                ? stored : {...stored ?? {ring: []}, b: startLevel(input?.house, input?.supply, input?.heatPerSupplyK, setpoint, te)};
         }
         return this.levelState;
     }

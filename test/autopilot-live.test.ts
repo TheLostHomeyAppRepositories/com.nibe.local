@@ -317,7 +317,7 @@ test('a curve offset change moves the level once, and it is saved', async () => 
     assert.equal(feed.learnedLevel, 0.5);
     assert.equal(state.level!.b, 0.5);
     feed.shiftLevel(-50);
-    assert.equal(feed.learnedLevel, -10, 'within the level\'s range');
+    assert.equal(feed.learnedLevel, -25, 'within the level\'s range');
     feed.setLevel(3);
     assert.equal(state.level!.b, 3, 'Heating setup\'s start curve sets it outright');
 });

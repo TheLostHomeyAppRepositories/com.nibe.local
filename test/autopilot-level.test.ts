@@ -150,7 +150,7 @@ test('a curve offset hand-over moves b and the ring alike: the gap is unchanged,
     const after = handOver(state, -2);
     assert.equal(after.b, 1);
     for (const g of [gains, {}]) assert.ok(Math.abs(gapOf(after, 22, g)!.raw - gapOf(state, 22, g)!.raw) < 1e-9);
-    assert.equal(shiftLevel({b: 9, ring: []}, 5).b, LEVEL_RANGE);
+    assert.equal(shiftLevel({b: LEVEL_RANGE - 1, ring: []}, 5).b, LEVEL_RANGE);
 });
 
 test('the bias response steps every slot with the bias fed: an unread slot waits, then counts; without the model the steady form', () => {
@@ -293,7 +293,9 @@ test('Away leaves b alone: the level fed follows its temperature, clamped; its s
     // The order Homey gives: Away on first, then the thermostat; at the end, the same.
     const away = retarget(retarget(home, 22, 10, gains, true), 15, 11, gains, true);
     assert.deepEqual([away.b, away.homeTarget, away.away, away.changed], [3.8, 22, true, undefined]);
-    assert.equal(fedLevel(away, 15, gains), -LEVEL_RANGE, 'only the level fed is clamped');
+    const fed = fedLevel(away, 15, gains);
+    assert.ok(fed < away.b && fed > -LEVEL_RANGE, 'the level fed follows Away down');
+    assert.equal(fedLevel(away, -20, gains), -LEVEL_RANGE, 'only the level fed is clamped');
     assert.deepEqual(readLevel(JSON.parse(JSON.stringify(away))), away, 'a restart keeps it');
     assert.ok(awayAt(away, 12) && !awayAt(away, 9) && !awayAt(undefined, 12), 'Away is dated');
     const back = retarget(retarget(away, 15, 700, gains, false), 22, 701, gains, false);
@@ -311,7 +313,9 @@ test('Away leaves b alone: the level fed follows its temperature, clamped; its s
         const b = fedLevel(state, target, gains);
         state = noteSlot(state, {slot: s, target, b, shift: 0, usable: true}, gains);
         plant.step(b);
-        if (s > 8 * 96 + 60) assert.ok(Math.abs(gapOf(state, 22, gains)!.raw) < 0.03, `slot ${s}: gap ${gapOf(state, 22, gains)!.raw}`);
+        // Right after the return the coldest slots are still more than 5 K under: no gap, nothing learned.
+        const gap = gapOf(state, 22, gains);
+        if (s > 8 * 96 + 60 && gap) assert.ok(Math.abs(gap.raw) < 0.03, `slot ${s}: gap ${gap.raw}`);
     }
     assert.ok(Math.abs(state.b - 3.8) < 0.05, `b ${state.b}`);
     // A level stored with Away's old stash comes back as the home's b and target.

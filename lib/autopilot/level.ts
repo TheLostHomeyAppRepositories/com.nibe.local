@@ -70,7 +70,10 @@ export const IMPLAUSIBLE_K = 5;
 export const LEVEL_SPEED = 4;
 export const LEARN_SPEED = LEVEL_SPEED / 4;
 /** Past this b is a model or sensor gone wrong, not a house, K. */
-export const LEVEL_RANGE = 10;
+// Wide enough to carry the hand-over of a curve set several steps off (the maintainer's offset
+// moved 6 -> 2 -> 3 on 28 Nov: at 10 the clamp threw away what the curve no longer gave, and the
+// level ended a curve's worth short). The fed value has its own limits (actuator.ts).
+export const LEVEL_RANGE = 25;
 /** The time constant used when the house's is unknown, and the range one is trusted in, hours. */
 export const DEFAULT_TAU_H = 72;
 export const TAU_RANGE_H = [12, 14 * 24] as const;
