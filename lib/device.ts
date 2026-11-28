@@ -29,7 +29,7 @@ import {PeriodWatch, pricePeriods, startedTrigger} from './autopilot/heating-flo
 import {AWAY_UNTIL_SETTING, awayUntilLabel, readAwayUntil} from './autopilot/away';
 import {forecastCorrection} from './autopilot/outdoor';
 import {awayAt, handOver, readLevel} from './autopilot/level';
-import {CurveStore, DEFAULT_STEP_K, RECOMMEND_MIN_DAYS, RECOMMEND_WINDOW_DAYS, REPEAT_DAYS, curveVerdict, isNews, noteDay, readCurveStore, startCurve, startFineTune, startRecommendation, trimShiftFor} from './autopilot/curve-advice';
+import {CurveStore, DEFAULT_STEP_K, RECOMMEND_MIN_DAYS, RECOMMEND_WINDOW_DAYS, REPEAT_DAYS, curveVerdict, isNews, noteDay, ownerChangedSince, choiceAppliesStart, readCurveStore, startCurve, startFineTune, startRecommendation, trimShiftFor} from './autopilot/curve-advice';
 import {WidgetData, aimingFor, chargeBands, symmetricAxis, formatDuration, heatingSlots, niceAxis, shiftBars, stripLead, ticks, todaySlots} from './autopilot/widget';
 import {HotwaterUseData, TodayRow, hotwaterWeek, useRuns} from './autopilot/hotwater-use';
 import {TankWidgetData, tankChart} from './autopilot/hotwater-tank';
@@ -3012,34 +3012,25 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
     /** The start recommendation, applied (`applyStartCurve`). `keepLevel`: Autopilot already runs,
      *  so its level is learned, not the estimate; only the hand-over to the new curve moves it. */
     private async startCurveOnce(name: string, keepLevel = false): Promise<{from: number; to: number} | undefined> {
-        const raw = await this.readNamed(name);
-        const offset = raw === null || raw === undefined ? NaN : Number(raw);
-        if (!Number.isFinite(offset)) return undefined;
-        const store = this.heatCurveStore();
-        const today = dayNumber(Date.now());
-        const plan = startCurve({...this.curveEstimate(), offset, ranBefore: false, choice: store.choice, away: this.autopilotAway(), today,
-            wrote: store.wrote, changed: store.changed,
-            // To the minute: a curve the owner set the same day as Autopilot's last write.
-            // To the minute: the owner's last change against Autopilot's last write (`wroteAt`, or its
-            // change still in force for a store from before `wroteAt`). An owner's change clears that
-            // change, so without either the change is the owner's.
-            ...store.changedAt !== undefined && store.wroteAt === undefined && store.adjusted === undefined ? {ownerSince: true}
-                : store.changedAt !== undefined ? {ownerSince: store.changedAt > (store.wroteAt ?? store.adjusted?.at ?? 0)} : {}});
-        if (!plan) return undefined;
+        const planned = await this.startCurvePlan(name, this.heatCurveStore().choice);
+        if (!planned) return undefined;
+        const {plan, store, today} = planned;
         const rec = plan.advice;
         const fmt = (v: number) => (v > 0 ? `+${v}` : String(v));
         const tokens = {from: fmt(rec.from), to: fmt(rec.to)};
         if (plan.write) {
             // Written first: nothing is stored unless the pump took it. Its read-back is left to
-            // this write (`curveWriting`), which stores the offset and moves the level itself.
+            // this write (`curveWriting`). The store follows the pump at once, so a failure moving
+            // the level below never reads back later as someone else's change, handed over twice.
             this.curveWriting = rec.to;
             try {
                 await this.writeRegister(this.profile.registerByName[name], rec.to);
+                const now = Date.now();
+                await this.setStoreValue(CURVE_STORE, {...this.heatCurveStore(), offset: rec.to, changed: today, wrote: today, wroteAt: now, moved: {from: rec.from, to: rec.to},
+                    told: undefined, adjusted: {day: today, at: now, from: rec.from, to: rec.to}, start: {day: today, from: rec.from, to: rec.to, applied: true}});
                 // The estimate, then the hand-over to the new curve: b and the ring move together, once.
                 if (!keepLevel) await this.setLevel(plan.level);
                 await this.handOverLevel(plan.handOver);
-                await this.setStoreValue(CURVE_STORE, {...this.heatCurveStore(), offset: rec.to, changed: today, changedAt: Date.now(), wrote: today, wroteAt: Date.now(), moved: {from: rec.from, to: rec.to},
-                    told: undefined, adjusted: {day: today, at: Date.now(), from: rec.from, to: rec.to}, start: {day: today, from: rec.from, to: rec.to, applied: true}});
             } finally {
                 this.curveWriting = undefined;
             }
@@ -3058,22 +3049,40 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         return undefined;
     }
 
-    /** Setup's choice: Autopilot changes the offset, or tells the owner to. */
+    /** The start recommendation for `choice` at the offset on the pump (curve-advice.ts
+     *  `startCurve`): what `startCurveOnce` does, and what Heating setup's review says Save will do. */
+    private async startCurvePlan(name: string, choice: CurveStore['choice']) {
+        const raw = await this.readNamed(name);
+        const offset = raw === null || raw === undefined ? NaN : Number(raw);
+        if (!Number.isFinite(offset)) return undefined;
+        const store = this.heatCurveStore();
+        const today = dayNumber(Date.now());
+        const ownerSince = ownerChangedSince(store);
+        const plan = startCurve({...this.curveEstimate(), offset, ranBefore: false, choice, away: this.autopilotAway(), today,
+            wrote: store.wrote, changed: store.changed, ...ownerSince !== undefined ? {ownerSince} : {}});
+        return plan ? {plan, store, today} : undefined;
+    }
+
+    /** Setup's choice: Autopilot changes the offset, or tells the owner to. "Set it for me" while
+     *  Autopilot runs live, with no start recommendation in force (`choiceAppliesStart`), applies
+     *  one now: the curve step showed it (the maintainer's +3, 28 Nov). Thrown to the setup view if
+     *  the pump refuses it. */
     async setCurveChoice(value: unknown): Promise<{from: number; to: number} | undefined> {
         if (value !== 'auto' && value !== 'self') throw new Error(`Unknown heat curve choice ${value}`);
         await this.setStoreValue(CURVE_STORE, {...this.heatCurveStore(), choice: value});
-        // "Set it for me" chosen while Autopilot already runs, with no start recommendation applied
-        // yet: the curve step showed one, so it is applied now (the maintainer's +3, 28 Nov: saving
-        // the step changed nothing and the level could not cover four steps). Thrown to the setup
-        // view if the pump refuses it.
         const name = this.profile.autopilotFeed?.curveOffset;
-        // Again after the owner moved the curve off what the start set (setup redone from scratch).
-        const start = this.heatCurveStore().start;
-        const offset = this.heatCurveStore().offset;
-        if (value === 'auto' && name && this.heatingMode === 'live' && (!start || (start.applied && offset !== undefined && offset !== start.to))) {
-            return this.startCurveOnce(name, true);
-        }
-        return undefined;
+        if (!name || !choiceAppliesStart(this.heatCurveStore(), value, this.heatingMode === 'live')) return undefined;
+        return this.startCurveOnce(name, true);
+    }
+
+    /** What `setCurveChoice(value)` would write now, for Heating setup's review: the same checks,
+     *  nothing stored or written. */
+    async curveChoicePreview(value: unknown): Promise<{from: number; to: number} | null> {
+        if (value !== 'auto' && value !== 'self') throw new Error(`Unknown heat curve choice ${value}`);
+        const name = this.profile.autopilotFeed?.curveOffset;
+        if (!name || !choiceAppliesStart({...this.heatCurveStore(), choice: value}, value, this.heatingMode === 'live')) return null;
+        const planned = await this.startCurvePlan(name, value);
+        return planned?.plan.write ? {from: planned.plan.advice.from, to: planned.plan.advice.to} : null;
     }
 
     /** Hourly, after the house fit: today's sample of the level, and the advice once it is steady.
@@ -3137,7 +3146,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
             }
             if (!failed) {
                 const now = this.heatCurveStore();
-                await this.setStoreValue(CURVE_STORE, {...now, offset: now.offset ?? advice.from, changed: today, wrote: today,
+                await this.setStoreValue(CURVE_STORE, {...now, offset: now.offset ?? advice.from, changed: today, wrote: today, wroteAt: Date.now(),
                     adjusted: {day: today, at: Date.now(), from: advice.from, to: advice.to}});
                 this.log(`Heat curve advice: offset ${advice.from} -> ${advice.to} (level ${advice.level.toFixed(2)} K, `
                     + `${advice.supplyK.toFixed(1)} K of supply).`);
@@ -3215,7 +3224,9 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         this.handOverLevel(trimShiftFor(to - from, facts.curveGain, facts.stepK)).catch(this.error);
         store.offset = to;
         store.changed = dayNumber(Date.now());
-        store.changedAt = Date.now();
+        // Autopilot's own write read back (Curve check's: `adjusted` is that write) is not the
+        // owner's change: `ownerChangedSince` would otherwise lift the month's wait.
+        if (!(store.adjusted && store.adjusted.to === to)) store.changedAt = Date.now();
         store.moved = {from, to};
         store.told = undefined;
         // A change Autopilot made and someone has since changed again is no longer one to undo:

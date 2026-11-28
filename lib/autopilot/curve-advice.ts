@@ -65,7 +65,8 @@ export interface CurveStore {
     offset?: number;
     /** The day the offset last changed, by anyone: samples before it describe the old curve. */
     changed?: number;
-    /** When it last changed, by anyone, ms: tells an owner's change from Autopilot's write the same day. */
+    /** When it last changed by someone other than Autopilot, ms: tells an owner's change from
+     *  Autopilot's write the same day (`ownerChangedSince`). Autopilot's own write read back leaves it. */
     changedAt?: number;
     /** When Autopilot last wrote it, ms (`wrote` is its day). */
     wroteAt?: number;
@@ -266,6 +267,26 @@ export function startCurve(input: StartCurveInput):
     const write = change && input.choice === 'auto'
         && !(input.wrote !== undefined && input.today - input.wrote < REPEAT_DAYS && !ownerSince);
     return {advice, level: advice.level, change, write, handOver: write ? trimShiftFor(advice.to - advice.from, input.curveGain, input.stepK) : 0};
+}
+
+/** Whether the owner changed the offset since Autopilot last wrote it, for `startCurve`'s
+ *  `ownerSince`: to the minute, the last change by someone else (`changedAt`) against Autopilot's
+ *  last write (`wroteAt`, or `adjusted.at` for a store from before `wroteAt`). A change with no
+ *  write of Autopilot's on record is the owner's; no change on record says nothing. */
+export function ownerChangedSince(store: CurveStore): boolean | undefined {
+    if (store.changedAt === undefined) return undefined;
+    const wrote = store.wroteAt ?? store.adjusted?.at;
+    return wrote === undefined || store.changedAt > wrote;
+}
+
+/** Whether Heating setup's "Set it for me" applies the start recommendation now
+ *  (device.ts `setCurveChoice`): only while Autopilot runs live, and only when no start
+ *  recommendation is in force: none applied yet (none made, or one only told), or the offset has
+ *  moved off the one applied. `startCurve` then decides whether it is written. */
+export function choiceAppliesStart(store: CurveStore, choice: CurveChoice, live: boolean): boolean {
+    if (choice !== 'auto' || !live) return false;
+    const start = store.start;
+    return !start?.applied || store.offset !== start.to;
 }
 
 /** Curve check may change the offset again within `REPEAT_DAYS` when Autopilot's last write was

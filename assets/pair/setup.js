@@ -68,6 +68,13 @@ function NibeSetup(options) {
     var pending = {};
     var DEFERRED = {heating_range: true, heating_curve: true};
     var pendingCurve = null;
+    /** Repair: the settings waiting for Save, sent now, range then curve. Save sends them, and so
+     *  does any step that saves on its own before Save (Verify, Smart mode): Autopilot's start reads
+     *  the curve choice and the range, so they go first. */
+    async function sendPending() {
+        for (var ev of ['heating_range', 'heating_curve']) if (pending[ev]) { await emit(ev, pending[ev], true); delete pending[ev]; }
+        pendingCurve = null;
+    }
     var LOCAL = {smart_choose: true, hotwater_household: true, hotwater_reserve: true, hotwater_legionella: true, heating_range: true, heating_curve: true};
     function emit(event, data, now) {
         if (options.mode !== 'pair' && DEFERRED[event] && !now) { pending[event] = data; return Promise.resolve(true); }
@@ -728,10 +735,8 @@ function NibeSetup(options) {
         shell.append(head, list);
         var go = button(t('next'), function () {
             emit('heating_curve', {value: choice}).then(function () {
-                // For Repair's review: the choice as shown, and the curve Save will set.
-                var rec = run.rec;
-                pendingCurve = {title: (run.titles && run.titles[choice]) || a(choice === 'auto' ? 'curve_auto' : 'curve_self'),
-                    move: choice === 'auto' && rec && rec.to !== rec.from ? {from: rec.from, to: rec.to} : null};
+                // For Repair's review: the choice as shown (the curve Save sets is asked there).
+                pendingCurve = {title: (run.titles && run.titles[choice]) || a(choice === 'auto' ? 'curve_auto' : 'curve_self')};
                 ap.curve = choice; next();
             }).catch(fail);
         }, true);
@@ -820,7 +825,7 @@ function NibeSetup(options) {
         waiting.slice(rows.length).forEach(function (n) { n.remove(); });
         if (!rows.length) head.remove();
         // One row at a time: its label with a loader, then its value counting up, then a check.
-        var ROW = 700, LOAD = 380, COUNT = 520;
+        var ROW = 1220, LOAD = 380, COUNT = 1040;
         rows.forEach(function (r, k) {
             var li = waiting[k] || list.appendChild(el('li'));
             var value = el('b', still ? r[1] : '');
@@ -929,7 +934,7 @@ function NibeSetup(options) {
             toEl.textContent = signed(rec.from);
             setTimeout(function () {
                 dot.classList.add('is-sliding'); dot.style.transform = '';
-                countUp(toEl, {from: rec.from, to: rec.to, fmt: function (v) { return signed(Math.round(v)); }}, 800);
+                countUp(toEl, {from: rec.from, to: rec.to, fmt: function (v) { return signed(Math.round(v)); }}, 1600);
             }, 150);
         }
         return {node: node, slide: slide};
@@ -982,6 +987,8 @@ function NibeSetup(options) {
                 if (readHomey) { await emit('read_indoor', {sensors: selected.slice()}); active = false; config = {sensors: selected.slice(), state: 'read'}; }
                 else if (config && (config.state === 'read' || config.state === 'active')) { await emit('stop_reading_indoor'); config = null; active = false; }
             }
+            // The range and curve chosen just before: Autopilot's start reads them.
+            if (options.mode === 'repair') await sendPending();
             if (indoorPending()) {
                 var indoor = await emit('activate_indoor', draft());
                 active = true; config.state = 'active'; validated = false;
@@ -1049,7 +1056,9 @@ function NibeSetup(options) {
             else if (curve.advice && curve.advice.to !== undefined && curve.offset !== null)
                 text += ' · ' + a('curve_advice_row', {from: signed(curve.offset), to: signed(curve.advice.to)});
             var undo = adjusted ? smallAction(a('curve_undo'), function () { busy(undo, async function () {
-                st.curve = await emit('heating_curve_undo'); ap.curve = 'self'; summary();
+                st.curve = await emit('heating_curve_undo'); ap.curve = 'self';
+                // Undo sets "Tell me": a choice still waiting for Save would undo the Undo.
+                delete pending.heating_curve; pendingCurve = null; summary();
             }); }) : null;
             var curveRow = checkRow(true, a('row_curve'), text, smallAction(a('change'), function () {
                 curveStep(function () { summary(); }, summary);
@@ -1599,7 +1608,10 @@ function NibeSetup(options) {
         shell.appendChild(list);
         var next = button(ap.choice === 'autopilot' ? t('next') : a('start_test'), function () {
             if (ap.choice === 'autopilot') { verifyStep(); return; }
-            busy(next, async function () { await emit('smart_choose', {value: 'test'}); done(a('saved_test')); });
+            busy(next, async function () {
+                if (options.mode === 'repair') await sendPending();
+                await emit('smart_choose', {value: 'test'}); done(a('saved_test'));
+            });
         }, true);
         next.disabled = !indoorOk || roomOk === false;
         shell.appendChild(next); back(smart);
@@ -1620,6 +1632,7 @@ function NibeSetup(options) {
         var label = el('label', undefined, 'setup-option'); label.append(confirm, el('span', a('verify_confirm')));
         shell.appendChild(label);
         var verify = button(t('verify'), function () { busy(verify, async function () {
+            if (options.mode === 'repair') await sendPending();
             await emit('activate_autopilot');
             ap.status = await smartStatus().catch(function () { return ap.status; });
             var now = indoorReading(ap.status);
@@ -1743,22 +1756,27 @@ function NibeSetup(options) {
     function review() {
         var pair = options.mode === 'pair';
         clear(t(pair ? 'gets_added' : 'what_changes'), t(pair ? 'gets_added_intro' : 'what_changes_intro'));
-        // Heating setup's own settings, sent by Save changes below.
+        // Heating setup's own settings, sent by Save changes below. The curve move is the device's
+        // own answer to what Save would write (`heating_curve_preview`), never a guess from here.
         var settings = [];
         if (!pair && pending.heating_range) settings.push(a('saved_range', {name: rangeName(pending.heating_range.value)}));
-        if (!pair && pending.heating_curve && pendingCurve) {
-            settings.push(a('saved_curve_choice', {choice: pendingCurve.title}));
-            if (pendingCurve.move) settings.push(a('saved_curve', {from: signed(pendingCurve.move.from), to: signed(pendingCurve.move.to)}));
+        if (!pair && pending.heating_curve && pendingCurve) settings.push(a('saved_curve_choice', {choice: pendingCurve.title}));
+        var box = null;
+        function settingRow(text) {
+            var row = el('div', undefined, 'setup-change is-add');
+            row.append(el('span', '+', 'setup-change-mark'), el('strong', text));
+            box.appendChild(row);
         }
         if (settings.length) {
-            var box = el('section', undefined, 'setup-change-device');
+            box = el('section', undefined, 'setup-change-device');
             box.appendChild(el('h3', a('saved_title')));
-            settings.forEach(function (text) {
-                var row = el('div', undefined, 'setup-change is-add');
-                row.append(el('span', '+', 'setup-change-mark'), el('strong', text));
-                box.appendChild(row);
-            });
+            settings.forEach(settingRow);
             shell.appendChild(box);
+            if (pending.heating_curve && pending.heating_curve.value === 'auto') {
+                emit('heating_curve_preview', {value: 'auto'}).then(function (move) {
+                    if (move && box.isConnected) settingRow(a('saved_curve', {from: signed(move.from), to: signed(move.to)}));
+                }).catch(function () {});
+            }
         }
         var list = el('div', undefined, 'setup-changes'); shell.appendChild(list);
         var loading = el('p', t('checking')); list.appendChild(loading);
@@ -1768,7 +1786,7 @@ function NibeSetup(options) {
         var save = button(pair ? Homey.__('pair.devices.add') : t('save_changes'), function () {
             busy(save, async function () {
                 // The settings first (the curve is written here), then the devices.
-                for (var ev of ['heating_range', 'heating_curve']) if (pending[ev]) { await emit(ev, pending[ev], true); delete pending[ev]; }
+                if (pending.heating_range || pending.heating_curve) await sendPending();
                 await options.commit();
             });
         }, true);
@@ -1796,7 +1814,9 @@ function NibeSetup(options) {
     }
     api.start = function (entries) {
         sections = entries;
-        // Smart mode acts on its own (each choice saves); it never holds up Save changes.
+        // Smart mode acts on its own (a mode, Verify and Undo save at once, sending any range and
+        // curve chosen before them first); it never holds up Save changes. Heating setup's range
+        // and curve otherwise wait for Save changes (`pending`).
         sections.forEach(function (s) { if (s.role === 'smart') ready[s.id] = true; });
         // Repair: Heating is already set up. Pairing: it is done when the owner has been through it.
         if (options.smart && options.mode === 'repair') sections.forEach(function (s) { if (s.role === 'heating') ready[s.id] = true; });

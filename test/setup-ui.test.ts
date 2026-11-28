@@ -529,3 +529,34 @@ test('the Heating curve step\'s strings exist in all six languages, with the sam
     // Keys the step no longer uses are gone.
     for (const dead of ['curve_fact_now', 'curve_fact_holds']) assert.equal(smart('en')[dead], undefined, dead);
 });
+
+test('Repair: Heating setup\'s range and curve wait for Save changes, which the review lists and Save sends first', async () => {
+    const s = english.pair.setup;
+    const f = fixture('repair', 'heating', 0, undefined, {
+        context: {smart: true},
+        results: {smart_status: {role: 'heating', mode: 'test', spa: true, spaOn: false, autopilot: true, verified: false, roomControl: 0,
+            indoor: 21.3, prices: true, status: null, outdoorSensor: null, outdoorName: null, range: 'balanced'},
+        heating_curve_status: null, heating_curve_preview: {from: 3, to: 7}}});
+    f.click('Continue'); await tick(); await tick(); f.menu('Heating setup'); await tick();
+    const buttons = () => [...f.win.document.querySelectorAll('button')].map((b: any) => b.textContent).join('|');
+    const changes = () => [...f.win.document.querySelectorAll('button')].filter((b: any) => b.textContent === s.smart.change) as any[];
+    changes()[1].click(); await tick();
+    const use = [...f.win.document.querySelectorAll('button')].find((b: any) => b.textContent.startsWith('Use ')) as any;
+    assert.ok(use, buttons()); use.click(); await tick();
+    changes()[2].click(); await tick(); await tick();
+    await new Promise((r) => setTimeout(r, 600));
+    f.click('Continue'); await tick();
+    assert.equal(f.emitted.some((e) => e.name === 'heating_range' || e.name === 'heating_curve'), false, 'nothing sent before Save');
+    f.click('Continue'); await tick();
+    f.menu('Hot water setup'); f.click('Save setup'); await tick();
+    f.click(s.review_changes); await tick(); await tick();
+    const text = f.win.document.querySelector('.setup-shell').textContent;
+    assert.ok(text.includes(s.smart.saved_title), 'the review has a Heating setup section');
+    assert.ok(text.includes(s.smart.saved_range.replace('__name__', '')), text);
+    assert.ok(text.includes(s.smart.saved_curve.replace('__from__', '+3').replace('__to__', '+7')), 'the curve move as the device answers it');
+    f.click(s.save_changes); await tick(); await tick();
+    const order = f.emitted.map((e) => e.name).filter((n) => n === 'heating_range' || n === 'heating_curve');
+    assert.deepEqual(order, ['heating_range', 'heating_curve'], 'Save sends the range, then the curve');
+    assert.ok(f.emitted.findIndex((e) => e.name === 'heating_curve') < f.emitted.findIndex((e) => e.name === 'selection_done'), 'settings before the devices');
+    f.dom.window.close();
+});

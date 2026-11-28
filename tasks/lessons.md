@@ -666,3 +666,5 @@ estimator, search the literature, manufacturers and the HA community first, and 
 on what they found (memory: research-ha-community-first).
 
 - 2026-11-28: Proposed a simulated-house comparison to decide whether heating Autopilot is worth shipping. The user rejected it: simulations are pointless for that. Decide value on the real house: its history before and with Autopilot, and planned experiments on it.
+
+- 2026-11-28: Heating setup in Repair wrote the curve and range on Continue, before Save changes; the owner closed setup and the pump had changed anyway ("I never pressed save either"). My first fix listed them as "Already saved", which kept the wrong behaviour. Rule: a setup step never writes to the pump or stores a setting before the owner's Save, unless the step's own button says it saves (Verify, Undo). Those send any choice made before them first, because what they start reads it. The review lists what Save will do, as the device answers it, never a guess in the view.

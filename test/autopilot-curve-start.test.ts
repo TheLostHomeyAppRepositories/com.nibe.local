@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import Module from 'node:module';
 import {sProfile} from '../drivers/nibe_s/profile';
-import {DEFAULT_STEP_K, MAX_STEPS, OFFSET_RANGE, RECOMMEND_MIN_DAYS, REPEAT_DAYS, curveVerdict, readCurveStore, startFineTune,
+import {DEFAULT_STEP_K, MAX_STEPS, OFFSET_RANGE, RECOMMEND_MIN_DAYS, REPEAT_DAYS, choiceAppliesStart, curveVerdict, ownerChangedSince, readCurveStore, startFineTune,
     startCurve, startRecommendation, trimShiftFor} from '../lib/autopilot/curve-advice';
 
 const loader = Module as any;
@@ -250,4 +250,27 @@ test('Heating setup with too little history: no recommendation, the days it has 
     d.autopilotAway = () => false;
     d.autopilot.houseSummary = () => undefined;
     assert.equal(d.heatCurveStatus().wait, null);
+});
+
+test('ownerChangedSince: the owner\'s change against Autopilot\'s last write, to the minute', () => {
+    const base = readCurveStore(undefined);
+    assert.equal(ownerChangedSince(base), undefined, 'no change on record says nothing');
+    assert.equal(ownerChangedSince({...base, changedAt: 100}), true, 'a change with no write of Autopilot\'s is the owner\'s');
+    assert.equal(ownerChangedSince({...base, changedAt: 100, wroteAt: 200}), false);
+    assert.equal(ownerChangedSince({...base, changedAt: 300, wroteAt: 200}), true);
+    // A store from before wroteAt: Autopilot's change still in force dates its write.
+    assert.equal(ownerChangedSince({...base, changedAt: 100, adjusted: {day: 1, at: 200, from: 3, to: 7}}), false);
+    assert.equal(ownerChangedSince({...base, changedAt: 300, adjusted: {day: 1, at: 200, from: 3, to: 7}}), true);
+});
+
+test('choiceAppliesStart: "Set it for me" applies the start only live, and only with none in force', () => {
+    const base = readCurveStore(undefined);
+    assert.equal(choiceAppliesStart(base, 'auto', true), true, 'no start yet');
+    assert.equal(choiceAppliesStart(base, 'auto', false), false, 'not while Simulated or off');
+    assert.equal(choiceAppliesStart(base, 'self', true), false);
+    const told = {...base, offset: 3, start: {day: 1, from: 3, to: 7, applied: false}};
+    assert.equal(choiceAppliesStart(told, 'auto', true), true, 'a start only told: Tell me to Set it for me applies it');
+    const applied = {...base, offset: 7, start: {day: 1, from: 3, to: 7, applied: true}};
+    assert.equal(choiceAppliesStart(applied, 'auto', true), false, 'the start in force: nothing again');
+    assert.equal(choiceAppliesStart({...applied, offset: 3}, 'auto', true), true, 'the owner moved off it: setup redone applies it again');
 });
