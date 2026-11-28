@@ -3009,7 +3009,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         const store = this.heatCurveStore();
         const today = dayNumber(Date.now());
         const plan = startCurve({...this.curveEstimate(), offset, ranBefore: false, choice: store.choice, away: this.autopilotAway(), today,
-            wrote: store.wrote});
+            wrote: store.wrote, changed: store.changed});
         if (!plan) return;
         const rec = plan.advice;
         const fmt = (v: number) => (v > 0 ? `+${v}` : String(v));

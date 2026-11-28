@@ -234,6 +234,8 @@ export interface StartCurveInput extends RecommendInput {
     today: number;
     /** The day Autopilot last wrote the offset (`CurveStore.wrote`). */
     wrote?: number;
+    /** The day the offset last changed, by anyone (`CurveStore.changed`). */
+    changed?: number;
 }
 
 /** What Autopilot heating's first start does with the curve (device.ts `applyStartCurve`), or
@@ -249,7 +251,11 @@ export function startCurve(input: StartCurveInput):
     const advice = startRecommendation(input);
     if (!advice) return undefined;
     const change = advice.to !== advice.from;
-    const write = change && input.choice === 'auto' && !(input.wrote !== undefined && input.today - input.wrote < REPEAT_DAYS);
+    // The month's wait is for Autopilot's own writes: once the owner has set the curve since, the
+    // first start may set it again (the maintainer's +3 on 28 Nov, a day after Autopilot's +7).
+    const ownerSince = input.changed !== undefined && input.wrote !== undefined && input.changed > input.wrote;
+    const write = change && input.choice === 'auto'
+        && !(input.wrote !== undefined && input.today - input.wrote < REPEAT_DAYS && !ownerSince);
     return {advice, level: advice.level, change, write, handOver: write ? trimShiftFor(advice.to - advice.from, input.curveGain, input.stepK) : 0};
 }
 

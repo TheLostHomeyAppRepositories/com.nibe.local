@@ -197,3 +197,11 @@ test('during Away: no recommendation in Setup, nothing at a start', async () => 
     await d.applyStartCurve();
     assert.deepEqual([writes.length, notes.length, store.get('autopilotLevel')], [0, 0, undefined]);
 });
+
+test('the first start may set the curve when the owner changed it after Autopilot\'s last write', () => {
+    const at = {...base, level: levelFor(3), ranBefore: false, choice: 'auto' as const, away: false, today: 100};
+    // Autopilot wrote yesterday and nobody touched it since: the month's wait holds.
+    assert.equal(startCurve({...at, wrote: 99, changed: 99})!.write, false);
+    // The owner set it today, after that write: the start may set it again.
+    assert.equal(startCurve({...at, wrote: 99, changed: 100})!.write, true);
+});
