@@ -687,7 +687,10 @@ function NibeSetup(options) {
         });
         use.onclick = function (e) {
             e.preventDefault();
-            emit('heating_range', {value: current}).then(function () { ap.range = current; next(); }).catch(fail);
+            emit('heating_range', {value: current}).then(function () {
+                if (options.mode !== 'pair') savedNow.push(a('saved_range', {name: rangeName(current)}));
+                ap.range = current; next();
+            }).catch(fail);
         };
         shell.append(pills, panel);
         shell.appendChild(use);
@@ -726,6 +729,7 @@ function NibeSetup(options) {
             emit('heating_curve', {value: choice}).then(function (res) {
                 // A curve the step set on the pump right away: Repair's review lists it as saved.
                 if (res && res.applied) savedNow.push(a('saved_curve', {from: signed(res.applied.from), to: signed(res.applied.to)}));
+                else if (options.mode !== 'pair') savedNow.push(a('saved_curve_choice', {choice: (run.titles && run.titles[choice]) || a(choice === 'auto' ? 'curve_auto' : 'curve_self')}));
                 ap.curve = choice; next();
             }).catch(fail);
         }, true);
@@ -841,6 +845,8 @@ function NibeSetup(options) {
             later(at, function () { list.after(box.node); box.slide(); });
             at += fits ? 300 : 1000;
         }
+        // The titles as shown, for Repair's review of what was saved.
+        run.titles = {}; choices.forEach(function (c) { run.titles[c.id] = c.title; });
         var radiosBox = radios('ap-curve', choices, choice, pick);
         var note = wait ? el('p', a(left === 1 ? 'curve_wait_note_one' : 'curve_wait_note', {n: left}), 'cv-note cv-wait-note') : null;
         later(at, function () {

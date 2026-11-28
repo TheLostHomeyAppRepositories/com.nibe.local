@@ -484,7 +484,9 @@
         "curve_self_wait_desc": "Autopilot sagt Ihnen in der Zeitleiste, was Sie ändern sollten. Achten Sie in __n__ Tagen darauf.",
         "curve_self_wait_desc_one": "Autopilot sagt Ihnen in der Zeitleiste, was Sie ändern sollten. Achten Sie in 1 Tag darauf.",
         "saved_title": "Bereits gespeichert",
-        "saved_curve": "Parallelverschiebung __from__ → __to__ (Menü 1.1.1)"
+        "saved_curve": "Parallelverschiebung __from__ → __to__ (Menü 1.1.1)",
+        "saved_curve_choice": "Heizkurve: __choice__",
+        "saved_range": "Komfortbereich: __name__"
       },
       "gets_added": "Das wird hinzugefügt",
       "gets_added_intro": "Diese Geräte werden hinzugefügt.",

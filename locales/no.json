@@ -484,7 +484,9 @@
         "curve_self_wait_desc": "Autopilot forteller deg i Tidslinjen hva du bør endre. Se etter det om __n__ dager.",
         "curve_self_wait_desc_one": "Autopilot forteller deg i Tidslinjen hva du bør endre. Se etter det om 1 dag.",
         "saved_title": "Allerede lagret",
-        "saved_curve": "Kurveforskyvning __from__ → __to__ (meny 1.1.1)"
+        "saved_curve": "Kurveforskyvning __from__ → __to__ (meny 1.1.1)",
+        "saved_curve_choice": "Varmekurve: __choice__",
+        "saved_range": "Komfortområde: __name__"
       },
       "gets_added": "Dette legges til",
       "gets_added_intro": "Disse enhetene legges til.",

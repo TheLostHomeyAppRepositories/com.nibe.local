@@ -484,7 +484,9 @@
         "curve_self_wait_desc": "Autopilot berättar i Tidslinjen vad du ska ändra. Håll utkik om __n__ dagar.",
         "curve_self_wait_desc_one": "Autopilot berättar i Tidslinjen vad du ska ändra. Håll utkik om 1 dag.",
         "saved_title": "Redan sparat",
-        "saved_curve": "Kurvförskjutning __from__ → __to__ (meny 1.1.1)"
+        "saved_curve": "Kurvförskjutning __from__ → __to__ (meny 1.1.1)",
+        "saved_curve_choice": "Värmekurva: __choice__",
+        "saved_range": "Komfortspann: __name__"
       },
       "gets_added": "Det här läggs till",
       "gets_added_intro": "De här enheterna läggs till.",

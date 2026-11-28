@@ -67,6 +67,8 @@ export interface CurveStore {
     changed?: number;
     /** When it last changed, by anyone, ms: tells an owner's change from Autopilot's write the same day. */
     changedAt?: number;
+    /** When Autopilot last wrote it, ms (`wrote` is its day). */
+    wroteAt?: number;
     /** That change, for Getting started (settling.ts) to show. */
     moved?: {from: number; to: number};
     /** The last advice told, so the same advice is not repeated for `REPEAT_DAYS`. */

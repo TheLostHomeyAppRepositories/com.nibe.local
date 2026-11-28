@@ -3020,7 +3020,11 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         const plan = startCurve({...this.curveEstimate(), offset, ranBefore: false, choice: store.choice, away: this.autopilotAway(), today,
             wrote: store.wrote, changed: store.changed,
             // To the minute: a curve the owner set the same day as Autopilot's last write.
-            ...store.changedAt !== undefined && store.adjusted?.at !== undefined ? {ownerSince: store.changedAt > store.adjusted.at} : {}});
+            // To the minute: the owner's last change against Autopilot's last write (`wroteAt`, or its
+            // change still in force for a store from before `wroteAt`). An owner's change clears that
+            // change, so without either the change is the owner's.
+            ...store.changedAt !== undefined && store.wroteAt === undefined && store.adjusted === undefined ? {ownerSince: true}
+                : store.changedAt !== undefined ? {ownerSince: store.changedAt > (store.wroteAt ?? store.adjusted?.at ?? 0)} : {}});
         if (!plan) return undefined;
         const rec = plan.advice;
         const fmt = (v: number) => (v > 0 ? `+${v}` : String(v));
@@ -3034,7 +3038,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
                 // The estimate, then the hand-over to the new curve: b and the ring move together, once.
                 if (!keepLevel) await this.setLevel(plan.level);
                 await this.handOverLevel(plan.handOver);
-                await this.setStoreValue(CURVE_STORE, {...this.heatCurveStore(), offset: rec.to, changed: today, changedAt: Date.now(), wrote: today, moved: {from: rec.from, to: rec.to},
+                await this.setStoreValue(CURVE_STORE, {...this.heatCurveStore(), offset: rec.to, changed: today, changedAt: Date.now(), wrote: today, wroteAt: Date.now(), moved: {from: rec.from, to: rec.to},
                     told: undefined, adjusted: {day: today, at: Date.now(), from: rec.from, to: rec.to}, start: {day: today, from: rec.from, to: rec.to, applied: true}});
             } finally {
                 this.curveWriting = undefined;
