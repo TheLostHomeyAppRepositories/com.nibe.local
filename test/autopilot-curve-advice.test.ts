@@ -4,7 +4,7 @@ import {DEFAULT_STEP_K, MAX_STEPS, OWNER_SETTLE_DAYS, READY_DAYS_BEFORE, REPEAT_
     slopeOf, trimShiftFor} from '../lib/autopilot/curve-advice';
 
 const days = (n: number, integral: (d: number) => number, te: (d: number) => number = () => 2): CurveSample[] =>
-    Array.from({length: n}, (_, d) => ({day: 100 + d, integral: integral(d), te: te(d)}));
+    Array.from({length: n}, (_, d) => ({day: 100 + d, level: integral(d), te: te(d)}));
 const base = {today: 109, readyDays: 8, offset: 0, curveGain: 1.2, stepK: 1.5};
 
 test('a steady learned trim becomes a curve offset, in the pump\'s own steps', () => {
@@ -15,7 +15,7 @@ test('a steady learned trim becomes a curve offset, in the pump\'s own steps', (
     assert.equal(curveAdvice({...base, samples: days(10, () => -2)})?.to, -2);
 });
 
-test('no advice while the model learns, in its first week, or while the trim still moves', () => {
+test('no advice while the model learns, in its first week, or while the level still moves', () => {
     assert.equal(curveAdvice({...base, readyDays: undefined, samples: days(10, () => 2)}), undefined);
     assert.equal(curveAdvice({...base, readyDays: READY_DAYS_BEFORE - 1, samples: days(10, () => 2)}), undefined);
     assert.equal(curveAdvice({...base, samples: days(10, (d) => d * 0.3)}), undefined, 'still learning: 0.6 K over three days');
@@ -67,7 +67,7 @@ test('a trim that grows with the cold is a curve too flat: steeper, as advice', 
     assert.equal(slopeOf(days(12, (d) => 0.3 * d, () => 2)), undefined, 'too little weather to tell');
 });
 
-test('the trim moves back by what the new offset gives', () => {
+test('the level moves back by what the new offset gives', () => {
     // +2 steps of 1.5 K supply on a curve of 1.2 K per K: 2.5 K less trim.
     assert.equal(trimShiftFor(2, 1.2, 1.5), -2.5);
     assert.equal(trimShiftFor(-1, 1.2, 1.5), 1.25);
@@ -75,7 +75,7 @@ test('the trim moves back by what the new offset gives', () => {
 });
 
 test('the same advice is told once a month; different advice at once', () => {
-    const advice = {from: 0, to: 2, supplyK: 2.4, integral: 2};
+    const advice = {from: 0, to: 2, supplyK: 2.4, level: 2};
     assert.equal(isNews(advice, undefined, 10), true);
     assert.equal(isNews(advice, {day: 5, to: 2}, 10), false);
     assert.equal(isNews(advice, {day: 5, to: 2}, 5 + REPEAT_DAYS), true);
@@ -85,11 +85,11 @@ test('the same advice is told once a month; different advice at once', () => {
 test('the store reads back, and anything unanswered is advice only', () => {
     assert.equal(readCurveStore(null).choice, 'self');
     assert.equal(readCurveStore({choice: 'auto'}).choice, 'auto');
-    assert.deepEqual(readCurveStore({choice: 'auto', samples: [{day: 1, integral: 1, te: 2}, {day: 'x'}], offset: 2}),
-        {choice: 'auto', samples: [{day: 1, integral: 1, te: 2}], offset: 2});
+    assert.deepEqual(readCurveStore({choice: 'auto', samples: [{day: 1, level: 1, te: 2}, {day: 'x'}], offset: 2}),
+        {choice: 'auto', samples: [{day: 1, level: 1, te: 2}], offset: 2});
     // One sample a day, the latest wins, three weeks kept.
-    const kept = addSample(addSample(days(30, () => 1), {day: 129, integral: 5, te: 0}), {day: 130, integral: 2, te: 0});
-    assert.equal(kept.find((s) => s.day === 129)?.integral, 5);
+    const kept = addSample(addSample(days(30, () => 1), {day: 129, level: 5, te: 0}), {day: 130, level: 2, te: 0});
+    assert.equal(kept.find((s) => s.day === 129)?.level, 5);
     assert.ok(kept.every((s) => s.day > 130 - 21));
 });
 

@@ -53,9 +53,11 @@ export function leverBlock(skip: string): BlockedBy | undefined {
 }
 
 /** Heating's stop reasons (live.ts) that block the feed. `mode_off` is the owner's choice and
- *  `no_model` is learning (its own state): neither is a block. */
+ *  `no_model` is learning (its own state): neither is a block. Nor is `no_pump`, the heat pump
+ *  unreachable: the connection's own outage, not something stopping Autopilot (and not a
+ *  `blocked_by` value in docs/analytics-taxonomy.md). */
 export function heatingBlock(stopped: StopReason | undefined): BlockedBy | undefined {
-    return stopped === 'mode_off' || stopped === 'no_model' ? undefined : stopped;
+    return stopped === 'mode_off' || stopped === 'no_model' || stopped === 'no_pump' ? undefined : stopped;
 }
 
 /** An edge trigger: `changed(v)` is true when `v` differs from the last value it saw, the first

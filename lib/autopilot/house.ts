@@ -157,6 +157,12 @@ export function fitHistory(history: History, answers: HouseAnswers): HouseFit {
     return fitHouse(modelSlotsFromHistory(history), answers, pump.lever, pump);
 }
 
+/** About how many days learning takes, for Autopilot Setup: `STABLE_FITS` daily fits when the
+ *  history already held `READY_DAYS` days (an Insights backfill), else `READY_DAYS` of its own. */
+export function learningDays(backfilledDays: number): number {
+    return backfilledDays >= READY_DAYS ? STABLE_FITS : READY_DAYS;
+}
+
 // ---- lifecycle across fits ----
 
 /** One fit kept per day, for readiness and drift. */
@@ -190,6 +196,8 @@ export const READY_RMSE = 0.35;
  *  daily fits, so a backfilled owner is ready after three days at the earliest. */
 export const READY_DAYS = 5;
 export const TAU_STABLE = 0.15;
+/** Daily fits whose τ must agree: the least a model can be ready in, with the days backfilled. */
+export const STABLE_FITS = 3;
 
 export interface Readiness {
     ready: boolean;
@@ -202,8 +210,8 @@ export function readiness(fit: HouseFit, log: DailyFit[]): Readiness {
     const missing: Readiness['missing'] = [];
     if (!(fit.rmse < READY_RMSE) || fit.windows < 8) missing.push('accuracy');
     if (fit.validDays < READY_DAYS) missing.push('days');
-    const last = log.slice(-3);
-    const stable = last.length === 3 && Math.max(...last.map((d) => d.tau)) / Math.min(...last.map((d) => d.tau)) - 1 <= TAU_STABLE;
+    const last = log.slice(-STABLE_FITS);
+    const stable = last.length === STABLE_FITS && Math.max(...last.map((d) => d.tau)) / Math.min(...last.map((d) => d.tau)) - 1 <= TAU_STABLE;
     if (!stable) missing.push('stability');
     return {ready: missing.length === 0, missing};
 }

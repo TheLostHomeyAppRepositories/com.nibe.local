@@ -311,7 +311,7 @@ test('the first live day before any use: the first-day line, not 0 kr; the showe
 
 test('heating counts from the hour it first shifts heat: learning hours are the starting point', () => {
     const ready = 100 * HOUR;
-    // Learning: BT1 fed (the trim holds the thermostat temperature), Smart mode on, yet not a saving.
+    // Learning: BT1 fed (the level holds the thermostat temperature), Smart mode on, yet not a saving.
     assert.equal(savingsLive(99 * HOUR, ready, true, true), false);
     assert.equal(savingsLive(100 * HOUR, ready, true, true), true);
     assert.equal(savingsLive(101 * HOUR, ready, true, false), false, 'BT1 not shown: not live');

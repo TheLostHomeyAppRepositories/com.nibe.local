@@ -23,11 +23,6 @@ test('price peak: the run of top prices around the most expensive slot', () => {
     assert.equal(pricePeak([]), undefined);
 });
 
-test('Getting started holds and says so, whatever the plan', () => {
-    const s = live({biases: [0, 0, 0], planReason: 'getting_started', forecast: forecast([1, 4, 1])});
-    assert.deepEqual(heatingStatus(s, now, t, time), {status: 'holding', reason: 'getting_started'});
-});
-
 test('easing off says until when and why', () => {
     const s = live({bias: -2, biases: [-2, -2, -1, 0, 0, 0], forecast: forecast([1, 1, 4, 4, 1, 1])});
     assert.deepEqual(heatingStatus(s, now, t, time), {status: 'easing_off', reason: 'easing_off(until=s3): peak(from=s2,to=s4)'});
@@ -39,10 +34,10 @@ test('pre-heating says until when', () => {
     assert.match(heatingStatus(s, now, t, time).reason, /^preheating\(until=s2\), before\(why=peak/);
 });
 
-test('the setpoint trim alone is holding, not pre-heating for a price', () => {
+test('the level alone is holding, not pre-heating for a price', () => {
     // 2026-11-19 17:13: the house 0.8 K under its setpoint, the plan flat until a pre-heat at 21:00,
     // and the widget said "Pre-heating until 17:00, before prices peak 18:00–18:15".
-    const s = live({bias: 1.2, trim: 1.2, biases: [0, 0, 0, 2, 2], forecast: forecast([3.6, 3.65, 3.5, 2.5, 2.3])});
+    const s = live({bias: 1.2, level: 1.2, biases: [0, 0, 0, 2, 2], forecast: forecast([3.6, 3.65, 3.5, 2.5, 2.3])});
     assert.deepEqual(heatingStatus(s, now, t, time), {status: 'holding', reason: 'next_preheating(at=s3)'});
 });
 
@@ -81,9 +76,9 @@ test('learning shows progress; waits are paused with their reason; off is off', 
         'a feed that failed is not quietly off');
 });
 
-test('the trim alone while learning reads as learning', () => {
+test('the level alone while learning reads as learning', () => {
     const learning = {days: 2, needed: 5, ready: false, missing: ['days' as const]};
-    assert.deepEqual(heatingStatus(live({bias: 1, trim: 1, learning: true}), now, t, time, learning),
+    assert.deepEqual(heatingStatus(live({bias: 1, level: 1, learning: true}), now, t, time, learning),
         {status: 'learning', reason: 'learning_day(day=2,of=5)'});
 });
 

@@ -2,7 +2,7 @@ import {averageSensors, cleanIndoorConfig, indoorInventory, withApi} from './ind
 import {pricesFor} from './gateway-prices';
 import {DEFAULT_INTERVAL_DAYS} from './autopilot/hotwater-takeover';
 import {PRIORITY} from './gateway';
-import {CUSTOM_SETTINGS, RANGE_IDS, customPresets, customValues, rangeFacts} from './autopilot/live';
+import {RANGE_IDS, rangeFacts} from './autopilot/live';
 import {OUTDOOR_SENSOR_SETTING} from './autopilot/collector';
 import {SOLAR_SETTING, SolarSurplus, readSolarAnswer, scanSolar} from './autopilot/solar-surplus';
 import {Driver, FlowCard} from 'homey';
@@ -608,6 +608,11 @@ export abstract class NibePumpDriver extends Driver {
         if (before !== on) track('Changed Autopilot Setting', {role: 'main', setting: 'away', setting_value: on ? 'on' : 'off'});
         this.log(`Away ${on ? 'on' : 'off'} (${source}${until !== undefined ? `, until ${new Date(until).toISOString()}` : ''}).`);
         await this.storeDayType(recordAway(this.dayTypeState(), on, Date.now()));
+        // Without a return time the house warms only after the owner is back: say once how to set one.
+        if (on && !before && until === undefined) {
+            await this.homey.notifications.createNotification({excerpt: this.homey.__('autopilot.heating.away_no_return')})
+                .catch(this.error);
+        }
     }
 
     /** The "Away until" Flow token: when Away ends, empty while home or with no end time. */
@@ -1360,7 +1365,6 @@ export abstract class NibePumpDriver extends Driver {
         // The comfort range from setup's range step (Repair): one of the explained ranges.
         if (device.role === 'heating') session.setHandler('heating_range', async (data: any) => {
             const value = String(data?.value);
-            if (value === 'custom') { await device.setCustomRange(data?.custom); return true; }
             if (value !== 'off' && !(RANGE_IDS as readonly string[]).includes(value)) throw new Error(`Unknown comfort range ${value}`);
             await device.setAutopilotProfile(value);
             return true;
@@ -1479,7 +1483,7 @@ export abstract class NibePumpDriver extends Driver {
         const prices = await pricesFor(this.homey).info().then((info) => info.dynamic).catch(() => false);
         return {...base, verified: false, roomControl: room ?? null, indoor: typeof indoor === 'number' ? indoor : null,
             target: typeof target === 'number' ? target : null,
-            prices, status: null, range: null, ranges: rangeFacts(), custom: {spec: CUSTOM_SETTINGS, values: customValues(undefined), presets: customPresets()},
+            prices, status: null, range: null, ranges: rangeFacts(),
             ...await this.outdoorFacts()};
     }
 

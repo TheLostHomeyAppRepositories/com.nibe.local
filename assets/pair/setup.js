@@ -69,7 +69,7 @@ function NibeSetup(options) {
             var saved = ap.saved = ap.saved || {};
             if (event === 'smart_choose') saved.mode = data.value;
             else if (event === 'hotwater_household') saved.household = data;
-            else if (event === 'heating_range') { saved.range = data.value; if (data.custom) saved.custom = data.custom; }
+            else if (event === 'heating_range') saved.range = data.value;
             else if (event === 'heating_curve') saved.curve = data.value;
             else if (event === 'hotwater_legionella') saved.legionella = data;
             else saved.reserve = data.litres;
@@ -551,13 +551,14 @@ function NibeSetup(options) {
     // from the live planner's limits (smart_status `ranges`), so the text says what it will do.
     var RANGE_IDS = ['comfortable', 'save_some', 'save_most'];
     /** An example day for a range: price (a cheap night, an expensive evening) and indoor moving
-     *  within the range, as a share of it: Comfort a shallow pre-heat that barely cools, Balanced
-     *  a moderate swing, Savings most of its range. Illustrative, and labelled so. */
+     *  within the range, as a share of it. Each day averages zero, as every range holds your
+     *  temperature over the day: Comfort barely moves, Balanced about 1 °C each way (as its text
+     *  says), Savings a few degrees. Illustrative, and labelled so. */
     var EXAMPLE_PRICE = [1.0, 0.95, 0.92, 0.9, 0.92, 1.0, 1.3, 1.7, 1.8, 1.5, 1.4, 1.35, 1.4, 1.6, 1.9, 2.2, 2.5, 2.7, 2.6, 2.3, 2.0, 1.8, 1.6, 1.3];
     var EXAMPLE_MOVE = {
-        comfortable: [0, 0.06, 0.13, 0.22, 0.31, 0.39, 0.44, 0.42, 0.36, 0.33, 0.31, 0.3, 0.33, 0.36, 0.35, 0.24, 0.11, 0, -0.09, -0.13, -0.11, -0.06, 0, 0],
-        save_some: [0, 0.13, 0.3, 0.47, 0.6, 0.7, 0.73, 0.63, 0.5, 0.4, 0.37, 0.4, 0.47, 0.53, 0.43, 0.2, -0.1, -0.37, -0.53, -0.6, -0.53, -0.37, -0.17, -0.03],
-        save_most: [0, 0.17, 0.38, 0.6, 0.77, 0.9, 0.96, 0.86, 0.68, 0.55, 0.51, 0.55, 0.64, 0.68, 0.51, 0.17, -0.26, -0.6, -0.81, -0.9, -0.81, -0.6, -0.29, -0.09],
+        comfortable: [-0.18, -0.12, -0.05, 0.04, 0.13, 0.21, 0.26, 0.24, 0.18, 0.15, 0.13, 0.12, 0.15, 0.18, 0.17, 0.06, -0.07, -0.18, -0.27, -0.31, -0.29, -0.24, -0.18, -0.18],
+        save_some: [-0.07, -0.02, 0.05, 0.13, 0.18, 0.23, 0.24, 0.2, 0.14, 0.1, 0.08, 0.1, 0.13, 0.15, 0.11, 0.01, -0.12, -0.23, -0.3, -0.33, -0.3, -0.23, -0.15, -0.09],
+        save_most: [-0.1, -0.01, 0.1, 0.22, 0.31, 0.38, 0.41, 0.36, 0.26, 0.19, 0.17, 0.19, 0.24, 0.26, 0.17, -0.01, -0.24, -0.42, -0.54, -0.58, -0.54, -0.42, -0.26, -0.15],
     };
     var SVG = 'http://www.w3.org/2000/svg';
     function svgEl(tag, attrs, text) {
@@ -630,121 +631,59 @@ function NibeSetup(options) {
         }
         return {svg: svg, show: show};
     }
-    function rangeName(id) { return id === 'custom' ? a('range_custom_name') : a('range_' + id); }
-    /** Choose the comfort range: explained, then saved (Repair) or kept for the new device (pairing). */
-    /** The comfort ranges setup offers. No Off: that is Smart mode Off, one step back. */
-    var ALL_RANGES = ['comfortable', 'save_some', 'save_most', 'custom'];
-    /** Custom's eight values, edited here: each with its label, hint, unit, range and step. */
-    function customForm(spec, values, presets) {
-        var num = function (v) { return String(v).replace('.', a('decimal')); };
-        var form = el('div', undefined, 'setup-range-custom');
-        form.appendChild(el('p', a('custom_warning'), 'setup-range-warning'));
-        var inputs = {};
-        Object.keys(spec).forEach(function (id) {
-            var f = spec[id];
-            // A block, not a <label>: Homey's sheet sets labels small and bold. The input is named by aria-label.
-            var row = el('div', undefined, 'setup-range-field');
-            var head = el('span', undefined, 'setup-range-field-head');
-            head.appendChild(el('span', a(id + '_label'), 'setup-range-field-label'));
-            var input = document.createElement('input');
-            input.type = 'number'; input.min = f.min; input.max = f.max; input.step = f.step; input.inputMode = 'decimal';
-            input.value = values[id]; input.className = 'setup-range-input'; input.setAttribute('aria-label', a(id + '_label'));
-            var box = el('span', undefined, 'setup-range-input-box');
-            box.appendChild(input);
-            // Always there, so the inputs line up whether a value has a unit or not.
-            box.appendChild(el('span', f.unit || '', 'setup-range-unit'));
-            head.appendChild(box);
-            row.append(head, el('span', a(id + '_hint'), 'setup-range-field-hint'));
-            // What the standard ranges set it to, as a starting point.
-            if (presets) {
-                var ref = el('span', undefined, 'setup-range-field-presets');
-                RANGE_IDS.forEach(function (r) {
-                    if (presets[r] === undefined) return;
-                    var item = el('span');
-                    item.append(el('span', rangeName(r)), el('b', num(presets[r][id]) + (f.unit ? (f.unit === '×' ? '' : ' ') + f.unit : '')));
-                    ref.appendChild(item);
-                });
-                row.appendChild(ref);
-            }
-            form.appendChild(row);
-            inputs[id] = input;
-        });
-        return {node: form, values: function () {
-            var out = {};
-            Object.keys(inputs).forEach(function (id) {
-                var v = Number(String(inputs[id].value).replace(',', '.'));
-                if (Number.isFinite(v)) out[id] = Math.min(spec[id].max, Math.max(spec[id].min, v));
-            });
-            return out;
-        }};
-    }
+    function rangeName(id) { return a('range_' + id); }
+    /** A stored range as setup shows it: a Custom range saved before Custom was removed shows as Balanced. */
+    function rangeOf(id) { return id === 'custom' ? 'save_some' : id; }
     /** Choose the comfort range: the ranges side by side; the chosen one explained under them
-     *  (an example day and the planner's numbers, or for Custom its values to set). Saved (Repair)
-     *  or kept for the new device (pairing). */
+     *  (an example day and what to expect). Saved (Repair) or kept for the new device (pairing).
+     *  No Off: that is Smart mode Off, one step back. */
     function rangeStep(next, from) {
         var st = ap.status || {};
         var facts = st.ranges || {};
-        var custom = st.custom || {spec: {}, values: {}};
-        var current = ap.range || (ALL_RANGES.indexOf(st.range) >= 0 ? st.range : 'comfortable');
+        var stored = rangeOf(ap.range || st.range);
+        var current = RANGE_IDS.indexOf(stored) >= 0 ? stored : 'comfortable';
         clear(setupTitle(), a('range_intro'));
         view.querySelector('.pair-hero-title').textContent = a('range_title');
         var pills = el('div', undefined, 'setup-segment setup-range-tabs');
         var panel = el('div', undefined, 'setup-range');
         var use = button('', function () {}, true);
-        // The chart is made once, so it can move between the standard ranges.
+        // The chart is made once, so it can move between the ranges.
         var chart = rangeChart();
         var legend = el('div', undefined, 'setup-range-legend');
         [['setup-range-key-indoor', 'range_key_indoor'], ['setup-range-key-band', 'range_key_band']].forEach(function (k) {
             var item = el('span'); item.append(el('span', undefined, 'setup-range-key ' + k[0]), document.createTextNode(a(k[1]))); legend.appendChild(item);
         });
-        var caption = el('p', a('range_example'), 'setup-range-caption');
         var details = el('div', undefined, 'setup-range-details');
-        panel.append(caption, chart.svg, legend, details);
-        var form = null;
+        panel.append(el('p', a('range_example'), 'setup-range-caption'), chart.svg, legend, details);
         var num = function (v) { return String(v).replace('.', a('decimal')); };
         function show(id) {
             current = id;
             pills.querySelectorAll('button').forEach(function (b) { b.classList.toggle('is-on', b.dataset.range === id); });
-            var standard = RANGE_IDS.indexOf(id) >= 0;
-            caption.hidden = !standard; chart.svg.style.display = standard ? '' : 'none'; legend.hidden = !standard;
             // A fresh block each time, so its fade-in runs on every switch.
             var fresh = el('div', undefined, 'setup-range-details');
             panel.replaceChild(fresh, details);
             details = fresh;
-            form = null;
-            if (standard) {
-                var f = facts[id] || {};
-                chart.show(id, f.band || 0.5);
-                var list = el('ul', undefined, 'setup-range-facts');
-                [[a('range_fact_band'), '±' + num(f.band) + ' °C'],
-                 [a('range_fact_cools'), f.weight > 1 ? a('range_fact_cools_value', {x: num(f.weight)}) : a('range_fact_cools_any')],
-                 [a('range_fact_coast'), a('range_fact_coast_value', {h: f.coast})]].forEach(function (r) {
-                    var li = el('li'); li.append(el('span', r[0]), el('b', r[1])); list.appendChild(li);
-                });
-                details.appendChild(list);
-            }
-            if (id === 'custom') {
-                form = customForm(custom.spec, custom.values, custom.presets);
-                details.appendChild(form.node);
-            } else {
-                var feel = el('div', undefined, 'setup-range-feel');
-                feel.append(el('strong', a('range_feel_title')), el('p', a('range_feel_' + id)));
-                details.appendChild(feel);
-            }
+            var f = facts[id] || {};
+            chart.show(id, f.band || 0.5);
+            var list = el('ul', undefined, 'setup-range-facts');
+            [[a('range_fact_band'), '±' + num(f.band) + ' °C'],
+             [a('range_fact_day'), a('range_fact_day_value')]].forEach(function (r) {
+                var li = el('li'); li.append(el('span', r[0]), el('b', r[1])); list.appendChild(li);
+            });
+            var feel = el('div', undefined, 'setup-range-feel');
+            feel.append(el('strong', a('range_feel_title')), el('p', a('range_feel_' + id)));
+            details.append(list, feel);
             use.textContent = a('range_use', {name: rangeName(id)});
         }
-        ALL_RANGES.forEach(function (id) {
-            // "Custom (advanced)" breaks before its parenthesis, never inside a word.
-            var pill = el('button', rangeName(id).replace(' (', '\n('), 'setup-segment-option hy-nostyle');
+        RANGE_IDS.forEach(function (id) {
+            var pill = el('button', rangeName(id), 'setup-segment-option hy-nostyle');
             pill.type = 'button'; pill.dataset.range = id;
             pill.onclick = function (e) { e.preventDefault(); show(id); };
             pills.appendChild(pill);
         });
         use.onclick = function (e) {
             e.preventDefault();
-            var data = {value: current};
-            if (current === 'custom' && form) data.custom = form.values();
-            emit('heating_range', data).then(function () { ap.range = current; next(); }).catch(fail);
+            emit('heating_range', {value: current}).then(function () { ap.range = current; next(); }).catch(fail);
         };
         shell.append(pills, panel);
         shell.appendChild(use);
@@ -754,17 +693,40 @@ function NibeSetup(options) {
     /** Starting Autopilot: the comfort range, then the heating curve, then the pump's checklist. */
     function rangeThenCurve() { rangeStep(function () { curveStep(pumpStep, rangeThenCurve); }, expect); }
     function signed(v) { return v > 0 ? '+' + v : String(v); }
-    /** Who changes the curve offset once Autopilot has learned how far off the heating curve is
-     *  (curve-advice.ts): Autopilot, once, or the owner, told in the Timeline. */
+    /** Who changes the curve offset (curve-advice.ts): Autopilot or the owner, told in the Timeline.
+     *  With enough history the step names the offset that holds the thermostat (`recommend`), which
+     *  Autopilot sets when it starts with "auto"; without it, the offset is changed once Autopilot
+     *  has learned how far off the curve is. */
     function curveStep(next, from) {
         var st = ap.status || {};
         var choice = ap.curve || (st.curve && st.curve.choice) || 'auto';
-        clear(setupTitle(), a('curve_intro'));
+        var rec = st.curve && st.curve.recommend;
+        var options;
+        if (rec) {
+            var target = Number(rec.target).toFixed(1).replace('.', a('decimal')) + ' °C';
+            var to = signed(rec.to);
+            var fits = rec.to === rec.from;
+            clear(setupTitle(), a(fits ? 'curve_fits_intro' : rec.to > rec.from ? 'curve_low_intro' : 'curve_high_intro', {target: target}));
+            var list = el('ul', undefined, 'setup-range-facts');
+            [[a('curve_fact_now'), signed(rec.from)], [a('curve_fact_holds', {target: target, n: rec.days}), a('curve_fact_about', {to: to})]]
+                .forEach(function (r) { var li = el('li'); li.append(el('span', r[0]), el('b', r[1])); list.appendChild(li); });
+            shell.appendChild(list);
+            options = fits ? [
+                {id: 'auto', title: a('curve_auto'), description: a('curve_fits_auto_desc')},
+                {id: 'self', title: a('curve_self'), description: a('curve_fits_self_desc')},
+            ] : [
+                {id: 'auto', title: a('curve_set'), description: a('curve_set_desc', {to: to})},
+                {id: 'self', title: a('curve_self'), description: a('curve_self_set_desc', {to: to})},
+            ];
+        } else {
+            clear(setupTitle(), a('curve_intro'));
+            options = [
+                {id: 'auto', title: a('curve_auto'), description: a('curve_auto_desc')},
+                {id: 'self', title: a('curve_self'), description: a('curve_self_desc')},
+            ];
+        }
         view.querySelector('.pair-hero-title').textContent = a('curve_title');
-        shell.appendChild(radios('ap-curve', [
-            {id: 'auto', title: a('curve_auto'), description: a('curve_auto_desc')},
-            {id: 'self', title: a('curve_self'), description: a('curve_self_desc')},
-        ], choice, function (id) { choice = id; }));
+        shell.appendChild(radios('ap-curve', options, choice, function (id) { choice = id; }));
         var go = button(t('next'), function () {
             emit('heating_curve', {value: choice}).then(function () { ap.curve = choice; next(); }).catch(fail);
         }, true);
@@ -871,8 +833,8 @@ function NibeSetup(options) {
         row(a('row_smart'), runsNow ? a('choose_on') + ' · ' + a(st.mode === 'test' ? 'mode_simulated' : 'mode_live')
             : a(st.mode === 'spa' ? 'choose_spa' : 'choose_off'), steer);
         if (runsNow) {
-            var range = ap.range || st.range;
-            row(a('row_range'), ALL_RANGES.indexOf(range) >= 0 ? rangeName(range) : '—',
+            var range = rangeOf(ap.range || st.range);
+            row(a('row_range'), RANGE_IDS.indexOf(range) >= 0 ? rangeName(range) : '—',
                 function () { rangeStep(function () { st.range = ap.range; summary(); }, summary); });
         }
         if (runsNow) {

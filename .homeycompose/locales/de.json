@@ -1,4 +1,20 @@
 {
+  "0": "0",
+  "1": "1",
+  "2": "2",
+  "3": "3",
+  "4": "4",
+  "5": "5",
+  "6": "6",
+  "7": "7",
+  "8": "8",
+  "9": "9",
+  "10": "10",
+  "11": "11",
+  "12": "12",
+  "13": "13",
+  "14": "14",
+  "15": "15",
   "Off": "Aus",
   "Hot water": "Brauchwasser",
   "Heating": "Heizung",
@@ -115,22 +131,6 @@
   "Manual": "Manuell",
   "Immersion heater only": "Nur Elektroheizpatrone",
   "Transfer": "Übertragung",
-  "0": "0",
-  "1": "1",
-  "2": "2",
-  "3": "3",
-  "4": "4",
-  "5": "5",
-  "6": "6",
-  "7": "7",
-  "8": "8",
-  "9": "9",
-  "10": "10",
-  "11": "11",
-  "12": "12",
-  "13": "13",
-  "14": "14",
-  "15": "15",
   "-10": "-10",
   "-9": "-9",
   "-8": "-8",
@@ -277,6 +277,7 @@
       "warning": {
         "feed_failed": "Autopilot Heizung gestoppt. Ihre Wärmepumpe hat die Außentemperatur (BT1) nicht übernommen. Prüfen Sie Menü 7.5.9.2 und schalten Sie Autopilot dann unter Heizung → Reparieren wieder ein.",
         "no_outdoor": "Autopilot Heizung pausiert: keine Außentemperatur.",
+        "no_indoor": "Autopilot Heizung: keine Innentemperatur. Die Heizung bleibt auf dem üblichen Niveau, bis der Fühler wieder da ist.",
         "spa_on": "Autopilot Heizung pausiert: Smart Price Adaption ist für die Heizung an.",
         "room_control": "Autopilot Heizung pausiert: Raumfühlerregelung ist in Ihrer Wärmepumpe an.",
         "immersion_only": "Autopilot Heizung pausiert: Ihre Wärmepumpe läuft nur mit der Elektroheizpatrone.",
@@ -299,6 +300,7 @@
         "next_preheating": "Konstant · heizt vor um __at__",
         "paused": {
           "no_outdoor": "Pausiert: keine Außentemperatur",
+          "no_pump": "Pausiert: Ihre Wärmepumpe ist nicht erreichbar",
           "spa_on": "Pausiert: Smart Price Adaption ist für die Heizung an",
           "room_control": "Pausiert: Raumfühlerregelung ist in Ihrer Wärmepumpe an",
           "immersion_only": "Pausiert: Ihre Wärmepumpe läuft nur mit der Elektroheizpatrone",
@@ -309,10 +311,10 @@
         },
         "range_off": "Komfortbereich ist Aus. Ihre Wärmepumpe nutzt die gemessene Außentemperatur",
         "sun": "Sonne erwartet __from__–__to__",
+        "no_indoor": "Hält das übliche Niveau: keine Innentemperatur",
         "waiting": "Startet: wartet auf die Prognose",
         "before": "vor der __why__",
-        "back": "Rückkehr um __at__",
-        "getting_started": "Autopilot einrichten. Preisverschiebungen beginnen in Ihrem Komfortbereich"
+        "back": "Rückkehr um __at__"
       },
       "status_name": {
         "learning": "Lernt",
@@ -349,20 +351,16 @@
       },
       "settle": {
         "first": "Heizung pendelt sich ein: gestern __mean__. Ziel __target__.",
-        "shifting": "Ihr Haus ist in Ihrem Komfortbereich. Autopilot verschiebt jetzt Wärme aus teuren Stunden.",
         "up": "Heizung pendelt sich ein: gestern __mean__, gestiegen von __previous__. Ziel __target__.",
         "down": "Heizung pendelt sich ein: gestern __mean__, gesunken von __previous__. Ziel __target__.",
         "same": "Heizung pendelt sich ein: gestern __mean__, gleich wie am Vortag. Ziel __target__.",
         "settled": "Ihr Haus hält __target__. Als Nächstes prüft Autopilot Ihre Heizkurve.",
         "stopped": "Ihr Haus hat __target__ nach 3 Wochen nicht erreicht (gestern __mean__). Als Nächstes prüft Autopilot Ihre Heizkurve.",
-        "settled_fits": "Ihr Haus hält __target__ und Ihre Heizkurve passt bereits. Autopilot verschiebt jetzt Wärme aus teuren Stunden.",
         "settled_fits_done": "Ihr Haus hält __target__ und Ihre Heizkurve passt bereits. Das Einrichten von Autopilot ist abgeschlossen.",
-        "restart": "Heizung pendelt sich auf Ihre neue Temperatur ein: gestern __mean__. Ziel __target__.",
-        "live": "Autopilot ist aktiv. Er verschiebt jetzt Wärme aus teuren Stunden.",
-        "live_fits": "Ihre Heizkurve passt bereits. Autopilot verschiebt jetzt Wärme aus teuren Stunden.",
         "done": "Das Einrichten von Autopilot ist abgeschlossen.",
         "settled_short": "Ihr Haus hält __target__."
-      }
+      },
+      "away_no_return": "Abwesend ist eingeschaltet. Legen Sie mit der Flow-Karte „Abwesend einschalten bis …“ eine Rückkehrzeit fest, dann ist Ihr Zuhause warm, wenn Sie zurück sind."
     },
     "smart": {
       "no_spa": "Ihre Wärmepumpe hat keine Smart Price Adaption.",
@@ -380,13 +378,11 @@
       "off": "Autopilot ist aus. Schalten Sie ihn unter Reparieren → Smart-Modus ein.",
       "not_function": "Wählen Sie ein Heizungs- oder Brauchwassergerät.",
       "test": "Simuliert",
-      "away": "Abwesend · __c__ °C",
       "range": {
         "comfortable": "Komfort priorisieren ±0,5 °C",
         "save_some": "Ausgewogen ±3 °C",
         "save_most": "Sparen priorisieren ±6 °C",
-        "off": "Aus",
-        "custom": "Benutzerdefinierter Bereich"
+        "off": "Aus"
       },
       "hotwater": {
         "next": "Nächstes Aufheizen __when__",
@@ -434,7 +430,8 @@
       "charge_done": "Aufgeheizt",
       "learning_accuracy": "Verfeinert die Vorhersagen",
       "learning_steady": "Bestätigt über 3 Tage",
-      "heating_moved": "Die Verschiebung der Außentemperatur und die Innentemperatur der Heizung finden Sie jetzt auf der Karte Heizbilanz. Wählen Sie hier ein Gerät für Brauchwasser."
+      "heating_moved": "Die Verschiebung der Außentemperatur und die Innentemperatur der Heizung finden Sie jetzt auf der Karte Heizbilanz. Wählen Sie hier ein Gerät für Brauchwasser.",
+      "away_no_return": "Abwesend · __c__ °C · keine Rückkehrzeit"
     },
     "hotwater_status": {
       "learning": "Lernt Ihren Brauchwasserverbrauch",
@@ -630,19 +627,17 @@
       "offline_why": "Die Einrichtung geht weiter, sobald Homey Ihre Wärmepumpe wieder erreicht.",
       "offline_act": "Prüfen Sie, ob Ihre Wärmepumpe eingeschaltet und mit Ihrem Netzwerk verbunden ist.",
       "learning_big": "Lernt, wie Ihr Haus heizt",
-      "learning_day": "Tag __day__ von __of__",
-      "learning_why": "Autopilot misst, wie Ihr Haus aufheizt und abkühlt. Das dauert etwa eine Woche, und Ihre Temperatur bleibt, wie sie ist.",
+      "learning_day": "Tag __day__ von etwa __of__",
+      "learning_why": "Autopilot misst, wie Ihr Haus aufheizt und abkühlt.",
       "learning_checking": "Prüft, was er gelernt hat",
       "learning_checking_why": "Autopilot prüft, ob seine Vorhersagen drei Tage in Folge stimmen, bevor er übernimmt.",
-      "done_big": "Autopilot spart",
+      "done_big": "Autopilot läuft",
       "done_fact": "Hält __target__",
       "done_why": "Die Einrichtung ist fertig. Autopilot hält Ihre Temperatur und verlagert Wärme weg von den teuersten Stunden. Sie können dieses Widget entfernen.",
       "settling_big": "Bringt Ihr Haus auf __target__",
       "first_result": "Erstes Ergebnis morgen früh",
-      "settle_why": "Autopilot passt Ihre Heizung an, um __target__ zu erreichen. Das dauert meist ein bis zwei Wochen.",
-      "settle_why_down": "Autopilot regelt Ihre Heizung auf __target__ herunter. Das dauert meist ein bis zwei Wochen.",
-      "started_over": "Neu begonnen",
-      "restarted_why": "Sie haben den Thermostat geändert, daher bringt Autopilot Ihr Haus jetzt auf __target__. Das dauert meist ein bis zwei Wochen.",
+      "settle_why": "Autopilot passt Ihre Heizung an, um __target__ zu erreichen.",
+      "settle_why_down": "Autopilot regelt Ihre Heizung auf __target__ herunter.",
       "yesterday": "Gestern __temp__",
       "stuck_why": "Autopilot hat __target__ in zwei Wochen nicht erreicht. Etwas könnte ihn bremsen.",
       "stuck_warm_why": "Autopilot hat Ihr Haus in zwei Wochen nicht auf __target__ heruntergebracht. Etwas könnte ihn bremsen.",
@@ -659,7 +654,15 @@
       "check_why": "Autopilot prüft __n__ Tage lang, ob Ihre Wärmepumpe __target__ selbst hält.",
       "check_why_raised": "Autopilot hat Ihre Heizkurve angehoben, damit Ihre Wärmepumpe __target__ auch selbst hält. Das wird __n__ Tage lang geprüft.",
       "check_why_lowered": "Autopilot hat Ihre Heizkurve gesenkt, damit Ihre Wärmepumpe __target__ auch selbst hält. Das wird __n__ Tage lang geprüft.",
-      "check_why_you": "Sie haben Ihre Heizkurve geändert. Autopilot prüft __n__ Tage lang, ob Ihr Haus weiterhin __target__ hält."
+      "check_why_you": "Sie haben Ihre Heizkurve geändert. Autopilot prüft __n__ Tage lang, ob Ihr Haus weiterhin __target__ hält.",
+      "curve_raised": "Ihre Heizkurve angehoben __from__ → __to__",
+      "curve_lowered": "Ihre Heizkurve abgesenkt __from__ → __to__",
+      "curve_set_why": "Autopilot hat die Kurve anhand Ihrer letzten zwei Wochen eingestellt und misst jetzt, wie Ihr Haus aufheizt und abkühlt. Tag __day__ von etwa __of__.",
+      "curve_low": "Ihre Heizkurve wirkt zu niedrig für __target__: Parallelverschiebung etwa __to__, jetzt __from__.",
+      "curve_high": "Ihre Heizkurve wirkt zu hoch für __target__: Parallelverschiebung etwa __to__, jetzt __from__.",
+      "yesterday_when": "Gestern __temp__, fertig __when__",
+      "target_down_why": "Sie haben den Thermostat gesenkt. Autopilot bringt Ihr Haus auf __target__.",
+      "target_up_why": "Sie haben den Thermostat erhöht. Autopilot bringt Ihr Haus auf __target__."
     }
   }
 }

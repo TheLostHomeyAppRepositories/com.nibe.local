@@ -1,11 +1,11 @@
-/** Profile: a preset or Custom → the limits the planner works inside. Pure.
+/** Profile: a preset → the limits the planner works inside. Pure.
  *  Design: docs/autopilot-plan.md §7.4. The preset values are starting points to tune in
  *  M2 shadow, where all presets are planned every slot. */
 
 export type PresetId = 'comfortable' | 'save_some' | 'save_most';
 export const DEFAULT_PRESET: PresetId = 'save_some';
 
-/** What Custom shows: the same five numbers every preset sets. Shares are 0..1. */
+/** The five numbers every preset sets. Shares are 0..1. */
 export interface ProfileSettings {
     /** K below comfort the house may go. 0..5. */
     coldest: number;
@@ -43,9 +43,9 @@ export interface Limits {
     /** Largest outdoor bias, K: pre-heat (bias > 0) and coast (bias < 0). */
     maxBias: number;
     maxCoastBias: number;
-    /** What a degree-hour below comfort is worth, as a multiple of the heat that would cure it:
-     *  1 trades comfort for money at cost, above 1 pays extra to stay at comfort. */
-    comfortWeight: number;
+    /** Per K: what each squared degree-hour away from the setpoint costs, in heat (planner.ts
+     *  `comfortPenalty`). High holds the house steady; low lets it move for the price. */
+    weight: number;
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -65,16 +65,18 @@ export function limitsFor(s: ProfileSettings): Limits {
         preheatLeadTau: stored,
         maxBias: MAX_BIAS_K * stored,
         maxCoastBias: MAX_COAST_BIAS_K * stored,
-        // 100 % price → 1 (comfort at cost), 30 % → 1.7, 0 % → 2.
-        comfortWeight: 2 - price,
+        // Log-linear in price: 30 % → 6 and 100 % → 0.4, the live Comfort and Save most weights.
+        // A preset's own is `PROFILE_WEIGHT` (`presetLimits`).
+        weight: 6 * (0.4 / 6) ** ((price - 0.3) / 0.7),
     };
 }
 
-/** Which preset these settings are, so Custom moved back to a preset's values shows that preset. */
-export function presetOf(s: ProfileSettings): PresetId | 'custom' {
-    const same = (a: number, b: number) => Math.abs(a - b) < 1e-6;
-    for (const [id, p] of Object.entries(PRESETS) as [PresetId, ProfileSettings][])
-        if (same(p.coldest, s.coldest) && same(p.warmest, s.warmest) && same(p.price, s.price)
-            && same(p.weather, s.weather) && same(p.stored, s.stored)) return id;
-    return 'custom';
+/** Per K: each profile's comfort weight (planner.ts `comfortPenalty`), one number for the live feed
+ *  (live.ts `PROFILE_LIMITS`), the shadow and the DP, so all three weigh comfort alike. Starting
+ *  values, to tune. */
+export const PROFILE_WEIGHT: Record<PresetId, number> = {comfortable: 6, save_some: 1.5, save_most: 0.4};
+
+/** A preset's limits, with the live profile's weight. */
+export function presetLimits(id: PresetId): Limits {
+    return {...limitsFor(PRESETS[id]), weight: PROFILE_WEIGHT[id]};
 }

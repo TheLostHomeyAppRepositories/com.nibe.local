@@ -14,14 +14,16 @@ import {
     appendJournal, appendLine, deleteHistory, loadHistory, loadJson, modelFileName, saveHistory, saveJson, shadowLogName,
     shadowStateName, trimLines,
 } from './store-file';
-import {DailyFit, HouseAnswers, HouseFit, drifting, fitHistory, READY_DAYS, Readiness, readiness, recordDailyFit, sunReady} from './house';
+import {DailyFit, HouseAnswers, HouseFit, drifting, fitHistory, learningDays, READY_DAYS, Readiness, readiness, recordDailyFit, sunReady} from './house';
 import {HouseInsights, houseInsights, insightsLine} from './insights';
 import {ForecastBias, forecastCorrection, learnForecastBias, newForecastBias, usableSensor} from './outdoor';
 import {SHADOW_PRESETS, ShadowMemory, curveViewOf, shadowForecast, shadowStep, wiredOf} from './shadow';
 import {DP_PRESET, shadowOptimise} from './optimiser';
 import {PumpThresholds} from './actuator';
-import {LiveEntry, ShiftInput, indoorMean} from './live';
+import {INDOOR_PLAUSIBLE, LiveEntry, ShiftInput, indoorMean} from './live';
 import {gainBetween} from './curve';
+import {RECOMMEND_WINDOW_DAYS} from './curve-advice';
+import {comfortBias} from './trim';
 import {SHIFT_MISSING, ShiftEffect, ShiftSlot, shiftEffect} from './shift-cost';
 import {PumpCurve} from './planner';
 import {DayReading} from './settling';
@@ -84,6 +86,10 @@ export function restoredFit(saved: HouseFit | undefined, slot: number): HouseFit
 export interface HouseSummary {
     days: number;
     needed: number;
+    /** Learning's day, from the first daily fit (1 on that day), and about how many it takes
+     *  (house.ts `learningDays`). */
+    day: number;
+    expect: number;
     ready: boolean;
     missing: Readiness['missing'];
     insights?: HouseInsights;
@@ -266,8 +272,33 @@ export class AutopilotCollector {
     houseSummary(): HouseSummary | undefined {
         if (!this.loaded) return undefined;
         const missing = this.fit ? readiness(this.fit, this.dailyFits).missing : ['days', 'accuracy', 'stability'] as Readiness['missing'];
-        return {days: this.fit?.validDays ?? 0, needed: READY_DAYS, ready: this.readyAt !== undefined, missing,
+        const today = Math.floor(Date.now() / (24 * HOUR));
+        const first = this.dailyFits[0]?.day;
+        const backfilled = new Set(this.history.range().filter((s) => this.history.get(s)!.flags & FLAG.backfill)
+            .map((s) => Math.floor(s / 96))).size;
+        return {days: this.fit?.validDays ?? 0, needed: READY_DAYS, day: first === undefined ? 1 : today - first + 1,
+            expect: learningDays(backfilled), ready: this.readyAt !== undefined, missing,
             insights: this.fit ? houseInsights(this.fit) : undefined};
+    }
+
+    /** For the start recommendation (curve-advice.ts `startRecommendation`): the level that would
+     *  hold `setpoint` on the curve as it is, from the house model and the learned heat curve at the
+     *  mean outdoor temperature of the last `RECOMMEND_WINDOW_DAYS` (trim.ts `comfortBias`), the
+     *  curve's gain and step there, and what the fit stands on. Undefined without a model, a learned
+     *  curve or a day of outdoor readings. Reads only. */
+    curveEstimate(setpoint: number): {level: number; te: number; curveGain: number; stepK?: number; days: number; ready: boolean} | undefined {
+        const fit = this.fit;
+        const pump = fit?.pump;
+        if (!fit?.params || !fit.curve || !pump?.supply || !(pump.heatPerSupplyK! > 0) || !Number.isFinite(setpoint)) return undefined;
+        const range = this.history.range();
+        const last = range[range.length - 1];
+        const te = last === undefined ? [] : range.filter((s) => s > last - RECOMMEND_WINDOW_DAYS * 96)
+            .map((s) => this.history.get(s)!.te).filter(Number.isFinite);
+        if (te.length < 96) return undefined;
+        const mean = te.reduce((a, b) => a + b, 0) / te.length;
+        const level = comfortBias(fit.params, {supply: pump.supply, heatPerSupplyK: pump.heatPerSupplyK}, setpoint, mean);
+        return {level, te: mean, curveGain: gainBetween(fit.curve, mean - 5, mean + 5), stepK: fit.curve.offsetGain,
+            days: fit.validDays, ready: this.readyAt !== undefined};
     }
 
     /** Whether Homey Energy gives this home dynamic prices (anything to shift against). */
@@ -389,10 +420,15 @@ export class AutopilotCollector {
             stepK: curve?.offsetGain};
     }
 
-    /** The 24 h indoor mean before `slot`, as liveInputs takes it: for the trim while the model
-     *  learns (live.ts `learn`). */
-    indoorMeanAt(slot: number): number | undefined {
-        return indoorMean(this.history.range().filter((s) => s >= slot - 96).map((s) => this.history.get(s)!.ti));
+    /** Slot `slot`'s indoor and whether hot water ran in it, for the level (live.ts `advanceLevel`):
+     *  history's record of exactly that slot, one source for planned and unplanned runs. `ti`
+     *  undefined: no plausible reading in it. Undefined until the slot is recorded (the first poll
+     *  in the next slot closes it), so a reading is never taken for a slot it does not belong to. */
+    indoorAt(slot: number): {ti?: number; busy: boolean} | undefined {
+        const v = this.history.get(slot);
+        if (!v) return undefined;
+        const ok = Number.isFinite(v.ti) && v.ti >= INDOOR_PLAUSIBLE[0] && v.ti <= INDOOR_PLAUSIBLE[1];
+        return {...ok ? {ti: v.ti} : {}, busy: v.dhw >= 0.5};
     }
 
     /** The real outdoor temperature's sources for now: the sensor's latest reading (≤ 2 min old,

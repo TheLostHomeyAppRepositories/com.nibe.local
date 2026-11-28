@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {PRESETS, limitsFor, presetOf} from '../lib/autopilot/presets';
+import {PRESETS, limitsFor} from '../lib/autopilot/presets';
 import {curveInput, fedValue} from '../lib/autopilot/actuator';
-import {comfortReference, estimateLever, owedHeat, planShift, simulate, startingPoint, steadyState, ForecastSlot} from '../lib/autopilot/planner';
+import {comfortPenalty, comfortReference, estimateLever, planShift, simulate, startingPoint, steadyState, ForecastSlot} from '../lib/autopilot/planner';
 import {RADIATOR_HOUSE, SLAB_HOUSE, WEST_HOUSE, SIM_START_SLOT, simSun} from './autopilot-house-sim';
 import energyPrices from './fixtures/energy-prices-se3-2026-10-30.json';
 
@@ -19,17 +19,15 @@ test('presets set the table\'s coast caps and bias limits', () => {
     assert.ok(Math.abs(m.forecastTrust - 0.9) < 1e-9);
 });
 
-test('Custom at zero is trim only, and extremes stay in range', () => {
-    const zero = limitsFor({coldest: 0, warmest: 0, price: 0, weather: 0, stored: 0});
+test('settings at zero are level only, and extremes stay in range', () => {
+    const {weight, ...zero} = limitsFor({coldest: 0, warmest: 0, price: 0, weather: 0, stored: 0});
     assert.deepEqual(zero, {lower: 0, upper: 0, margin: Infinity, forecastTrust: 0, maxCoastH: 0, preheatLeadTau: 0, maxBias: 0,
-        maxCoastBias: 0, comfortWeight: 2});
+        maxCoastBias: 0});
+    // The weight falls with the price share: 6 at Comfort's 30 %, 0.4 at Save most's 100 %.
+    assert.ok(weight > 6);
+    assert.ok(Math.abs(limitsFor(PRESETS.comfortable).weight - 6) < 1e-9 && Math.abs(limitsFor(PRESETS.save_most).weight - 0.4) < 1e-9);
     const wild = limitsFor({coldest: 9, warmest: -1, price: 2, weather: 2, stored: 2});
     assert.deepEqual([wild.lower, wild.upper, wild.maxBias, wild.maxCoastBias, wild.margin], [5, 0, 20, 15, 0.1]);
-});
-
-test('settings round-trip to their preset, anything else is Custom', () => {
-    for (const id of ['comfortable', 'save_some', 'save_most'] as const) assert.equal(presetOf({...PRESETS[id]}), id);
-    assert.equal(presetOf({...PRESETS.save_some, price: 0.7}), 'custom');
 });
 
 const base = {real: 0, bias: 0, previousBias: 0, maxBias: 12, maxCoastBias: 12, auto: true,
@@ -133,13 +131,23 @@ test('a replan starts where the pump is, so a coast survives replanning', () => 
     assert.ok(Math.abs(plan.biases[0] - -10) <= 2, `jumped to ${plan.biases[0]}`);
 });
 
-test('warmth above doing nothing earns nothing, colder is owed per degree-hour', () => {
+test('the comfort penalty: the square either way, the linear part credited above and owed below, the end only when short', () => {
     const house = RADIATOR_HOUSE;
     const reference = simulate(house, 21, steadyState(house, 21, 2), day.slice(0, 8), new Array(8).fill(0));
-    const warmer = {...reference, ti: reference.ti.map((t) => t + 1), tm: reference.tm.map((t) => t + 1)};
-    const colder = {...reference, ti: reference.ti.map((t) => t - 1), tm: reference.tm};
-    assert.equal(owedHeat(house, warmer, reference), 0);
-    assert.ok(Math.abs(owedHeat(house, colder, reference) - (house.heatLoss * 0.25 * 8 + house.ci)) < 1e-9);
+    const off = (dti: number, dtm: number) => ({ti: reference.ti.map((t) => t + dti), tm: reference.tm.map((t) => t + dtm)});
+    assert.ok(Math.abs(comfortPenalty(house, reference, reference)) < 1e-9);
+    // Air only, 1 K off for 8 slots (2 h) at w = 2: the squared part H·2 h·w·1² either way, the
+    // degree-hours (H·2 h) credited when warmer and owed when colder, the end's air heat (ci) only
+    // when short.
+    const hours = house.heatLoss * 0.25 * 8;
+    assert.ok(Math.abs(comfortPenalty(house, off(1, 0), reference, 2) - (hours * 2 - hours)) < 1e-9);
+    assert.ok(Math.abs(comfortPenalty(house, off(-1, 0), reference, 2) - (hours * 2 + hours + house.ci)) < 1e-9);
+    // The squared part: twice the distance, four times the penalty.
+    const warm = (d: number) => comfortPenalty(house, off(d, 0), reference, 2) + d * hours;
+    assert.ok(Math.abs(warm(2) - 4 * warm(1)) < 1e-9);
+    // A promised slot charges per kelvin off, either way.
+    const firm = (d: number) => comfortPenalty(house, off(d, 0), reference, 0, 3) - comfortPenalty(house, off(d, 0), reference, 0);
+    assert.ok(firm(0.4) > 0 && Math.abs(firm(0.4) - firm(-0.4)) < 1e-9);
 });
 
 test('a weaker lever moves less heat for the same bias', () => {
@@ -185,12 +193,14 @@ test('ahead of a cold front, a profile that values comfort warms early; one that
     const comfortable = planShift(SLAB_HOUSE, 21, start, front, limitsFor(PRESETS.comfortable));
     assert.ok(comfortable.biases.slice(0, 40).some((b) => b > 0), 'no pre-heat');
     assert.ok(shortfall(comfortable.plan.ti, 21) < shortfall(comfortable.baseline.ti, 21));
+    // Save most warms later: being cold ahead of the front costs it little.
     const most = planShift(SLAB_HOUSE, 21, start, front, limitsFor(PRESETS.save_most));
-    assert.ok(most.plan.cost <= comfortable.plan.cost + 1e-9);
+    const first = (p: typeof most) => p.shift.findIndex((b) => b > 0);
+    assert.ok(first(most) > first(comfortable), `${first(most)} vs ${first(comfortable)}`);
 });
 
-test('comfort is the setpoint, and the end owes the steady mass at the last outdoor temperature', () => {
+test('comfort is the setpoint, and the end owes the steady mass at the last day\'s mean outdoor temperature', () => {
     const ref = comfortReference(RADIATOR_HOUSE, 21, [{te: 5, sun: 0, price: 1}, {te: -5, sun: 0, price: 1}]);
     assert.deepEqual(ref.ti, [21, 21]);
-    assert.equal(ref.tm[1], steadyState(RADIATOR_HOUSE, 21, -5).tm);
+    assert.equal(ref.tm[1], steadyState(RADIATOR_HOUSE, 21, 0).tm);
 });

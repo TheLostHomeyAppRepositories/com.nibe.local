@@ -238,11 +238,10 @@ this only decides rescue against a pre-heat, and rescue wins.
 - **Restarts resume** (2026-11-27). Hot water keeps the charges it last published
   (`autopilotRoundCharges`); heating falls back to them until hot water's first
   plan after a start. Heating keeps the plan in force (`autopilotHeatingResume`, live.ts `resume`) and the
-  trim's whole state (setpoint.ts `readTrim`), and an app stop writes nothing to BT1: the pump
-  keeps the shift in force for the few minutes a restart takes, or its own guard ends it. Without
-  them a restart searched from zero (3 K off the running plan in the test), ended a setpoint
-  settle early, and took a running charge for heat. The curve advice's day of held shifts
-  (`levelPush`) is not kept: a restart only shortens it.
+  level's whole state (`autopilotLevel`, level.ts: b, the day's ring of slots, the slot being fed,
+  the bias response, the last target), and an app stop writes nothing to BT1: the pump keeps the shift in
+  force for the few minutes a restart takes, or its own guard ends it. Without them a restart
+  searched from zero (3 K off the running plan in the test) and took a running charge for heat.
 - **Pre-heat as a price adder** (`preheatSlots`, `preheatAdders`). A pre-heat
   slot is one where heating's planned bias is above 0. Hot water sees each one with the horizon's
   price spread (highest minus lowest price, at least 0.01) added to every kWh charged there
@@ -695,7 +694,7 @@ lib/autopilot/
 **As built (2026-11-22).** `mode.ts` became `smart-mode.ts` (a mode per function, §10.0) and
 `controller.ts` became `live.ts` (`HeatingFeed`, with `StopReason` in place of the §7.1 state
 machine); the per-device glue is in `lib/device.ts`. Added since: `curve.ts` (learned heating
-curve, §4.5), `setpoint.ts` and `trim.ts` (the trim, §7.3), `heat-check.ts`, `curve-advice.ts`,
+curve, §4.5), `level.ts` and `trim.ts` (the level and the model's comfort bias, §7.3), `heat-check.ts`, `curve-advice.ts`,
 `settling.ts` (Getting started, §7.7), `heating-status.ts` (status and reason), `heating-flows.ts`,
 `away.ts`, `day-type.ts`, `orchestrator.ts` (§2.1), `solar-surplus.ts`, `cop.ts`, `optimiser.ts`
 (§13), `savings.ts`, `season.ts`, `shift-cost.ts` (§11), `comfort-days.ts` (time in range per day),
@@ -946,18 +945,13 @@ band.
   over 3 days.
 - Before that, Autopilot heating shifts nothing for price: the status is Learning and names the
   first test still open (days, accuracy, stability). Once met, `readyAt` is kept with the model, so
-  a later day that misses a test doesn't stop live heating. (Built 2026-11-15.) Since 2026-11-22
-  price shifting waits longer still, until Getting started reaches Saving (§7.7).
-- **The trim holds the setpoint while it learns (2026-11-19, live.ts `learn`).** Room-sensor
-  control is off from the day Autopilot is chosen, and until then it had held the house on a curve
-  the owner never had to set. Without the trim, that curve held the house alone for the 3–8 days
-  of learning. Now the trim runs from the first slot with 12 h of indoor readings and a setpoint,
-  at the default time constant (72 h) until the model's is known; the pump's guards hold as with a
-  plan. `dev/simulate-trim-dayone.ts`, 200 houses with curves up to ±4 K off in level as well as
-  slope: worst day of days 1–5 at the 90th percentile 1.0 K against 3.1 K on the bare curve (cold
-  spell), 1.4 against 3.3 (±7 K swings); better on 163–180 houses, worse on at most 5, by at most
-  0.12 K rms. Heavy houses (τ > 150 h) overshoot a little more at the default speed (90th
-  percentile 0.7–0.9 K against 0.5).
+  a later day that misses a test doesn't stop live heating. (Built 2026-11-15.)
+- **The level holds the setpoint while the model learns (live.ts `learn`).** Room-sensor control
+  is off from the day Autopilot is chosen, so without it the owner's curve would hold the house
+  alone for the days of learning. With no plan the shift is 2 K of bias per K the day's mean indoor
+  is under the setpoint (`learningShift`), recorded in the level's ring like any shift; b learns
+  as with a plan, at the default time constant (72 h) and 2 K of bias per K indoor until the
+  model's are known; the pump's guards hold as with a plan.
 
 ### 6.5 House insights (settings labels, written only when the rounded value changes)
 
@@ -1059,7 +1053,7 @@ pending ──Repair verify──▶ learning ──model ready──▶ active
 
 Runs every 15 min and on new prices or weather. Horizon: 24–36 h of slots.
 
-1. **Trim** (always on): a PI loop on `ti − comfort`, gain-scheduled by model τ.
+1. **Level** (always on; was a trim, a PI loop on `ti − comfort`, until 2026-11-28): see the level bullets below.
    - Feed-forward from predicted solar gain (×0.7) and the outdoor forecast over τ/4.
    - This is the Ngenic-class efficiency loop. It needs no prices.
    - **Built as feed-forward first (2026-11-07, `lib/autopilot/trim.ts`, shadow only).** The
@@ -1085,25 +1079,50 @@ Runs every 15 min and on new prices or weather. Horizon: 24–36 h of slots.
        house 1 K below a 22.5 setpoint is pre-heated and reaches it within the 24 h plan; one
        above eases off; one at it only shifts around peaks (probe, 2026-11-14). Without a
        thermostat the reference stays the 24 h mean.
-     - **A learned trim makes "no shift" hold the setpoint.** The shift-only model assumes feeding
-       the real outdoor temperature holds the reference; a real house holds whatever the curve
-       gives (the model's steady level was ~1 K off on the S1155, `tasks/todo.md` 2026-11-11). The
-       trim is that difference, fed *under* the planner's shift (`comfortBias` to `fedValue`),
-       ±10 K, its learned part stored in `autopilotTrim`, 0 while neutral.
-     - **The trim is PI, paced by the house (2026-11-19).** The integral-only trim (0.02 K per
-       K·h, learning within 1 K) left the S1155 at 21.9–22.2 °C against 22.5 for days: about
-       0.2 K a day, and on a heavy house its lag carried it past the target. Now, on setpoint −
-       24 h mean: `TRIM_KP` 2 K per K at once; the rest learned at `TRIM_SPEED` 4 ÷ the model's
-       envelope time constant, paused while the error is already shrinking (6 h back); an error
-       beyond 2 K counts as 2 K (it held still there until the same day, which left houses whose curve
-       was set over 2 K off uncorrected for good: 59 of 200 in `dev/simulate-trim-dayone.ts`); held
-       still for 24 h after the setpoint changes (Away starting or ending, the
-       thermostat), while the 24 h mean still holds the old target's hours. Chosen on 200 simulated houses
-       (`dev/simulate-trim.ts`: light to slab, curves 40 % too flat to 20 % too steep, the time
-       constant off by up to 40 %, cold spells, ±7 K swings, sensor noise): better than the old
-       trim on 185–200, worse on none; the gain starts to misbehave at 5. With the planner on top
-       (`dev/simulate-trim-planner.ts`) see the numbers there.
-     - **Heating curve advice (2026-11-19, `curve-advice.ts`).** The trim's learned part is how
+     - **The level makes "no shift" hold the setpoint (2026-11-28, `level.ts`).** One owner of
+       the level: `b`, K of fed BT1 under the planner's shift (fed bias = b + shift, `fedValue`'s
+       `comfortBias`), ±10 K, stored whole in `autopilotLevel`, 0 while neutral. It learns from
+       the house as measured: a ring of the last 96 slots (indoor, target in force, b and shift
+       fed, usable or not). Unusable: Simulated, Off, idle, a feed the pump's thresholds clamped
+       (`pass_through`, `stop_heating`, `add_heat`, `range`), hot water in the slot or the one
+       before (history's busy flag, planned or not), no indoor reading, or indoor more than 5 K
+       from its target. With ≥ 48 usable slots at the target in force (across a change the house is
+       between two levels) the gap at zero shift is
+       `e* = target − mean(ti_k − x_k) − γ·b`, γ = lever / H, where `x_k` is the indoor the bias
+       fed explains, run through the house model (curve lag, lever, air and mass;
+       `γ·(b_k + shift_k)` before the model). x is stateless: worked out whole each slot from the
+       ring's stored fed biases (`biasResponse`), from a steady start at the ring's oldest slot, so
+       a slot without the model's inputs, a restart or an idle gap has no running state to lose or
+       reset. b steps on the model stored with it (`autopilotLevel.model`) when a slot lacks the
+       inputs, a restart's first minute included. b moves by `clamp(e*, ±2) · H / lever · hours · 4 / τ`
+       a slot; it holds when the day's mean is more than 5 K off (a sensor), and while Away is on:
+       learnt on the days the house cools to Away's temperature and warms for the return, b came
+       back 1.6 K off and the house ran warm for days (closed-loop test). The steady
+       `γ·shift` the first version used counted a catch-up as answered before the house had
+       answered it, and b swung ±3 K for days (closed-loop test). The forecast-miss version before
+       that saw only 5–15 % of a steady gap, since every forecast starts from measured indoor.
+     - **The planner predicts the house as it is.** Shift-only, zero shift holds
+       `heldAt = target − r` for the whole horizon, `r = e*` within ±2 K (`plannerGap`), so a
+       catch-up is sized to the real gap. A target step inside the horizon (Away's return) is the
+       shift's to reach; while warming for it the pre-heat may go past the profile's limit by the
+       bias the level will gain at the return (`returnLimits`).
+     - **A target change moves b at once** (thermostat, Away starting or ending, a planned return
+       when it comes) by `Δtarget · H / lever` (`retarget`), as a curve offset change does
+       (`handOver`, which moves the ring with it, so the gap is unchanged). The planner reaches the
+       new target by its own objective; there is no firm arrival for owner changes (`withFirm`
+       delayed arrival and never expired on schedules). For 24 h after the change
+       (`TARGET_SETTLE_SLOTS`) the plan weighs comfort at Comfortable's weight, then the profile's:
+       it gets there first, then saves. Away's promised return keeps its firm weight.
+     - **Closed loop** (`test/autopilot-closed-loop.test.ts`, radiator and slab, curve 3 K of bias
+       short, one hot water run a day, 24 h horizon): every profile holds the 24 h mean within
+       0.2 K from day 4 and never more than 0.4 K above; a 1 K raise is reached within 4–13 h and
+       every profile's second-day mean is within 0.3 K; back from 7 days Away within 0.11 K at the
+       time given, and Curve check neither samples nor writes during it and reads the same offset
+       after; a sensor 9 K low holds b; a slot without the model's inputs mid coast (and one every
+       day) moves b < 0.1 K; a restart across a slot boundary mid coast with the model loading, or
+       mid catch-up and hot water, feeds what no restart would (the stored resume carries the bias
+       last fed, which the pump still holds).
+     - **Heating curve advice (2026-11-19, `curve-advice.ts`).** The level is how
        far the owner's heating curve is from holding the setpoint. Once the model has been ready a
        week and the learned part has stayed within 0.4 K for 3 days, it is read as a curve offset
        (register 30, menu 1.1.1 "set value for heating (curve offset)" with room-sensor control off,
@@ -1111,7 +1130,7 @@ Runs every 15 min and on new prices or weather. Horizon: 24–36 h of slots.
        curve fit's `offsetGain`, else NIBE's "+2 steps = +5 °C", 2.5, which errs towards fewer steps;
        the S1155 measured 1.53), at most ±3 steps; Autopilot changes it at most once in 30 days. An
        owner's own offset change does not start that wait (2026-11-21): advice reads the new curve
-       after a week on it (the trim's integral settles at the house's pace), then the 3 steady days.
+       after a week on it (the level settles at the house's pace), then the 3 steady days.
        Since 2026-11-22 the advice (`curveVerdict`) is acted on, written or asked, only once Getting
        started's settling is done, in its step 3 (§7.7); a verdict that the offset is already right
        ends that step. Heating setup asks once:
@@ -1121,7 +1140,7 @@ Runs every 15 min and on new prices or weather. Horizon: 24–36 h of slots.
        warning slot). A learned part that moves with the outdoor temperature (≥ 0.15 K per K over
        ≥ 5 K of daily means) is a slope that is off: advice only, raise or lower the curve (1.30.1)
        one step, since a curve number changes the heat differently in every kind of weather. Any
-       offset change, by Autopilot, Undo or the owner on the pump, moves the trim's learned part
+       offset change, by Autopilot, Undo or the owner on the pump, moves the level
        by the heat the curve now gives itself (`trimShiftFor`), so the two never correct the same
        error twice; the last offset seen is stored, so a change while Homey was off counts too.
        Why: the curve is what holds the house whenever Autopilot can't (Homey down, the app
@@ -1201,11 +1220,16 @@ Runs every 15 min and on new prices or weather. Horizon: 24–36 h of slots.
 *before* forecast sun lands and raised before a cold front, not after the sensor sees it.
 - **Comfort is the setpoint**, not a simulation of doing nothing (`comfortReference`). The old
   reference counted the sun's overshoot as comfort, so easing off ahead of sun looked like making
-  the house colder and never happened. Now warmth above the setpoint is worth nothing and costs
-  the heat that made it; degree-hours below it are owed as before.
-- **`comfortWeight` = 2 − price share**: what a degree-hour below comfort is worth as a multiple
-  of the heat that cures it. Save the most (1.0) trades comfort at cost; Comfortable (1.7) pays
-  extra to stay level, which is what makes a pre-heat ahead of a cold front worth buying.
+  the house colder and never happened.
+- **One objective (2026-11-28, `fairCost`, `comfortPenalty`):** electricity, plus at the mean
+  price exactly three things: `w` × H × squared degrees off the setpoint × hours (symmetric: an
+  overshoot costs as a dip does); H × degree-hours below the setpoint bought back and above it
+  credited alike, so the linear part of the losses cancels and the plan centres on the setpoint
+  (with only the cold side counted, the closed loop sat under it); and the stored heat the end is
+  short of the setpoint's steady state at the last day's mean outdoor, bought back (ending warm is
+  not credited: that made any cheaper-than-mean hour's heat look like a saving). Plus the firm
+  weight at a promised return. Profile `w` per K: Comfort 6, Save some 1.5, Save most 0.4
+  (`PROFILE_WEIGHT`, starting values to tune), the same in the live feed, the shadow and the DP.
 - **No early exit on a thin spread.** Each move must still beat half the margin on the heat it
   moves, which a thin-spread arbitrage can't, but easing off ahead of sun saves outright and
   passes. The coast cap counts only slots below comfort: easing off while sun holds the house
@@ -1378,18 +1402,20 @@ reads as the feed sequence it would really have sent.
 ### 7.7 Getting started (built 2026-11-22, `lib/autopilot/settling.ts`)
 
 Autopilot heating's first weeks, shown to the owner in four steps. Room-sensor control is off from
-the start, so the owner's curve alone holds the house, often some way off the thermostat; the trim
+the start, so the owner's curve alone holds the house, often some way off the thermostat; the level
 closes that at the house's own pace (115 h on the S1155). Without a picture of it, a house 1 °C off
 for a week reads as Autopilot getting it wrong.
 
-1. **Learning:** the house model meets its readiness test (§6.4). The trim already holds the level.
+1. **Learning:** the house model meets its readiness test (§6.4). The level already holds the house.
 2. **Settling:** just after midnight the day before is scored, its indoor mean against the
    thermostat (the widget shows it then; the timeline line waits for 07:00).
    Two days in a row within 0.2 K (`SETTLED_K`, `SETTLED_DAYS`) settle it. A day with under 75 %
-   of its readings, or whose setpoint moved (Away, the thermostat), is skipped; a new thermostat
-   starts it over. After `MAX_DAYS` (21) it stops: a curve that far off is step 3's to fix.
+   of its readings, or whose setpoint moved (Away, the thermostat), is skipped. A new thermostat
+   does not start it over (since 2026-11-28): each day is scored against its own, and the planner
+   reaches a new one within a day. The widget's "stuck" (14 days without getting there) counts
+   from the last target change (`targetAt`), not from the start. After `MAX_DAYS` (21) it stops: a curve that far off is step 3's to fix.
 3. **Calibrating:** the curve advice (§7.3) writes the offset or asks the owner. It reads the
-   trim, which steadies days before the house reaches the thermostat, so it may act while
+   level, which steadies days before the house reaches the thermostat, so it may act while
    settling (since 2026-11-23); the settled days after such a change are the check
    (`checkedWhileSettling`), and Saving can start the day settling ends. It ends when the curve
    already fits, after `CHECK_DAYS` (2, as settling) in a row holding the thermostat after an
@@ -1406,31 +1432,10 @@ for a week reads as Autopilot getting it wrong.
 4. **Done:** the house holds the thermostat and the curve is checked. (Was Saving, when price
    shifting waited for it.)
 
-- **Price shifts from the first day in the comfort range** (since 2026-11-23; before, none until
-  the fourth step). Each morning, once the model is ready, yesterday is checked against the
-  owner's comfort range (`withinRange`: its mean within the range's lower and upper limits, with
-  enough readings and an unmoved setpoint; the owner's range, not Away's). The first such day, or
-  Done if that comes first, sets `liveAt` and the feed stops holding (`FeedHooks.holdShift` in
-  `live.ts`; until then its reason is `getting_started`, "Getting started. Price shifts start
-  within your comfort range"). While holding, the plan sees one flat price (`flatPrices`): it moves
-  no heat between hours, but a house below the setpoint is still warmed back and one above eased
-  towards it. Until 2026-11-24 it planned nothing at all. After the windy 21–23 Nov that left the
-  S1155 0.8 K short with only the trim to close it, about 0.75 K of push a day
-  (`tasks/drift-analysis-2026-11-24.md`). On 40 simulated houses (Comfort, curves ±2–4 K off) the
-  flat-price hold reached the range sooner (90th percentile day 9 against 11). It also had fewer days more than
-  0.3 K off (97–111 against 149–153 of 1360) and fewer more than 0.5 K warm (11–14 against 20–21), at 0.2–0.3 %
-  less cost (`dev/simulate-getting-started-shift.ts`). Settling and calibrating carry on
-  scoring days that now include shifts. Ngenic Tune does the same: price control from the start,
-  the curve a seasonal check. On 200 simulated houses with the planner
-  (`dev/simulate-getting-started-shift.ts`) it was 1.8 % (Comfort) to 3.3 % (Save some) cheaper
-  over the first five weeks, held the daily mean closer to the thermostat (the planner heads for
-  it, and heat below it is owed), and reached Done no later. Limits: perfect weather forecast, one
-  price shape, daily means only.
+- **Price shifts from the first plan** (since 2026-11-28; the Setup hold, `holdShift` and its
+  flat prices, is gone). `liveAt` is set when the model is ready and dates the savings.
 - **Savings count from the first shift.** The state keeps `liveAt`; heating's savings, baseline and
   first-live day are read from there (§11).
-- **Messages.** The first shift gets its own timeline line ("Your house is within your comfort
-  range. Autopilot now moves heat away from expensive hours."). Done then says "Getting started
-  is done" rather than announcing shifting again.
 - **Morning messages.** One timeline line a day while settling. After each hourly fit
   (`device.ts` `afterFit`), settling and the curve advice run together, and "your house holds"
   plus a curve change in the same hour go out as one line.
@@ -1525,8 +1530,8 @@ Setup; settings hold the everyday knobs.
 **What the owner sees.** Status on Heating (`autopilot_status_NIBE` as built: Learning · Holding ·
 Pre-heating · Easing off · Paused · Off) with a one-line reason ("Easing off until 19:00: prices
 peak 17–19"). While the model learns, Autopilot is **shift-only** (`lib/autopilot/live.ts`): it
-keeps the owner's curve and only moves heat in time (since 2026-11-14 on top of the setpoint trim,
-§7.3, which holds the thermostat), and the status says "Shifting heat only
+keeps the owner's curve and only moves heat in time (on top of the level, §7.3, which holds the
+thermostat), and the status says "Shifting heat only
 while learning". *Replaced:* while learning the trim holds the level and nothing is shifted; since
 2026-11-22 no price shift happens until Getting started reaches Saving (§7.7). Insights for the
 fed outdoor and the bias. Timeline only on a mode change. A savings label after 14 active days (§11). The 24 h plan as a widget (§19.5).

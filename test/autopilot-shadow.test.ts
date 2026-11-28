@@ -63,7 +63,11 @@ test('with a learned curve, presets plan on top of the bias that holds comfort',
     const supply = fitSupplyCurve(Array.from({length: 200}, (_, i) => ({x: -10 + i * 0.15, supply: 30 - 0.5 * (-10 + i * 0.15)})))!;
     const pump = {supply, heatPerSupplyK: 0.25};
     const cold = Array.from({length: 96}, () => ({te: 0, sun: 0, price: 1}));
-    const step = (memory: ShadowMemory) => shadowStep({house, pump, ti: 21, tm: 21, comfort: 21, real: 0, auto: false,
+    // The mass where comfort holds it, so nothing drifts but the curve's shortfall. From tm = 21 the
+    // plan buys the cold mass's heat as well (15.8 K against a 9.8 K comfort bias): the end owes
+    // the stored heat short of the steady state.
+    const tm = steadyState(house, 21, 0, pump).tm;
+    const step = (memory: ShadowMemory) => shadowStep({house, pump, ti: 21, tm, comfort: 21, real: 0, auto: false,
         thresholds: {}, forecast: cold, memory, curveNow: 0});
     const held = comfortBias(house, pump, 21, 0);
     assert.ok(held > 3, `${held}: the curve alone is short, so holding comfort pre-heats`);

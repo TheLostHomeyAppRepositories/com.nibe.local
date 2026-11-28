@@ -1,4 +1,20 @@
 {
+  "0": "0",
+  "1": "1",
+  "2": "2",
+  "3": "3",
+  "4": "4",
+  "5": "5",
+  "6": "6",
+  "7": "7",
+  "8": "8",
+  "9": "9",
+  "10": "10",
+  "11": "11",
+  "12": "12",
+  "13": "13",
+  "14": "14",
+  "15": "15",
   "Off": "Off",
   "Hot water": "Hot water",
   "Heating": "Heating",
@@ -115,22 +131,6 @@
   "Manual": "Manual",
   "Immersion heater only": "Immersion heater only",
   "Transfer": "Transfer",
-  "0": "0",
-  "1": "1",
-  "2": "2",
-  "3": "3",
-  "4": "4",
-  "5": "5",
-  "6": "6",
-  "7": "7",
-  "8": "8",
-  "9": "9",
-  "10": "10",
-  "11": "11",
-  "12": "12",
-  "13": "13",
-  "14": "14",
-  "15": "15",
   "-10": "-10",
   "-9": "-9",
   "-8": "-8",
@@ -277,6 +277,7 @@
       "warning": {
         "feed_failed": "Autopilot heating stopped. Your heat pump didn't accept the outdoor temperature (BT1). Check menu 7.5.9.2, then turn Autopilot on again in Heating → Repair.",
         "no_outdoor": "Autopilot heating paused: no outdoor temperature.",
+        "no_indoor": "Autopilot heating: no indoor temperature. Heating stays at its usual level until the sensor is back.",
         "spa_on": "Autopilot heating paused: Smart Price Adaption is on for heating.",
         "room_control": "Autopilot heating paused: room-sensor control is on in your heat pump.",
         "immersion_only": "Autopilot heating paused: your heat pump is set to Immersion heater only.",
@@ -299,6 +300,7 @@
         "next_preheating": "Holding · pre-heating at __at__",
         "paused": {
           "no_outdoor": "Paused: no outdoor temperature",
+          "no_pump": "Paused: can't reach your heat pump",
           "spa_on": "Paused: Smart Price Adaption is on for heating",
           "room_control": "Paused: room-sensor control is on in your heat pump",
           "immersion_only": "Paused: your heat pump is set to Immersion heater only",
@@ -309,10 +311,10 @@
         },
         "range_off": "Comfort range is Off. Your heat pump uses the measured outdoor temperature",
         "sun": "sun expected __from__–__to__",
+        "no_indoor": "Holding the usual level: no indoor temperature",
         "waiting": "Starting: waiting for the forecast",
         "before": "before __why__",
-        "back": "you're back at __at__",
-        "getting_started": "Autopilot Setup. Price shifts start within your comfort range"
+        "back": "you're back at __at__"
       },
       "status_name": {
         "learning": "Learning",
@@ -349,20 +351,16 @@
       },
       "settle": {
         "first": "Heating settling: __mean__ yesterday. Target __target__.",
-        "shifting": "Your house is within your comfort range. Autopilot now moves heat away from expensive hours.",
         "up": "Heating settling: __mean__ yesterday, up from __previous__. Target __target__.",
         "down": "Heating settling: __mean__ yesterday, down from __previous__. Target __target__.",
         "same": "Heating settling: __mean__ yesterday, same as the day before. Target __target__.",
         "settled": "Your house holds __target__. Next Autopilot checks your heat curve.",
         "stopped": "Your house hasn't reached __target__ after 3 weeks (__mean__ yesterday). Next Autopilot checks your heat curve.",
-        "settled_fits": "Your house holds __target__ and your heat curve already fits. Autopilot now moves heat away from expensive hours.",
         "settled_fits_done": "Your house holds __target__ and your heat curve already fits. Autopilot Setup is done.",
-        "restart": "Heating settling for your new temperature: __mean__ yesterday. Target __target__.",
-        "live": "Autopilot is live. It now moves heat away from expensive hours.",
-        "live_fits": "Your heat curve already fits. Autopilot now moves heat away from expensive hours.",
         "done": "Autopilot Setup is done.",
         "settled_short": "Your house holds __target__."
-      }
+      },
+      "away_no_return": "Away is on. Use the Flow card \"Turn Away on until …\" to set a return time, and your home is warm when you're back."
     },
     "smart": {
       "no_spa": "Your heat pump has no Smart Price Adaption.",
@@ -380,13 +378,11 @@
       "off": "Autopilot is off. Turn it on in Repair → Smart mode.",
       "not_function": "Pick a Heating or Hot water device.",
       "test": "Simulated",
-      "away": "Away · __c__ °C",
       "range": {
         "comfortable": "Prioritize comfort ±0.5 °C",
         "save_some": "Balanced ±3 °C",
         "save_most": "Prioritize savings ±6 °C",
-        "off": "Off",
-        "custom": "Custom range"
+        "off": "Off"
       },
       "hotwater": {
         "next": "Next: hot water __when__",
@@ -434,7 +430,8 @@
       "charge_done": "Heated",
       "learning_accuracy": "Refining its predictions",
       "learning_steady": "Confirming over 3 days",
-      "heating_moved": "Heating's outdoor shift and indoor are now on the Heating performance card. Pick a Hot water device here."
+      "heating_moved": "Heating's outdoor shift and indoor are now on the Heating performance card. Pick a Hot water device here.",
+      "away_no_return": "Away · __c__ °C · no return time"
     },
     "hotwater_status": {
       "learning": "Learning your hot water use",
@@ -630,19 +627,17 @@
       "offline_why": "Setup continues when Homey reaches your heat pump again.",
       "offline_act": "Check that your heat pump is on and connected to your network.",
       "learning_big": "Learning how your home heats",
-      "learning_day": "Day __day__ of __of__",
-      "learning_why": "Autopilot is measuring how your home warms and cools. This takes about a week, and your temperature stays as it is.",
+      "learning_day": "Day __day__ of about __of__",
+      "learning_why": "Autopilot is measuring how your home warms and cools.",
       "learning_checking": "Checking what it learned",
       "learning_checking_why": "Autopilot checks that its predictions hold for three days in a row before it takes over.",
-      "done_big": "Autopilot is saving",
+      "done_big": "Autopilot is running",
       "done_fact": "Holding __target__",
       "done_why": "Setup is done. Autopilot keeps your temperature and moves heat away from expensive hours. You can remove this widget.",
       "settling_big": "Bringing your home to __target__",
       "first_result": "First result tomorrow morning",
-      "settle_why": "Autopilot is adjusting your heating to reach __target__. This usually takes one to two weeks.",
-      "settle_why_down": "Autopilot is adjusting your heating down to __target__. This usually takes one to two weeks.",
-      "started_over": "Started over",
-      "restarted_why": "You changed the thermostat, so Autopilot now brings your home to __target__. This usually takes one to two weeks.",
+      "settle_why": "Autopilot is adjusting your heating to reach __target__.",
+      "settle_why_down": "Autopilot is adjusting your heating down to __target__.",
       "yesterday": "__temp__ yesterday",
       "stuck_why": "Autopilot hasn't reached __target__ in two weeks. Something may be holding it back.",
       "stuck_warm_why": "Autopilot hasn't brought your home down to __target__ in two weeks. Something may be holding it back.",
@@ -659,7 +654,15 @@
       "check_why": "Autopilot checks for __n__ days that your heat pump holds __target__ on its own.",
       "check_why_raised": "Autopilot raised your heat curve so your heat pump also holds __target__ on its own. It checks that for __n__ days.",
       "check_why_lowered": "Autopilot lowered your heat curve so your heat pump also holds __target__ on its own. It checks that for __n__ days.",
-      "check_why_you": "You changed your heat curve. Autopilot checks for __n__ days that your home still holds __target__."
+      "check_why_you": "You changed your heat curve. Autopilot checks for __n__ days that your home still holds __target__.",
+      "curve_raised": "Raised your heat curve __from__ → __to__",
+      "curve_lowered": "Lowered your heat curve __from__ → __to__",
+      "curve_set_why": "Autopilot set the curve from your last two weeks and is now measuring how your home warms and cools. Day __day__ of about __of__.",
+      "curve_low": "Your heat curve looks low for __target__: about offset __to__, now __from__.",
+      "curve_high": "Your heat curve looks high for __target__: about offset __to__, now __from__.",
+      "yesterday_when": "__temp__ yesterday, done __when__",
+      "target_down_why": "You lowered the thermostat. Autopilot is bringing your home to __target__.",
+      "target_up_why": "You raised the thermostat. Autopilot is bringing your home to __target__."
     }
   }
 }

@@ -1,25 +1,20 @@
 /** Autopilot heating's first weeks, shown to the owner, in four steps. Pure.
  *
- *  1. Learning: the house model learns (collector.ts `readyAt`). The trim already holds the level.
- *  2. Settling: the trim brings the house to the thermostat (below).
+ *  1. Learning: the house model learns (collector.ts `readyAt`). The level already holds the house.
+ *  2. Settling: the level brings the house to the thermostat (below).
  *  3. Calibrating: the heat curve advice (curve-advice.ts) changes the offset or asks the owner to,
  *     then `CHECK_DAYS` in a row holding the thermostat end it. A curve that already fits ends it
- *     at once. The advice reads the trim, not the house, and the trim steadies days before the
+ *     at once. The advice reads the level, not the house, and the level steadies days before the
  *     house reaches the thermostat, so a change can come while settling: the settled days after
  *     it are the check (`checkedWhileSettling`), and calibrating can end the day settling does.
  *  4. Done: the house holds the thermostat and the curve is checked.
  *
- *  Price shifting is not a step: it starts the first scored day whose mean is within the owner's
- *  comfort range (`withinRange`), or at Done if that comes first, and runs alongside settling and
- *  calibrating (`liveAt`). Until then the feed holds the level without shifting (live.ts
- *  `holdShift`). Ngenic Tune runs price control from the start and leaves the curve to a seasonal
- *  check; on 200 simulated houses with the planner on (dev/simulate-getting-started-shift.ts),
- *  shifting from the first day in range was 1.8–3.3 % cheaper over the first five weeks than
- *  holding until Done, held the house closer to the thermostat (the planner heads for it), and
- *  reached Done no later (2026-11-23).
+ *  Price shifting is not a step: the feed shifts from its first plan, alongside settling and
+ *  calibrating. `liveAt` (set when the model is ready, device.ts `checkSettling`) dates heating's
+ *  savings.
  *
  *  Settling. When Autopilot heating starts, room-sensor control is off and the owner's heat curve holds the
- *  house alone, often some way from the thermostat. The setpoint trim (setpoint.ts) closes that gap
+ *  house alone, often some way from the thermostat. The level (level.ts) closes that gap
  *  at the house's own pace: a day or two for a light house, more than a week for a heavy one
  *  (the S1155's 115 h, 2026-11-22). Until then indoor can sit up to about 1 °C off, which reads as
  *  "Autopilot is getting it wrong" unless the owner can see it moving the right way.
@@ -27,7 +22,8 @@
  *  So just after midnight the day before is scored: its indoor mean against the thermostat. The
  *  Getting started widget draws the days, and a timeline message says it from 07:00. Two days
  *  in a row within `SETTLED_K` is settled. A day whose setpoint moved (Away, the owner's thermostat) is skipped:
- *  its mean is no reading of the level. A new thermostat starts it over. After `MAX_DAYS` it
+ *  its mean is no reading of the level. A new thermostat does not start it over: each day is scored
+ *  against its own thermostat, and the planner reaches a new one within a day. After `MAX_DAYS` it
  *  stops and calibrating starts: a curve that far off is what the curve advice is for. */
 
 /** A day's mean this close to the setpoint counts as holding it, K. */
@@ -41,16 +37,16 @@ export const MIN_COVERAGE = 0.75;
 /** A setpoint that moved more than this within the day skips the day, K. */
 export const SETPOINT_MOVED_K = 0.2;
 /** Days in a row holding the thermostat after a curve change that end calibrating: the same as
- *  settling's, since the trim gives back what the offset adds (curve-advice.ts `trimShiftFor`)
- *  and the house barely moves (dev/simulate-getting-started.ts). */
+ *  settling's, since the level gives back what the offset adds (curve-advice.ts `trimShiftFor`)
+ *  and the house barely moves (a simulation of the trim era, 2026-11-23). */
 export const CHECK_DAYS = SETTLED_DAYS;
 /** Days the owner has to change the curve offset they were asked to before Autopilot goes on
- *  without it: the trim covers the difference meanwhile. */
+ *  without it: the level covers the difference meanwhile. */
 export const ASK_WAIT_DAYS = 3;
 /** Days calibrating waits for a verdict, or after a curve change for its check, before it ends on
- *  its own. On 200 simulated houses (dev/simulate-getting-started.ts, 2026-11-23) 7 ended it
+ *  its own. On 200 simulated houses (trim era, 2026-11-23) 7 ended it
  *  unchecked on about twice as many as 10, for Done 0–3 days sooner at the median; 14 cost up to
- *  a week on houses whose weather kept the trim from steadying. */
+ *  a week on houses whose weather kept the level from steadying. */
 export const CALIBRATE_MAX_DAYS = 10;
 
 export type Step = 'learning' | 'settling' | 'calibrating' | 'done';
@@ -73,8 +69,6 @@ export interface SettleState {
     /** Set when it ended: settled on that date, or stopped after MAX_DAYS. */
     settled?: string;
     stopped?: string;
-    /** The date settling started over on a new thermostat. */
-    restarted?: string;
     /** Step 3, from the date settling ended. `days` are the days scored since a curve change. */
     calibrating?: Calibrating;
     /** Step 4, Done: the date it came, and whether the curve already fit. */
@@ -83,6 +77,9 @@ export interface SettleState {
     /** When the feed started shifting (ms): the first day in the comfort range, or Done.
      *  Heating's savings count from here. */
     liveAt?: number;
+    /** The last local date the target moved (during the day, or from the last day scored): the
+     *  widget's "stuck" counts from here, not from the start. */
+    targetAt?: string;
 }
 
 export interface Calibrating {
@@ -137,22 +134,19 @@ export function settleDone(state: SettleState | undefined): boolean {
 export function scoreDay(state: SettleState, reading: DayReading): {state: SettleState; event?: SettleEvent} {
     if (settleDone(state) || reading.date <= state.start || (state.checked && reading.date <= state.checked))
         return {state};
-    const checked = {...state, checked: reading.date};
-    const moved = reading.setMin === undefined || reading.setMax === undefined
-        || reading.setMax - reading.setMin > SETPOINT_MOVED_K;
+    const within = reading.setMin !== undefined && reading.setMax !== undefined && reading.setMax - reading.setMin > SETPOINT_MOVED_K;
+    const previous: SettleDay | undefined = state.days[state.days.length - 1];
+    const since = reading.setMax !== undefined && previous !== undefined && Math.abs(reading.setMax - previous.setpoint) > SETPOINT_MOVED_K;
+    const checked = {...state, checked: reading.date, ...within || since ? {targetAt: reading.date} : {}};
+    const moved = reading.setMin === undefined || reading.setMax === undefined || within;
     if (reading.mean === undefined || !Number.isFinite(reading.mean) || reading.slots < 96 * MIN_COVERAGE || moved)
         return {state: checked};
     const day: SettleDay = {date: reading.date, mean: round1(reading.mean), setpoint: round1(reading.setMax!)};
-    let previous: SettleDay | undefined = state.days[state.days.length - 1];
-    // A new thermostat: the days so far were heading somewhere else, so settling starts over.
-    if (previous && Math.abs(previous.setpoint - day.setpoint) > SETPOINT_MOVED_K) {
-        return {state: {...checked, days: [day], restarted: day.date}, event: {kind: 'progress', day}};
-    }
     const days = [...state.days, day];
     const recent = days.slice(-SETTLED_DAYS);
     if (recent.length === SETTLED_DAYS && recent.every(onTarget))
         return {state: {...checked, days, settled: day.date, calibrating: {start: day.date, days: []}}, event: {kind: 'settled', day}};
-    // The trim could not close it: a curve far off is calibrating's to fix.
+    // The level could not close it: a curve far off is calibrating's to fix.
     if (days.length >= MAX_DAYS) {
         return {state: {...checked, days, stopped: day.date, calibrating: {start: day.date, days: []}}, event: {kind: 'stopped', day}};
     }
@@ -207,16 +201,6 @@ export function calibrateDay(state: SettleState, reading: DayReading, curve: Cur
     return {state: {...state, calibrating: next}};
 }
 
-/** A finished day whose mean was within the comfort range around its thermostat: `lower` below
- *  it, `upper` above (live.ts `Limits`). A day without enough readings, or whose setpoint moved,
- *  says nothing. */
-export function withinRange(reading: DayReading, lower: number, upper: number): boolean {
-    const moved = reading.setMin === undefined || reading.setMax === undefined || reading.setMax - reading.setMin > SETPOINT_MOVED_K;
-    if (moved || reading.mean === undefined || !Number.isFinite(reading.mean) || reading.slots < 96 * MIN_COVERAGE) return false;
-    const off = round1(reading.mean) - round1(reading.setMax!);
-    return off >= -lower - 1e-9 && off <= upper + 1e-9;
-}
-
 /** Settled, with a curve change made while settling that the settled days since have already
  *  checked: calibrating has nothing left to wait for. */
 export function checkedWhileSettling(state: SettleState, curve: CurveView): boolean {
@@ -251,10 +235,10 @@ export function readSettle(raw: unknown): SettleState | undefined {
         days: Array.isArray(cal.days) ? cal.days.filter((d) => d && typeof d.date === 'string' && Number.isFinite(d.mean)
             && Number.isFinite(d.setpoint)).map((d) => ({...d, ok: !!d.ok})) : [],
         ...typeof cal.checked === 'string' ? {checked: cal.checked} : {}} : undefined;
-    const text = (k: 'checked' | 'settled' | 'stopped' | 'restarted' | 'live') => (typeof r[k] === 'string' ? {[k]: r[k]} : {});
-    return {start: r.start, days, ...text('checked'), ...text('settled'), ...text('stopped'), ...text('restarted'),
+    const text = (k: 'checked' | 'settled' | 'stopped' | 'live') => (typeof r[k] === 'string' ? {[k]: r[k]} : {});
+    return {start: r.start, days, ...text('checked'), ...text('settled'), ...text('stopped'),
         ...calibrating ? {calibrating} : {}, ...text('live'), ...r.fits === true ? {fits: true} : {},
-        ...Number.isFinite(r.liveAt) ? {liveAt: r.liveAt} : {}};
+        ...Number.isFinite(r.liveAt) ? {liveAt: r.liveAt} : {}, ...typeof r.targetAt === 'string' ? {targetAt: r.targetAt} : {}};
 }
 
 /** The change from the day before, one decimal, and its direction. */

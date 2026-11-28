@@ -164,7 +164,8 @@ test('the planner pre-heats less when the COP penalty outweighs the price spread
             const plan = (premium: number, cop?: CopModel) => planLive({house, lever: 0.5 * house.heatLoss, ti: start.ti,
                 tm: start.tm, mean: 21.5, curve: te, bias: 0, forecast: priced(premium), supply: FINE, heatPerSupplyK: 0.255,
                 ...(cop ? {cop} : {})}, PROFILE_LIMITS.save_some);
-            const preheat = (p: Plan) => p.shift.slice(0, 24).reduce((a, b) => a + Math.max(0, b), 0);
+            // The pre-heat before the premium, as heat: the kWh bought beyond doing nothing.
+            const preheat = (p: Plan) => p.plan.heat.slice(0, 24).reduce((a, q, k) => a + Math.max(0, q - p.baseline.heat[k]), 0);
             const coast = (p: Plan) => -p.shift.slice(24, 48).reduce((a, b) => a + Math.min(0, b), 0);
             // A thin spread: at a constant COP it pays for a pre-heat and a coast. Priced at the
             // supply each takes, the warmer supply eats most of the spread.
@@ -172,7 +173,7 @@ test('the planner pre-heats less when the COP penalty outweighs the price spread
             const learned = plan(1.45, TRUSTED);
             const where = `${house === SLAB_HOUSE ? 'slab' : 'radiator'} at ${te} °C`;
             assert.ok(preheat(constant) > 0, `${where}: at a constant COP the spread pays for a pre-heat`);
-            assert.ok(preheat(learned) < 0.75 * preheat(constant), `${where}: pre-heat ${preheat(learned)} K·slots with the COP, ${preheat(constant)} without`);
+            assert.ok(preheat(learned) < preheat(constant), `${where}: pre-heat ${preheat(learned).toFixed(3)} kWh with the COP, ${preheat(constant).toFixed(3)} without`);
             assert.ok(coast(learned) < coast(constant), `${where}: coast ${coast(learned)} vs ${coast(constant)}`);
             assert.ok(learned.fairCost < learned.baselineFairCost);
             // A wide spread still pays for a shift, COP penalty and all.

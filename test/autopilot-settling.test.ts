@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {ASK_WAIT_DAYS, CALIBRATE_MAX_DAYS, CHECK_DAYS, MAX_DAYS, SettleState, calibrateDay, change, checkedWhileSettling, readSettle, withinRange, scoreDay, settleDone, settleRun, stepOf,
+import {ASK_WAIT_DAYS, CALIBRATE_MAX_DAYS, CHECK_DAYS, MAX_DAYS, SettleState, calibrateDay, change, checkedWhileSettling, readSettle, scoreDay, settleDone, settleRun, stepOf,
     projectSettle, settleProgress, shiftEta, streak} from '../lib/autopilot/settling';
 
 const day = (date: string, mean: number | undefined, setpoint = 22.5, slots = 96, setMin = setpoint) =>
@@ -83,14 +83,16 @@ test('settling hands over to calibrating, and the step follows', () => {
     assert.equal(stepOf({...s, live: '2026-11-26'}, true), 'done');
 });
 
-test('a new thermostat starts settling over', () => {
+test('a new thermostat does not start settling over: each day is scored against its own (no Started over)', () => {
     let s: SettleState = {start: '2026-11-22', days: []};
     s = scoreDay(s, day('2026-11-23', 21.6)).state;
     s = scoreDay(s, day('2026-11-24', 21.8)).state;
-    const r = scoreDay(s, day('2026-11-25', 21.2, 21));
-    assert.deepEqual(r.state.days.map((d) => d.date), ['2026-11-25']);
-    assert.equal(r.state.restarted, '2026-11-25');
-    assert.deepEqual(r.event, {kind: 'progress', day: {date: '2026-11-25', mean: 21.2, setpoint: 21}});
+    const r = scoreDay(s, day('2026-11-25', 21.1, 21));
+    assert.deepEqual(r.state.days.map((d) => d.date), ['2026-11-23', '2026-11-24', '2026-11-25']);
+    assert.equal('restarted' in r.state, false);
+    assert.equal(r.event?.kind, 'progress');
+    // Two days on the new thermostat settle it.
+    assert.equal(scoreDay(r.state, day('2026-11-26', 21, 21)).event?.kind, 'settled');
 });
 
 test('a curve that already fits ends calibrating at once', () => {
@@ -190,12 +192,11 @@ test('three weeks without settling hand over to calibrating too', () => {
 });
 
 test('the four steps read back', () => {
-    const s = readSettle({start: '2026-11-22', days: [], settled: '2026-11-24', restarted: '2026-11-23', live: '2026-11-27', fits: true, liveAt: 5,
+    const s = readSettle({start: '2026-11-22', days: [], settled: '2026-11-24', live: '2026-11-27', fits: true, liveAt: 5,
         calibrating: {start: '2026-11-24', checked: '2026-11-26', days: [{date: '2026-11-26', mean: 22.4, setpoint: 22.5, ok: true}, {date: 'x'}]}})!;
     assert.deepEqual(s.calibrating, {start: '2026-11-24', checked: '2026-11-26', days: [{date: '2026-11-26', mean: 22.4, setpoint: 22.5, ok: true}]});
     assert.equal(s.live, '2026-11-27');
     assert.equal(s.fits, true);
-    assert.equal(s.restarted, '2026-11-23');
     assert.equal(s.liveAt, 5);
 });
 
@@ -214,17 +215,6 @@ test('the projection carries the pace so far on to the band around the thermosta
     assert.deepEqual(projectSettle([day('a', 21.0, 21.5), day('b', 21.9), day('c', 22.0)]), [22.1, 22.2, 22.3]);
     // Coming down from above works the same way.
     assert.deepEqual(projectSettle([day('a', 23.3), day('b', 23.1)]), [22.9, 22.7]);
-});
-
-test('price shifts start on a day within the comfort range, either side, and not on a day that says nothing', () => {
-    assert.equal(withinRange(day('2026-11-23', 22.04), 0.5, 0.5), true, '0.5 below, rounded to a tenth: inside');
-    assert.equal(withinRange(day('2026-11-23', 21.94), 0.5, 0.5), false, '0.6 below');
-    assert.equal(withinRange(day('2026-11-23', 23.0), 0.5, 0.5), true, '0.5 above');
-    assert.equal(withinRange(day('2026-11-23', 23.0), 0.5, 0.3), false, 'the upper side has its own limit');
-    assert.equal(withinRange(day('2026-11-23', 20.5), 3, 3), true, 'a wider range');
-    assert.equal(withinRange(day('2026-11-23', 22.5, 22.5, 50), 0.5, 0.5), false, 'too few readings');
-    assert.equal(withinRange(day('2026-11-23', 22.5, 22.5, 96, 20), 0.5, 0.5), false, 'a setpoint that moved (Away)');
-    assert.equal(withinRange(day('2026-11-23', undefined), 0.5, 0.5), false, 'no mean');
 });
 
 test('the run on target counts the last days within the band, for "1 of 2 days on target"', () => {
@@ -262,4 +252,19 @@ test('after a curve change while settling, only the days after it count', () => 
     const held = [s('2026-11-25', 22.4), s('2026-11-26', 22.5)];
     assert.deepEqual(settleProgress(held, undefined, '2026-11-26'), {have: 0});
     assert.deepEqual(settleProgress([...held, s('2026-11-27', 22.5)], undefined, '2026-11-26'), {have: 1, eta: 1});
+});
+
+test('the last target change is dated, so the widget counts "stuck" from it', () => {
+    let s: SettleState = {start: '2026-11-21', days: []};
+    s = scoreDay(s, day('2026-11-22', 21.9)).state;
+    assert.equal(s.targetAt, undefined);
+    // Moved during the day: skipped, and dated.
+    s = scoreDay(s, day('2026-11-23', 22.3, 23, 96, 22.5)).state;
+    assert.equal(s.targetAt, '2026-11-23');
+    // A whole day on a target other than the last scored day's: dated too.
+    s = scoreDay(s, day('2026-11-24', 22.8, 23)).state;
+    assert.equal(s.targetAt, '2026-11-24');
+    s = scoreDay(s, day('2026-11-25', 22.9, 23)).state;
+    assert.equal(s.targetAt, '2026-11-24', 'unchanged since');
+    assert.equal(readSettle(JSON.parse(JSON.stringify(s)))!.targetAt, '2026-11-24');
 });

@@ -664,3 +664,5 @@ this repo's own docs alone. Estimating the hot water left in a stratified tank f
 is a well-studied problem (manufacturers, theses, hobbyists). Rule: before planning any model or
 estimator, search the literature, manufacturers and the HA community first, and build the plan
 on what they found (memory: research-ha-community-first).
+
+- 2026-11-28: Proposed a simulated-house comparison to decide whether heating Autopilot is worth shipping. The user rejected it: simulations are pointless for that. Decide value on the real house: its history before and with Autopilot, and planned experiments on it.

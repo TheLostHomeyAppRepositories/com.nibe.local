@@ -1,4 +1,20 @@
 {
+  "0": "0",
+  "1": "1",
+  "2": "2",
+  "3": "3",
+  "4": "4",
+  "5": "5",
+  "6": "6",
+  "7": "7",
+  "8": "8",
+  "9": "9",
+  "10": "10",
+  "11": "11",
+  "12": "12",
+  "13": "13",
+  "14": "14",
+  "15": "15",
   "Off": "Fra",
   "Hot water": "Varmt vand",
   "Heating": "Opvarmning",
@@ -115,22 +131,6 @@
   "Manual": "Manuelt",
   "Immersion heater only": "Kun elpatron",
   "Transfer": "Overførsel",
-  "0": "0",
-  "1": "1",
-  "2": "2",
-  "3": "3",
-  "4": "4",
-  "5": "5",
-  "6": "6",
-  "7": "7",
-  "8": "8",
-  "9": "9",
-  "10": "10",
-  "11": "11",
-  "12": "12",
-  "13": "13",
-  "14": "14",
-  "15": "15",
   "-10": "-10",
   "-9": "-9",
   "-8": "-8",
@@ -277,6 +277,7 @@
       "warning": {
         "feed_failed": "Autopilot for opvarmning stoppede. Din varmepumpe tog ikke imod udetemperaturen (BT1). Tjek menu 7.5.9.2, og slå så Autopilot til igen under Opvarmning → Reparer.",
         "no_outdoor": "Autopilot for opvarmning på pause: ingen udetemperatur.",
+        "no_indoor": "Autopilot for opvarmning: ingen indetemperatur. Varmen bliver på det sædvanlige niveau, til føleren er tilbage.",
         "spa_on": "Autopilot for opvarmning på pause: Smart Price Adaption er slået til for opvarmning.",
         "room_control": "Autopilot for opvarmning på pause: rumfølerstyring er slået til i din varmepumpe.",
         "immersion_only": "Autopilot for opvarmning på pause: din varmepumpe kører kun på elpatron.",
@@ -299,6 +300,7 @@
         "next_preheating": "Holder stille · forvarmer kl. __at__",
         "paused": {
           "no_outdoor": "Pause: ingen udetemperatur",
+          "no_pump": "Pause: kan ikke nå din varmepumpe",
           "spa_on": "Pause: Smart Price Adaption er slået til for opvarmning",
           "room_control": "Pause: rumfølerstyring er slået til i din varmepumpe",
           "immersion_only": "Pause: din varmepumpe kører kun på elpatron",
@@ -309,10 +311,10 @@
         },
         "range_off": "Komfortinterval er Fra. Din varmepumpe bruger den målte udetemperatur",
         "sun": "sol ventet __from__–__to__",
+        "no_indoor": "Holder det sædvanlige niveau: ingen indetemperatur",
         "waiting": "Starter: venter på prognosen",
         "before": "før __why__",
-        "back": "du kommer hjem kl. __at__",
-        "getting_started": "Autopilot-opsætning. Prisflytninger starter inden for dit komfortinterval"
+        "back": "du kommer hjem kl. __at__"
       },
       "status_name": {
         "learning": "Lærer",
@@ -349,20 +351,16 @@
       },
       "settle": {
         "first": "Opvarmning indstiller sig: __mean__ i går. Mål __target__.",
-        "shifting": "Dit hus er inden for dit komfortinterval. Autopilot flytter nu varme væk fra dyre timer.",
         "up": "Opvarmning indstiller sig: __mean__ i går, op fra __previous__. Mål __target__.",
         "down": "Opvarmning indstiller sig: __mean__ i går, ned fra __previous__. Mål __target__.",
         "same": "Opvarmning indstiller sig: __mean__ i går, samme som dagen før. Mål __target__.",
         "settled": "Dit hus holder __target__. Nu tjekker Autopilot din varmekurve.",
         "stopped": "Dit hus har ikke nået __target__ efter 3 uger (__mean__ i går). Nu tjekker Autopilot din varmekurve.",
-        "settled_fits": "Dit hus holder __target__, og din varmekurve passer allerede. Autopilot flytter nu varme væk fra dyre timer.",
         "settled_fits_done": "Dit hus holder __target__, og din varmekurve passer allerede. Autopilot-opsætningen er færdig.",
-        "restart": "Opvarmning indstiller sig på din nye temperatur: __mean__ i går. Mål __target__.",
-        "live": "Autopilot er i gang. Den flytter nu varme væk fra dyre timer.",
-        "live_fits": "Din varmekurve passer allerede. Autopilot flytter nu varme væk fra dyre timer.",
         "done": "Autopilot-opsætningen er færdig.",
         "settled_short": "Dit hus holder __target__."
-      }
+      },
+      "away_no_return": "Bortrejst er slået til. Brug Flow-kortet \"Slå Bortrejst til indtil …\" til at angive, hvornår du kommer hjem, så er der varmt, når du er tilbage."
     },
     "smart": {
       "no_spa": "Din varmepumpe har ingen Smart Price Adaption.",
@@ -380,13 +378,11 @@
       "off": "Autopilot er slået fra. Slå den til under Reparer → Smart tilstand.",
       "not_function": "Vælg enheden Opvarmning eller Varmt vand.",
       "test": "Simuleret",
-      "away": "Bortrejst · __c__ °C",
       "range": {
         "comfortable": "Prioritér komfort ±0,5 °C",
         "save_some": "Balanceret ±3 °C",
         "save_most": "Prioritér besparelse ±6 °C",
-        "off": "Fra",
-        "custom": "Tilpasset interval"
+        "off": "Fra"
       },
       "hotwater": {
         "next": "Næste opvarmning __when__",
@@ -434,7 +430,8 @@
       "charge_done": "Opvarmet",
       "learning_accuracy": "Forbedrer prognoserne",
       "learning_steady": "Bekræfter over 3 dage",
-      "heating_moved": "Udeforskydning og indetemperatur for opvarmning findes nu på kortet Varmeydelse. Vælg enheden Varmt vand her."
+      "heating_moved": "Udeforskydning og indetemperatur for opvarmning findes nu på kortet Varmeydelse. Vælg enheden Varmt vand her.",
+      "away_no_return": "Bortrejst · __c__ °C · intet hjemkomsttidspunkt"
     },
     "hotwater_status": {
       "learning": "Lærer dit forbrug af varmt vand",
@@ -630,19 +627,17 @@
       "offline_why": "Opsætningen fortsætter, når Homey når din varmepumpe igen.",
       "offline_act": "Tjek, at din varmepumpe er tændt og forbundet til dit netværk.",
       "learning_big": "Lærer, hvordan dit hjem varmes",
-      "learning_day": "Dag __day__ af __of__",
-      "learning_why": "Autopilot måler, hvordan dit hjem varmes op og køles ned. Det tager omkring en uge, og din temperatur er som den plejer imens.",
+      "learning_day": "Dag __day__ af omkring __of__",
+      "learning_why": "Autopilot måler, hvordan dit hjem varmes op og køles ned.",
       "learning_checking": "Tjekker det, den har lært",
       "learning_checking_why": "Autopilot tjekker, at dens forudsigelser holder tre dage i træk, før den tager over.",
-      "done_big": "Autopilot sparer",
+      "done_big": "Autopilot kører",
       "done_fact": "Holder __target__",
       "done_why": "Opsætningen er færdig. Autopilot holder din temperatur og flytter varme væk fra de dyreste timer. Du kan fjerne denne widget.",
       "settling_big": "Bringer dit hjem til __target__",
       "first_result": "Første resultat i morgen tidlig",
-      "settle_why": "Autopilot justerer din varme for at nå __target__. Det tager som regel en til to uger.",
-      "settle_why_down": "Autopilot justerer din varme ned til __target__. Det tager som regel en til to uger.",
-      "started_over": "Startet forfra",
-      "restarted_why": "Du ændrede termostaten, så Autopilot bringer nu dit hjem til __target__. Det tager som regel en til to uger.",
+      "settle_why": "Autopilot justerer din varme for at nå __target__.",
+      "settle_why_down": "Autopilot justerer din varme ned til __target__.",
       "yesterday": "__temp__ i går",
       "stuck_why": "Autopilot har ikke nået __target__ på to uger. Noget kan holde igen.",
       "stuck_warm_why": "Autopilot har ikke fået dit hjem ned på __target__ på to uger. Noget kan holde igen.",
@@ -659,7 +654,15 @@
       "check_why": "Autopilot tjekker i __n__ dage, at din varmepumpe holder __target__ på egen hånd.",
       "check_why_raised": "Autopilot hævede din varmekurve, så din varmepumpe også holder __target__ på egen hånd. Det tjekkes i __n__ dage.",
       "check_why_lowered": "Autopilot sænkede din varmekurve, så din varmepumpe også holder __target__ på egen hånd. Det tjekkes i __n__ dage.",
-      "check_why_you": "Du ændrede din varmekurve. Autopilot tjekker i __n__ dage, at dit hjem stadig holder __target__."
+      "check_why_you": "Du ændrede din varmekurve. Autopilot tjekker i __n__ dage, at dit hjem stadig holder __target__.",
+      "curve_raised": "Hævede din varmekurve __from__ → __to__",
+      "curve_lowered": "Sænkede din varmekurve __from__ → __to__",
+      "curve_set_why": "Autopilot indstillede kurven ud fra dine seneste to uger og måler nu, hvordan dit hjem varmes op og køles ned. Dag __day__ af omkring __of__.",
+      "curve_low": "Din varmekurve ser lav ud til __target__: kurveforskydning omkring __to__, nu __from__.",
+      "curve_high": "Din varmekurve ser høj ud til __target__: kurveforskydning omkring __to__, nu __from__.",
+      "yesterday_when": "__temp__ i går, færdig __when__",
+      "target_down_why": "Du sænkede termostaten. Autopilot bringer dit hjem til __target__.",
+      "target_up_why": "Du hævede termostaten. Autopilot bringer dit hjem til __target__."
     }
   }
 }

@@ -1,26 +1,23 @@
-/** Autopilot heating, shift-only. The owner's heat curve and offset keep the
- *  house's level; Autopilot only moves heat in time (more before expensive hours, less during
- *  them) by feeding BT1 (5217) a little colder or warmer than the real outdoor temperature.
+/** Autopilot heating, shift-only. Autopilot feeds BT1 (5217) colder or warmer than the real
+ *  outdoor temperature by `level + shift`: the level (level.ts) holds the thermostat, the shift
+ *  moves heat in time (more before expensive hours, less during them).
  *
- *  Why shift-only first: the comfort bias (trim.ts) rests on the house model's steady level,
- *  which the +6 run has not confirmed (tasks/todo.md, 2026-11-11). Price shifting does not: with
- *  `pump = {lever}` the planner takes the curve as holding the temperature and only plans the
- *  shift (planner.ts `pumpHeat`). Comfort is the thermostat (since 2026-11-14; the house's own 24 h
- *  mean without one): the band is setpoint ± range, and a learned trim (setpoint.ts) makes "no
- *  shift" really hold it.
+ *  Shift-only: the planner takes the curve plus the level as holding the thermostat in force now,
+ *  less the level's gap (planner.ts `heldAt`, level.ts `plannerGap`), and plans the shift. Comfort is
+ *  the thermostat (the house's own 24 h mean without one): the band is setpoint ± range.
  *
  *  Switched by heating's Smart mode (smart-mode.ts): `test` plans and reports without writing,
  *  `autopilot` feeds. Design: docs/autopilot-plan.md §4.1, §7.2, §7.6, §10.0. */
-import {ActuatorOutput, PumpThresholds, RAMP_K_PER_SLOT, fedValue} from './actuator';
-import {HouseParams, envelopeTau} from './model';
+import {ActuatorOutput, ClampReason, PumpThresholds, RAMP_K_PER_SLOT, fedValue} from './actuator';
+import {HouseParams} from './model';
 import {ForecastBias, OutdoorReading, realOutdoor} from './outdoor';
 import {COP, Comfort, ForecastSlot, Plan, PumpCurve, planShift, pricesByCop, simulate} from './planner';
 import {CopModel} from './cop';
 import {SupplyCurve, curveInputFor} from './curve';
 import {effectivePrice} from './solar-surplus';
-import {Limits, PresetId} from './presets';
+import {Limits, PROFILE_WEIGHT, PresetId} from './presets';
 import {SLOT_MS, slotOf} from './prices';
-import {TRIM_RANGE, TrimState, nextTrim} from './setpoint';
+import {LevelGains, LevelState, biasPerK, fedLevel, handOver, gapOf, learningShift, levelGains, noteSlot, plannerGap, readSlots, retarget, shiftLevel, startLevel, stepLevel} from './level';
 
 /** `test` plans and reports without writing; `live` feeds BT1. */
 export type LiveMode = 'off' | 'test' | 'live';
@@ -34,17 +31,18 @@ export function liveMode(smartMode: unknown): LiveMode {
  *  feed-forward (the sun term is part of what is unproven). */
 export const LIVE_LIMITS: Limits = {
     lower: 0.5, upper: 0.5, margin: 0.39, forecastTrust: 0, maxCoastH: 3, preheatLeadTau: 0.3,
-    maxBias: 3, maxCoastBias: 3, comfortWeight: 1.4,
+    maxBias: 3, maxCoastBias: 3, weight: 6,
 };
 
 /** The owner's profile is an indoor tolerance (maintainer, 2026-11-12): Comfort ±0.5 °C, Save
  *  ±3 °C, I'd rather freeze ±6 °C around the house's usual level. The outdoor shift, coast length
  *  and price spread follow from it, sized like Ngenic's ±10 K and beyond; the tolerance, not the
- *  shift, is the owner's promise. Lower comfort weights let the wider profiles use their room. */
+ *  shift, is the owner's promise. The weight (per K, planner.ts `comfortPenalty`) is what each
+ *  profile trades: steadiness around the thermostat against price. Starting values, to tune. */
 export const PROFILE_LIMITS: Record<PresetId, Limits> = {
-    comfortable: {...LIVE_LIMITS, lower: 0.5, upper: 0.5, margin: 0.2, maxCoastH: 6, maxBias: 10, maxCoastBias: 10},
-    save_some: {...LIVE_LIMITS, lower: 3, upper: 3, margin: 0.1, maxCoastH: 12, maxBias: 15, maxCoastBias: 15, comfortWeight: 1.2},
-    save_most: {...LIVE_LIMITS, lower: 6, upper: 6, margin: 0, maxCoastH: 24, maxBias: 20, maxCoastBias: 20, comfortWeight: 1},
+    comfortable: {...LIVE_LIMITS, lower: 0.5, upper: 0.5, margin: 0.2, maxCoastH: 6, maxBias: 10, maxCoastBias: 10, weight: PROFILE_WEIGHT.comfortable},
+    save_some: {...LIVE_LIMITS, lower: 3, upper: 3, margin: 0.1, maxCoastH: 12, maxBias: 15, maxCoastBias: 15, weight: PROFILE_WEIGHT.save_some},
+    save_most: {...LIVE_LIMITS, lower: 6, upper: 6, margin: 0, maxCoastH: 24, maxBias: 20, maxCoastBias: 20, weight: PROFILE_WEIGHT.save_most},
 };
 export const DEFAULT_PROFILE: PresetId = 'comfortable';
 export function profileLimits(profile: unknown): Limits {
@@ -54,66 +52,19 @@ export function profileLimits(profile: unknown): Limits {
 /** The ranges setup explains, in order. */
 export const RANGE_IDS = ['comfortable', 'save_some', 'save_most'] as const;
 /** What setup's range step says of each range, from the live limits themselves: how far indoor
- *  may move (°C), the comfort weight (the house cools only when a peak costs more than this many
- *  times the coming hours' average, the price of buying the heat back), and the longest ease-off (h). */
+ *  may move (°C), the comfort weight (per K, planner.ts `comfortPenalty`), and the longest
+ *  ease-off (h). */
 export function rangeFacts(): Record<typeof RANGE_IDS[number], {band: number; weight: number; coast: number}> {
-    const of = (id: PresetId) => ({band: PROFILE_LIMITS[id].lower, weight: PROFILE_LIMITS[id].comfortWeight, coast: PROFILE_LIMITS[id].maxCoastH});
+    const of = (id: PresetId) => ({band: PROFILE_LIMITS[id].lower, weight: PROFILE_LIMITS[id].weight, coast: PROFILE_LIMITS[id].maxCoastH});
     return {comfortable: of('comfortable'), save_some: of('save_some'), save_most: of('save_most')};
 }
 
-/** The Custom range: the owner sets the live limits themselves, in Heating setup's Comfort range
- *  step (Repair), kept on the Heating device. Each value, its range and step, its unit, and the
- *  limit it sets. Values outside the range are clamped; a missing one is Comfort's. Unproven
- *  combinations: the planner was tuned on the three ranges only. */
-export const CUSTOM_SETTINGS = {
-    custom_coldest: {limit: 'lower', min: 0, max: 6, step: 0.5, unit: '°C'},
-    custom_warmest: {limit: 'upper', min: 0, max: 6, step: 0.5, unit: '°C'},
-    /** The expensive hour must cost at least this many times the cheap one: 1 + margin. */
-    custom_price_ratio: {limit: 'margin', min: 1, max: 3, step: 0.05, unit: '×'},
-    custom_coast_hours: {limit: 'maxCoastH', min: 0, max: 24, step: 1, unit: 'h'},
-    custom_preheat_shift: {limit: 'maxBias', min: 0, max: 20, step: 1, unit: '°C'},
-    custom_coast_shift: {limit: 'maxCoastBias', min: 0, max: 20, step: 1, unit: '°C'},
-    custom_comfort_weight: {limit: 'comfortWeight', min: 0.5, max: 3, step: 0.1, unit: ''},
-    custom_preheat_lead: {limit: 'preheatLeadTau', min: 0, max: 1, step: 0.05, unit: ''},
-} as const;
-
-/** The Custom values as setup shows and edits them: the stored ones, clamped, with Comfort's
- *  for any not set. Pure. */
-export function customValues(stored: Partial<Record<CustomSettingId, unknown>> | null | undefined): Record<CustomSettingId, number> {
-    return limitsAsCustom(customLimits(stored ?? {}));
-}
-
-/** What each standard range sets, in the Custom fields' terms: shown under each field. Pure. */
-export function customPresets(): Record<typeof RANGE_IDS[number], Record<CustomSettingId, number>> {
-    return {comfortable: limitsAsCustom(PROFILE_LIMITS.comfortable), save_some: limitsAsCustom(PROFILE_LIMITS.save_some),
-        save_most: limitsAsCustom(PROFILE_LIMITS.save_most)};
-}
-
-function limitsAsCustom(limits: Limits): Record<CustomSettingId, number> {
-    const out = {} as Record<CustomSettingId, number>;
-    for (const [id, spec] of Object.entries(CUSTOM_SETTINGS) as [CustomSettingId, typeof CUSTOM_SETTINGS[CustomSettingId]][]) {
-        const v = (limits as any)[spec.limit] as number;
-        out[id] = Math.round((spec.limit === 'margin' ? 1 + v : v) * 100) / 100;
-    }
-    return out;
-}
-export type CustomSettingId = keyof typeof CUSTOM_SETTINGS;
-
-/** The limits the Custom range plans with, from the device's settings. Pure. */
-export function customLimits(settings: Partial<Record<CustomSettingId, unknown>>): Limits {
-    const out: Limits = {...PROFILE_LIMITS.comfortable};
-    for (const [id, spec] of Object.entries(CUSTOM_SETTINGS) as [CustomSettingId, typeof CUSTOM_SETTINGS[CustomSettingId]][]) {
-        const raw = Number(settings[id]);
-        if (!Number.isFinite(raw)) continue;
-        const v = Math.min(spec.max, Math.max(spec.min, raw));
-        (out as any)[spec.limit] = spec.limit === 'margin' ? v - 1 : v;
-    }
-    return out;
-}
-
-/** The limits for a range id, or the Custom range's from `settings`. Pure. */
-export function rangeLimits(range: unknown, settings: Partial<Record<CustomSettingId, unknown>>): Limits {
-    return range === 'custom' ? customLimits(settings) : profileLimits(range);
+/** The comfort range a device runs from its stored value. The Custom range is gone (2026-11-28,
+ *  owner): a device that still has it stored runs Balanced, the range setup offers in its place.
+ *  'off' and the three ranges pass through; anything else is the default. Pure. */
+export function storedRange(stored: unknown): string {
+    if (stored === 'custom') return 'save_some';
+    return stored === 'off' || (RANGE_IDS as readonly unknown[]).includes(stored) ? stored as string : DEFAULT_PROFILE;
 }
 
 export const FEED_EVERY_MS = 30_000;
@@ -126,7 +77,7 @@ export const MAX_FAILED_CYCLES = 3;
  *  first forecast). */
 export const OUTDOOR_GRACE_MS = 5 * 60_000;
 /** After a start the house model loads in about a minute: until it does, the feed holds on the
- *  trim alone (learning). Within this long of the start it tries to plan every cycle, not at the
+ *  level alone (learning). Within this long of the start it tries to plan every cycle, not at the
  *  next slot, so a restart costs a minute of pre-heating, not up to 15 (2026-11-21). */
 export const STARTUP_REPLAN_MS = 15 * 60_000;
 /** Smallest shift the pump can be seen to still hold after a restart, K: below it, input 1 is the
@@ -135,18 +86,26 @@ export const HELD_MIN_K = 1;
 /** A start within this many slots of the last plan carries on from it (`resume`): past that the
  *  plan's start has gone stale and a fresh search is as good. */
 export const RESUME_SLOTS = 8;
+/** For this long after the owner's target changes (thermostat, Away on or off), slots, the plan
+ *  weighs the distance from it as Comfortable does: it gets there first, then saves. */
+export const TARGET_SETTLE_SLOTS = 96;
+/** While the model learns, the feed waits once no slot has had an indoor reading for this long. */
+export const INDOOR_WAIT_SLOTS = 12;
 
-/** What a start resumes from: the plan in force, its first slot and biases. */
+/** What a start resumes from: the plan in force, its first slot and biases, and the bias last fed. */
 export interface FeedResume {
     slot: number;
     biases: number[];
+    /** The bias last fed (level + shift): what the pump holds when the start comes before its write
+     *  runs out (`adoptHeldBias`). */
+    bias?: number;
 }
 
 /** A stored `FeedResume`, or undefined when it isn't one. */
 export function readResume(raw: unknown): FeedResume | undefined {
     const r = raw as FeedResume | null | undefined;
     if (!r || !Number.isFinite(r.slot) || !Array.isArray(r.biases) || !r.biases.every(Number.isFinite)) return undefined;
-    return {slot: r.slot, biases: r.biases};
+    return {slot: r.slot, biases: r.biases, ...Number.isFinite(r.bias) ? {bias: r.bias} : {}};
 }
 
 /** Indoor readings outside this range are not a room's air temperature (a sensor fault). */
@@ -181,6 +140,9 @@ export interface ShiftInput {
     comfort?: Comfort;
     /** The learned COP once trusted (cop.ts): heat priced at the supply each slot runs at. */
     cop?: CopModel;
+    /** K the house falls short of `mean` at no shift (level.ts `plannerGap`): with it, no shift
+     *  holds `mean − gap` for the whole horizon (planner.ts `heldAt`). */
+    gap?: number;
 }
 
 /** When Away ends by itself: the time, and the setpoint the house is back at then. */
@@ -197,12 +159,15 @@ export const MAX_WARMUP_SLOTS = 4 * 96;
 export const WARMUP_MARGIN = 1.15;
 
 /** Slots the house needs to warm from now to `target` with the most pre-heat the limits allow,
- *  ramped from the bias in force as the feed ramps, from the model; the last forecast slot is held
- *  past the horizon. The plan before the return aims at Away's setpoint, so the pre-heat alone has
- *  to lift it. With `WARMUP_MARGIN`; `MAX_WARMUP_SLOTS` when it never gets there. */
+ *  ramped from the bias in force as the feed ramps, from the model; the last forecast slot's
+ *  outdoor temperature is held past the horizon, without hot water or sun (held, a hot water slot
+ *  at the horizon's end gave no heat for four days and started the warm-up 3.75 days early). The
+ *  plan before the return aims at Away's setpoint, so the pre-heat alone has to lift it. With
+ *  `WARMUP_MARGIN`; `MAX_WARMUP_SLOTS` when it never gets there. */
 export function warmUpSlots(input: ShiftInput, limits: Limits, setpoint: number, target: number): number {
     if (input.ti >= target || !input.forecast.length) return 0;
-    const last = input.forecast[input.forecast.length - 1];
+    const end = input.forecast[input.forecast.length - 1];
+    const last: ForecastSlot = {te: end.te, sun: 0, price: end.price};
     const forecast = Array.from({length: MAX_WARMUP_SLOTS}, (_, k) => input.forecast[k] ?? last);
     const biases = forecast.map((_, k) => Math.min(limits.maxBias, input.bias + RAMP_K_PER_SLOT * (k + 1)));
     const sim = simulate(input.house, setpoint, {ti: input.ti, tm: input.tm, curve: input.curve, bias: input.bias}, forecast,
@@ -239,9 +204,10 @@ export function sunTrust(profile: unknown): number {
 /** How the plan models the pump: along the learned curve once it and the emission exist, else
  *  the lever's straight line. */
 export function livePump(input: ShiftInput): PumpCurve {
+    const short = input.gap !== undefined && Number.isFinite(input.gap) ? {heldAt: input.mean - input.gap} : {};
     return input.supply && input.heatPerSupplyK! > 0
-        ? {supply: input.supply, heatPerSupplyK: input.heatPerSupplyK, shiftOnly: true, ...(input.cop ? {cop: input.cop} : {})}
-        : {lever: input.lever};
+        ? {supply: input.supply, heatPerSupplyK: input.heatPerSupplyK, shiftOnly: true, ...(input.cop ? {cop: input.cop} : {}), ...short}
+        : {lever: input.lever, ...short};
 }
 
 /** The deepest coast that still does something, K: where the learned curve's supply falls to the
@@ -267,11 +233,34 @@ export function liveLimits(limits: Limits, input: ShiftInput): Limits {
 /** What the plan aims at from `slot` on: the setpoint, stepping up to the home's at Away's end
  *  with the lead the house needs (`warmUpSlots`, `setpointPath`). `warming`: the warm-up for this
  *  return has started, and holds. Without that the lead shrinks as the house warms, the step
- *  leaves the horizon, the plan coasts, and the warm-up starts over: it arrived 0.4 K short. */
+ *  leaves the horizon, the plan coasts, and the warm-up starts over: it arrived 0.4 K short.
+ *  It is let go only when it plainly started too early: the house still more than `LATCH_K` under
+ *  the home's setpoint and the return more than `LATCH_SLACK` times the lead away. A warm-up under
+ *  way never meets that (it runs at most the lead with its margin), a wrong lead does. */
 export function planComfort(input: ShiftInput, limits: Limits, setpoint: number, slot: number, back: AwayReturn | undefined,
     warming = false): Comfort {
-    const lead = !back ? 0 : warming ? Infinity : warmUpSlots(input, limits, setpoint, back.setpoint);
-    return setpointPath(setpoint, slot, input.forecast.length, back, lead);
+    if (!back) return setpointPath(setpoint, slot, input.forecast.length, back);
+    const lead = warmUpSlots(input, limits, setpoint, back.setpoint);
+    const left = Math.ceil(back.at / SLOT_MS) - slot;
+    const early = input.ti < back.setpoint - LATCH_K && left > LATCH_SLACK * lead;
+    return setpointPath(setpoint, slot, input.forecast.length, back, warming && !early ? Infinity : lead);
+}
+
+/** A warm-up started this far ahead of the lead, with the house this far under the home's
+ *  setpoint, started too early and waits (`planComfort`). */
+export const LATCH_SLACK = 2;
+export const LATCH_K = 1;
+
+/** The limits while warming for Away's return: the pre-heat may go as far past the profile's as
+ *  the level will move at the return (level.ts `retarget`, `lift` K of setpoint as bias). */
+export function returnLimits(limits: Limits, lift: number, gains: LevelGains = {}): Limits {
+    return lift > 0 && Number.isFinite(lift) ? {...limits, maxBias: limits.maxBias + Math.round(lift * biasPerK(gains))} : limits;
+}
+
+/** The limits widened to the shifts a plan in force feeds, never narrowed. */
+export function coverPlan(limits: Limits, biases: number[]): Limits {
+    const most = Math.max(0, ...biases), least = Math.min(0, ...biases);
+    return {...limits, maxBias: Math.max(limits.maxBias, most), maxCoastBias: Math.max(limits.maxCoastBias, -least)};
 }
 
 /** Whether a plan's comfort is warming for a return (a step in view). */
@@ -282,20 +271,17 @@ export function warmingUp(comfort: Comfort | undefined): boolean {
 /** The shift-only plan: the curve holds the house (no comfort bias). Forecast sun counts at
  *  `trust`, 0 until the sun term has proven itself on sunny days. */
 export function planLive(input: ShiftInput, limits: Limits = LIVE_LIMITS, trust = 0): Plan {
-    const forecast = input.forecast.map((s) => ({te: s.te, sun: s.sun * trust, sunE: (s.sunE ?? 0) * trust,
-        sunW: (s.sunW ?? 0) * trust, price: s.price, busy: s.busy}));
     return planShift(input.house, input.comfort ?? input.mean, {ti: input.ti, tm: input.tm, curve: input.curve, bias: input.bias},
-        forecast, limits, livePump(input), input.previous);
+        trusted(input.forecast, trust), limits, livePump(input), input.previous);
 }
 
-/** The forecast at one price, the mean of its own: the planner then gains nothing by moving heat
- *  between hours and only buys back warmth owed below the setpoint (planner.ts `fairCost`). Spot
- *  goes too, so solar surplus moves nothing either. */
-export function flatPrices(forecast: ForecastSlot[]): ForecastSlot[] {
-    if (!forecast.length) return forecast;
-    const level = forecast.reduce((a, s) => a + s.price, 0) / forecast.length;
-    return forecast.map(({spot: _spot, ...s}) => ({...s, price: level}));
+function trusted(forecast: ForecastSlot[], trust: number): ForecastSlot[] {
+    return forecast.map((s) => ({te: s.te, sun: s.sun * trust, sunE: (s.sunE ?? 0) * trust,
+        sunW: (s.sunW ?? 0) * trust, price: s.price, busy: s.busy}));
 }
+
+/** Clamps that hold the feed off what was asked: a slot with one does not teach the level. */
+export const LEVEL_BLOCKED: ClampReason[] = ['pass_through', 'stop_heating', 'add_heat', 'range'];
 
 /** The forecast with the slots hot water has the compressor marked busy. */
 export function withHotwater(forecast: ForecastSlot[], busy: boolean[] | undefined): ForecastSlot[] {
@@ -335,11 +321,23 @@ export interface PumpFacts {
     cooling?: boolean;
 }
 
-/** Why the feed is not feeding. `mode_off` and `feed_failed` end it (the owner turns it on again,
- *  or re-verifies); the rest are waits it re-checks every slot (`no_outdoor` every cycle) and
- *  leaves by itself. */
+/** Why the feed is not feeding. `mode_off` and `feed_failed` (written, and input 1 did not
+ *  follow) end it (the owner turns it on again, or re-verifies); the rest are waits it re-checks
+ *  every slot (`no_outdoor` and `no_pump`, the heat pump not reachable, every cycle) and leaves by
+ *  itself, the plan and level kept. */
 export type StopReason = 'mode_off' | 'feed_failed' | 'no_model' | 'immersion_only' | 'spa_on' | 'room_control'
-    | 'no_outdoor' | 'cooling';
+    | 'no_outdoor' | 'cooling' | 'no_pump';
+/** What the device warning tells: a reason the feed is not feeding, or `no_indoor`, feeding the
+ *  level alone without an indoor reading. */
+export type FeedWarning = StopReason | 'no_indoor';
+/** A heat pump unreachable for less than this is not told: a write lasts about 5 min on it. */
+export const PUMP_GRACE_MS = 5 * 60_000;
+
+/** A write the heat pump answered with a Modbus exception (connection.ts throws it with the
+ *  exception's `code`): it is reachable and refuses the value, which is not a wait. */
+export function pumpRefused(error: any): boolean {
+    return typeof error?.code === 'number';
+}
 
 /** Reasons the feed must not run at all; undefined when it may. */
 export function stopReason(facts: PumpFacts, haveModel: boolean): StopReason | undefined {
@@ -364,28 +362,28 @@ export interface FeedHooks {
     limits(): Limits;
     /** How far forecast sun counts in the plan, read each slot: 0 until it has earned it. */
     sunTrust(): number;
-    /** Getting started (settling.ts `liveAt`): until the house is within the comfort range, the
-     *  plan holds the level and does not shift for prices. */
-    holdShift?(): boolean;
     /** Comfort range Off: feed the real outdoor temperature, unshifted, and plan nothing. The
      *  pump stays on the sensor Autopilot uses rather than going back to its own BT1. */
     neutral(): boolean;
     /** The model and forecast for the slot about to start; undefined without them. */
     plan(slot: number): ShiftInput | undefined;
-    /** The house's 24 h indoor mean, for the trim while there is no plan (the model learning);
-     *  undefined with under 12 h of readings. */
-    indoorMean?(slot: number): number | undefined;
-    /** The thermostat setpoint the house is steered to (setpoint.ts), or undefined to leave the
-     *  level to the curve. */
+    /** Slot `slot`'s indoor, for the level (level.ts `readSlots`), and whether hot water ran in it:
+     *  history's record of exactly that slot, for planned and unplanned runs alike (`ti` undefined:
+     *  no reading in it). Undefined until history has recorded the slot. */
+    indoor?(slot: number): {ti?: number; busy: boolean} | undefined;
+    /** The thermostat setpoint the house is steered to, or undefined to leave the level to the
+     *  curve. */
     setpoint?(): number | undefined;
     /** Away with an end time: when it ends and the setpoint it goes back to. */
     awayReturn?(): AwayReturn | undefined;
+    /** Away is on: the level holds (`advanceLevel`). */
+    away?(): boolean;
     /** The return whose warm-up has started, kept across restarts (`warmingFor`). */
     loadWarming?(): number | undefined;
     saveWarming?(at: number | undefined): void;
-    /** The setpoint trim's state, kept across restarts (setpoint.ts `readTrim`). */
-    loadTrim?(): TrimState;
-    saveTrim?(state: TrimState): void;
+    /** The level's state, kept across restarts (level.ts `readLevel`). */
+    loadLevel?(): LevelState | undefined;
+    saveLevel?(state: LevelState): void;
     /** The plan in force, kept across restarts so a start carries on from it (`FeedResume`). */
     loadResume?(): FeedResume | undefined;
     saveResume?(resume: FeedResume): void;
@@ -400,7 +398,7 @@ export interface FeedHooks {
     /** The feed's state changed: tell the collector whether slots are now fed by us. */
     feeding(on: boolean): void;
     /** A device warning for a reason the feed stopped or waits, or undefined to clear it. */
-    warn(reason?: StopReason): void;
+    warn(reason?: FeedWarning): void;
     /** Something the owner sees changed: bias, plan, or the reason it is (not) feeding. */
     changed(): void;
     /** After each cycle (every 30 s while it runs): the plan's Flow triggers look at it here. */
@@ -408,6 +406,8 @@ export interface FeedHooks {
     log(...args: any[]): void;
     /** Pump-side readings for the hourly debug line (`logHour`): indoor now, supply, degree minutes. */
     debug?(): string;
+    /** Yesterday's heating cost for the daily line, worded (Plan vs actual's ledger). */
+    dayCost?(): string | undefined;
     /** One record per slot for the shadow log. */
     record(entry: LiveEntry): void;
     /** Each new plan: its first slot, the forecast it used (prices), the heat it plans per slot
@@ -423,8 +423,8 @@ export interface FeedHooks {
 export interface LiveEntry {
     slot: number;
     bias: number;
-    /** The setpoint trim inside `bias`, and the setpoint it steers to. */
-    trim?: number;
+    /** The level inside `bias`, and the setpoint it holds. */
+    level?: number;
     setpoint?: number;
     fed?: number;
     real?: number;
@@ -440,8 +440,8 @@ export interface FeedSnapshot {
     mode: LiveMode;
     bias: number;
     target: number;
-    /** The part of the bias that steers the house to the setpoint, and that setpoint. */
-    trim?: number;
+    /** The part of the bias that holds the setpoint (the level), and that setpoint. */
+    level?: number;
     setpoint?: number;
     fed?: number;
     real?: number;
@@ -461,10 +461,15 @@ export interface FeedSnapshot {
     sunTrusted?: boolean;
     /** Away ends at this time inside the plan, and the plan warms the house for it. */
     back?: number;
-    /** No plan yet (the model learning): it feeds the trim alone, to hold the setpoint. */
+    /** No plan yet (the model learning): it feeds the level alone, to hold the setpoint. */
     learning?: boolean;
     /** Just started and waiting for the first outdoor temperature: starting, not paused. */
     startingUp?: boolean;
+    /** No model inputs and no plan in force: it feeds the level alone (`feedLevel`). */
+    levelOnly?: boolean;
+    /** ...because indoor is what is missing (no reading in the latest slots recorded): said from
+     *  the level alone's first slot, and the owner is warned. */
+    noIndoor?: boolean;
 }
 
 /** The 30 s BT1 feed and the 15-min shift planner, on the Heating device. */
@@ -474,7 +479,9 @@ export class HeatingFeed {
     private stopped = true;
     private bias = 0;
     private target = 0;
-    private previous?: number[];
+    /** The last plan (or the resumed one) and its first slot: the next plan's warm start, taken
+     *  from the slot it plans (`warmFrom`), so a replan within a slot is not a slot off. */
+    private warm?: {slot: number; biases: number[]};
     private plannedSlot?: number;
     private failures = 0;
     private startedAt?: number;
@@ -483,28 +490,38 @@ export class HeatingFeed {
     private facts: PumpFacts = {thresholds: {}};
     private lastFed?: ActuatorOutput;
     private stopState?: StopReason = 'mode_off';
-    /** The bias in force when the slot began: the ramp (2 K per slot) counts from here. */
+    /** The bias in force when the slot began: the ramp (2 K per slot) counts from here. Set once a
+     *  slot (`rampFrom`): a replan within the slot (an owner's change, the minutes after a start)
+     *  would otherwise let the ramp step again. */
     private slotBias = 0;
-    /** Whether this feed set the device warning, so it clears only its own. */
-    private warned = false;
+    private slotBiasAt?: number;
+    /** The warning this feed set, so it clears only its own and sets each once. */
+    private warnedFor?: FeedWarning;
+    /** No model inputs and no plan in force: the level alone, and whether indoor is missing too. */
+    private levelOnly = false;
+    private noIndoor = false;
+    /** When the heat pump stopped taking writes (`no_pump`). */
+    private pumpLostAt?: number;
     /** Whether the pump holds a value we wrote, so going idle or stopping hands it back. */
     private holding = false;
     private limits: Limits = LIVE_LIMITS;
-    /** Getting started's hold at the last plan, so its change is logged once. */
-    private holding0?: boolean;
     private plan?: {slot: number; biases: number[]; forecast: ForecastSlot[]; reason?: string; indoor?: number[]; back?: number};
     private neutral = false;
-    /** The setpoint trim in force (setpoint.ts), the setpoint it steers to, and the slot it last moved. */
-    private trim = 0;
+    /** The level in force (level.ts `b`, to 0.1 K), the setpoint it holds, and its stored state. */
+    private level = 0;
     private setpoint?: number;
-    private trimSlot?: number;
-    /** The 24 h indoor mean the trim last steered on, and the hour slot last logged (`logHour`). */
-    private trimMean?: number;
+    private levelState?: LevelState;
+    /** The level's gains, from the plan's model (defaults while it learns). */
+    private gains: LevelGains = {};
+    /** The hour slot last logged (`logHour`). */
     private loggedSlot?: number;
-    /** The held plan's shift per slot over the last day, 0 outside the hold (`levelPush`). In memory. */
-    private heldShifts: {slot: number; shift: number}[] = [];
-    private trimState?: TrimState;
-    /** Feeding the trim alone while the model learns (`replan`). */
+    /** The plan stored at the start (`resume`): fed on while the model inputs are still loading. */
+    private resumed?: FeedResume;
+    /** The bias the stored resume holds (`saveResume`). */
+    private savedBias?: number;
+    /** This slot feeds the plan in force without the model's inputs (`feedPlanInForce`). */
+    private planOnly = false;
+    /** Feeding the level alone while the model learns (`replan`). */
     private learning = false;
     /** The return (Away's end, ms) whose warm-up has started: it holds until that return, and
      *  across a restart, where the warmer house would otherwise get a shorter lead and coast. */
@@ -512,6 +529,8 @@ export class HeatingFeed {
     private warmingLoaded = false;
     /** Just started: the first plan begins from the shift the pump still holds, if any. */
     private adoptHeld = false;
+    /** The held shift was just adopted: the ramp counts from it, whatever the slot. */
+    private adoptedNow = false;
     private warming(): number | undefined {
         if (!this.warmingLoaded) {
             this.warmingLoaded = true;
@@ -523,12 +542,18 @@ export class HeatingFeed {
     constructor(private readonly hooks: FeedHooks) {}
 
     get running() { return !this.stopped; }
+    /** The stop the owner sees: an unreachable heat pump only once it is told (`PUMP_GRACE_MS`);
+     *  until then the status stays as it was. */
+    private get shownStop(): StopReason | undefined {
+        return this.stopState === 'no_pump' && this.warnedFor !== 'no_pump' ? undefined : this.stopState;
+    }
     get state(): FeedSnapshot {
         return {mode: this.stopped ? 'off' : this.hooks.mode(), bias: this.bias, target: this.target, fed: this.lastFed?.fed,
-            real: this.real?.value, stopped: this.stopState, slot: this.plan?.slot, biases: this.plan?.biases,
+            real: this.real?.value, stopped: this.shownStop, slot: this.plan?.slot, biases: this.plan?.biases,
             forecast: this.plan?.forecast, planReason: this.plan?.reason, indoor: this.plan?.indoor, neutral: this.neutral || undefined,
-            sunTrusted: this.hooks.sunTrust() > 0 || undefined, trim: this.trim || undefined, setpoint: this.setpoint,
-            back: this.plan?.back, learning: this.learning || undefined, startingUp: this.startingUp || undefined};
+            sunTrusted: this.hooks.sunTrust() > 0 || undefined, level: this.level || undefined, setpoint: this.setpoint,
+            back: this.plan?.back, learning: this.learning || undefined, startingUp: this.startingUp || undefined,
+            levelOnly: this.levelOnly || undefined, noIndoor: this.noIndoor || undefined};
     }
 
     start() {
@@ -567,6 +592,9 @@ export class HeatingFeed {
         this.stopped = true;
         this.stopState = reason;
         this.learning = false;
+        this.planOnly = false;
+        this.levelOnly = false;
+        this.noIndoor = false;
         if (this.timer) this.hooks.clearTimeout(this.timer);
         this.timer = undefined;
         if (this.work) await this.work.catch(() => undefined);
@@ -621,6 +649,7 @@ export class HeatingFeed {
             this.plannedSlot = undefined;
             this.target = 0;
             this.slotBias = 0;
+            this.slotBiasAt = slot;
             this.plan = undefined;
             this.hooks.changed();
         }
@@ -636,12 +665,18 @@ export class HeatingFeed {
                 return;
             }
         } else if (slot !== this.plannedSlot || this.stopState === 'no_model'
-            || (this.learning && now - (this.startedAt ?? -Infinity) < STARTUP_REPLAN_MS)
+            || ((this.learning || this.planOnly) && now - (this.startedAt ?? -Infinity) < STARTUP_REPLAN_MS)
             || (this.adoptHeld && this.stopState === 'no_outdoor')) {
             // Without a model, retry each cycle: the first fit and the weather land minutes after a
             // start. The same while learning just after a start, when the model is only loading.
             this.plannedSlot = slot;
             const wait = await this.replan(slot);
+            if (wait) return this.idle(wait);
+        } else if (this.stopState === 'no_pump' && mode === 'live') {
+            // Back from an unreachable heat pump: its facts as they are now before the first write,
+            // or the stop-heating and immersion clamps would use the ones from before it went.
+            this.facts = await this.hooks.pump();
+            const wait = stopReason(this.facts, true);
             if (wait) return this.idle(wait);
         } else if (this.stopState && this.stopState !== 'no_outdoor') {
             return; // waiting for the next slot's re-check
@@ -653,35 +688,36 @@ export class HeatingFeed {
         this.degradedSince = this.real.degradedSince;
         if (this.real.value === undefined || this.real.goNeutral) return this.idle('no_outdoor');
 
-        // The trim holds the setpoint and is never a pre-heat to drop: the immersion rule is the shift's.
-        const trim = this.neutral ? 0 : this.trim;
-        const want = cycleBias(this.target, this.facts.addHeat) + trim;
-        const out = fedValue({real: this.real.value, bias: want, comfortBias: trim, previousBias: this.slotBias, maxBias: this.limits.maxBias,
+        // The level holds the setpoint and is never a pre-heat to drop: the immersion rule is the shift's.
+        const level = this.neutral ? 0 : this.level;
+        const want = cycleBias(this.target, this.facts.addHeat) + level;
+        const out = fedValue({real: this.real.value, bias: want, comfortBias: level, previousBias: this.slotBias, maxBias: this.limits.maxBias,
             maxCoastBias: this.limits.maxCoastBias, auto: this.facts.mode === 0, thresholds: this.facts.thresholds});
         const was = {bias: this.bias, stopped: this.stopState};
         if (mode === 'test') {
             if (this.holding) await this.handBack();
             this.settle(out);
+            this.noteFed(slot, out);
             this.logHour(slot);
-        } else if (await this.feed(out.fed)) {
-            this.holding = true;
-            this.failures = 0;
-            this.hooks.feeding(true);
-            this.settle(out);
-            this.noteHeld(slot);
-            this.logHour(slot);
-        } else if (++this.failures >= MAX_FAILED_CYCLES) {
-            return this.halt('feed_failed');
+        } else {
+            const fed = await this.feed(out.fed);
+            if (fed === 'ok') {
+                this.holding = true;
+                this.failures = 0;
+                this.pumpLostAt = undefined;
+                this.hooks.feeding(true);
+                this.settle(out);
+                // What the pump now holds, for a start before the write runs out: saved when it moves.
+                if (this.bias !== this.savedBias) this.saveResume();
+                this.noteFed(slot, out);
+                this.logHour(slot);
+            } else if (fed === 'unreachable') {
+                return this.waitForPump(slot);
+            } else if (++this.failures >= MAX_FAILED_CYCLES) {
+                return this.halt('feed_failed');
+            }
         }
         if (was.bias !== this.bias || was.stopped !== this.stopState) this.hooks.changed();
-    }
-
-    /** Keep this slot's held shift for `levelPush`: while Getting started holds, the plan's shift is
-     *  level, not price (flat prices), so it is part of what the curve is short of. */
-    private noteHeld(slot: number) {
-        if (this.heldShifts.at(-1)?.slot === slot) return;
-        const shift = this.heldNow() && !this.neutral && !this.learning ? this.bias - this.trim : 0;
-        this.heldShifts = [...this.heldShifts.filter((h) => h.slot > slot - 96), {slot, shift}];
     }
 
     /** A start carries on from the plan in force, shifted to now, as its warm start. Without it a
@@ -691,36 +727,53 @@ export class HeatingFeed {
         if (!r) return;
         const slot = slotOf(this.hooks.now());
         const gap = slot - r.slot;
-        if (gap >= 0 && gap <= RESUME_SLOTS && r.biases.length > gap) this.previous ??= r.biases.slice(gap);
+        if (gap < 0 || gap > RESUME_SLOTS || r.biases.length <= gap) return;
+        this.warm ??= {slot: r.slot, biases: r.biases};
+        this.resumed = r;
     }
 
     private saveResume() {
         if (!this.hooks.saveResume) return;
-        const plan = this.plan;
-        this.hooks.saveResume({slot: plan?.slot ?? slotOf(this.hooks.now()), biases: plan?.biases ?? []});
-    }
-
-    /** Getting started holds: as last planned, or before the first plan of a run (the first
-     *  hour's line comes before it) as the hook says now. */
-    private heldNow(): boolean {
-        return this.holding0 ?? this.hooks.holdShift?.() === true;
+        // While a start feeds the stored plan on (the model still loading), that plan is still the
+        // one in force: a second restart carries on from it too.
+        const plan = this.plan ?? this.resumed;
+        this.savedBias = this.holding ? this.bias : undefined;
+        this.hooks.saveResume({slot: plan?.slot ?? slotOf(this.hooks.now()), biases: plan?.biases ?? [],
+            ...this.savedBias !== undefined ? {bias: this.savedBias} : {}});
     }
 
     /** One debug line an hour with what the feed is made of, so a drift can be read from the log
-     *  alone: the trim (and its learned part), the price shift, the total bias (positive warms),
-     *  the outdoor it starts from and what it fed. */
+     *  alone: the level and its miss, the price shift, the total bias (positive warms), the
+     *  outdoor it starts from and what it fed. At local midnight, yesterday's line first. */
     private logHour(slot: number) {
         if (slot % 4 !== 0 || this.loggedSlot === slot) return;
         this.loggedSlot = slot;
-        const k = (v: number | undefined) => v === undefined || !Number.isFinite(v) ? '-' : v.toFixed(1);
-        const trim = this.neutral ? 0 : this.trim;
-        const state = this.neutral ? 'neutral' : this.learning ? 'learning' : this.heldNow() ? 'holding' : this.plan?.reason ?? 'shifting';
+        if (this.hooks.outdoor().localHour === 0) this.logDay(slot);
+        const k = (v: number | undefined, d = 1) => v === undefined || !Number.isFinite(v) ? '-' : v.toFixed(d);
+        const level = this.neutral ? 0 : this.level;
+        const state = this.neutral ? 'neutral' : this.learning ? 'learning' : this.plan?.reason ?? 'shifting';
+        const gap = gapOf(this.levelState, this.setpoint, this.gains);
         const extra = this.hooks.debug?.();
         // Fed = outdoor − bias, so a positive bias warms (the Insights shift is fed − outdoor, its negative).
-        this.hooks.log(`Autopilot heating hour: ${state}; setpoint ${k(this.setpoint)}, 24 h mean ${k(this.trimMean)}; `
-            + `bias ${k(this.bias)} K = trim ${k(trim)} (learned ${k(this.learnedTrim)}) + shift ${k(this.bias - trim)}; `
+        this.hooks.log(`Autopilot heating hour: ${state}; setpoint ${k(this.setpoint)}; `
+            + `bias ${k(this.bias)} K = level ${k(level)} + shift ${k(this.bias - level)}; `
+            + `level b ${k(this.levelState?.b, 2)}, gap ${k(gap?.raw, 2)} K (${gap?.n ?? 0} usable slots${gap?.implausible ? ', implausible' : ''}), `
+            + `w ${k(this.limits.weight)}; `
             + `fed ${k(this.lastFed?.fed)} = outdoor ${k(this.real?.value)} (${this.real?.source ?? '-'}) − bias${extra ? `; ${extra}` : ''}`
             + `${this.planLine(slot)}.`);
+    }
+
+    /** The daily line, for the day of slots before `slot` the level's ring has read: the day's mean
+     *  distance from the setpoint, its indoor spread and what heating cost. */
+    private logDay(slot: number) {
+        const day = (this.levelState?.ring ?? []).filter((d): d is typeof d & {ti: number} => d.slot < slot && d.slot >= slot - 96
+            && d.ti !== undefined);
+        if (!day.length) return;
+        const error = day.reduce((a, d) => a + d.ti - d.target, 0) / day.length;
+        const indoor = day.map((d) => d.ti);
+        const cost = this.hooks.dayCost?.();
+        this.hooks.log(`Autopilot heating day: mean error ${error.toFixed(2)} K, indoor spread ${(Math.max(...indoor) - Math.min(...indoor)).toFixed(2)} K `
+            + `(${day.length} slots)${cost ? `, heating cost ${cost}` : ''}.`);
     }
 
     /** What the plan in force expects, for the hour's line: indoor 3, 6 and 12 h on, and the hot
@@ -741,66 +794,157 @@ export class HeatingFeed {
         this.bias = out.bias;
         this.lastFed = out;
         this.stopState = undefined;
-        this.warn(undefined);
+        this.warn(this.noIndoor ? 'no_indoor' : undefined);
     }
 
-    /** Write and check that input 1 follows. Never throws. */
-    private async feed(celsius: number): Promise<boolean> {
+    /** Write and check that input 1 follows. Never throws. `unreachable`: the write could not reach
+     *  the heat pump (no connection, no answer), or input 1 could not be read back at all;
+     *  `not_followed`: the pump answered the write with a Modbus exception (`pumpRefused`), or input
+     *  1 read back another value. Only the second is the pump refusing the feed. */
+    private async feed(celsius: number): Promise<'ok' | 'unreachable' | 'not_followed'> {
         try {
             await this.hooks.write(celsius);
+            let read = false;
             for (let i = 0; i < VERIFY_TRIES; i++) {
                 await this.hooks.sleep(VERIFY_GAP_MS);
-                const seen = await this.hooks.readBack();
-                if (seen !== undefined && Math.abs(seen - celsius) < 0.05) return true;
+                const seen = await this.hooks.readBack().catch(() => undefined);
+                if (seen !== undefined && Math.abs(seen - celsius) < 0.05) return 'ok';
+                read ||= seen !== undefined;
             }
+            return read ? 'not_followed' : 'unreachable';
         } catch (error: any) {
-            this.hooks.log('Autopilot heating: feed failed:', error?.message ?? error);
+            if (this.pumpLostAt === undefined) this.hooks.log('Autopilot heating: feed failed:', error?.message ?? error);
+            return pumpRefused(error) ? 'not_followed' : 'unreachable';
         }
-        return false;
     }
 
-    /** Plan the slot; returns why it must wait instead, if it must. */
+    /** The heat pump took no write: a wait, retried every cycle, the plan and level kept. It goes
+     *  back to its own sensor about 5 min after the last write, so the slots are not ours meanwhile
+     *  and the bias in force is 0: the first write after it ramps up from there, never a step back
+     *  to the bias it left (14 K in one write in the resilience re-review). Told after
+     *  `PUMP_GRACE_MS`, so a minute's blip is not. */
+    private waitForPump(slot: number) {
+        const now = this.hooks.now();
+        this.pumpLostAt ??= now;
+        if (this.stopState !== 'no_pump') {
+            this.stopState = 'no_pump';
+            this.bias = 0;
+            this.slotBias = 0;
+            this.slotBiasAt = slot;
+            this.holding = false;
+            this.saveResume();
+            this.hooks.feeding(false);
+            this.hooks.log('Autopilot heating: waiting (no_pump).');
+            this.hooks.changed();
+        }
+        if (now - this.pumpLostAt >= PUMP_GRACE_MS && this.warnedFor !== 'no_pump') { this.warn('no_pump'); this.hooks.changed(); }
+    }
+
+    /** Plan the slot; returns why it must wait instead, if it must. Without the model's inputs for
+     *  this slot (a stale forecast, an indoor reading late, the model still loading after a start)
+     *  the plan in force is fed on (`planInForce`); only without one does the feed learn. */
     private async replan(slot: number): Promise<StopReason | undefined> {
         this.facts = await this.hooks.pump();
         const input = this.hooks.plan(slot);
-        this.limits = input ? liveLimits(this.hooks.limits(), input) : this.hooks.limits();
-        if (!input) return this.learn(slot);
+        const held = input ? undefined : this.planInForce(slot);
+        // No inputs and no plan in force, once the level has stepped on the model: the level alone
+        // until they come back (an indoor sensor offline, a forecast gone stale, a restart's model
+        // loading late). Only a house never modelled learns.
+        const alone = !input && !held && (this.levelState ?? this.hooks.loadLevel?.())?.model !== undefined;
+        this.planOnly = held !== undefined || alone;
+        this.levelOnly = alone;
+        // The level alone for want of indoor says so from its first slot: the plan in force has
+        // already run on for its hours by then (the latest recorded slot is what the model takes).
+        this.noIndoor = alone && !this.indoorLately(slot, 2);
+        if (!input && !held && !alone) {
+            this.noIndoor = false;
+            this.limits = this.hooks.limits();
+            return this.learn(slot);
+        }
+        // Without the inputs, the profile's limits as far as the plan in force went (it was made
+        // within its own, the curve's deeper coast included): the held shift and the feed's clamp
+        // use them, and the defaults cut a restart's coast short (7 K off in the closed-loop test).
+        this.limits = input ? liveLimits(this.hooks.limits(), input) : coverPlan(this.hooks.limits(), held ?? []);
         this.learning = false;
         const wait = stopReason(this.facts, true);
         if (wait) return wait;
         if (this.adoptHeld) await this.adoptHeldBias();
-        this.slotBias = this.bias;
-        // `input.curve` is the curve's view of what the pump saw (history `bt1`), our feed included.
-        this.steer(slot, input.mean, input.house);
-        // The planner aims at the thermostat (setpoint.ts): its band is setpoint ± range and its
-        // expected path heads there. It plans the shift; the learned trim is under it.
+        this.rampFrom(slot);
+        const setpoint = this.readSetpoint();
+        // The level first: the slots history has recorded read, a target change, b's step (on the
+        // model last known when this slot has none: never on the learning defaults).
+        if (setpoint !== undefined) this.advanceLevel(slot, setpoint, input, false);
+        if (!input) return held ? this.feedPlanInForce(slot, held) : this.feedLevel(slot);
+        // The planner aims at the thermostat: its band is setpoint ± range and its expected path
+        // heads there. It plans the shift on the level, which with the gap holds `setpoint − gap`:
+        // the curve's view and the bias in force are the shift's alone, since `heldAt` carries b.
+        const gap = setpoint === undefined ? undefined : plannerGap(this.levelState, setpoint, this.gains);
+        const aimed: ShiftInput = {...input, mean: setpoint ?? input.mean, gap, curve: input.curve + this.level, bias: this.bias - this.level};
         // Away with an end time: the setpoint steps back up there, and the plan warms ahead of it.
-        const back = this.setpoint === undefined ? undefined : this.hooks.awayReturn?.();
-        const comfort = this.setpoint === undefined ? undefined
-            : planComfort(input!, this.limits, this.setpoint, slot, back, back !== undefined && this.warming() === back.at);
+        // No shift holds Away's setpoint, so the warm-up's pre-heat counts from the level the home
+        // setpoint needs (`returnLimits`): within the profile's own, Comfort's 10 K could not
+        // even hold a home 5 K warmer (2.7 K short at the return in the closed-loop test).
+        const back = setpoint === undefined ? undefined : this.hooks.awayReturn?.();
+        const lifted = back === undefined ? this.limits : returnLimits(this.limits, back.setpoint - setpoint!, this.gains);
+        const comfort = setpoint === undefined ? undefined
+            : planComfort(aimed, lifted, setpoint, slot, back, back !== undefined && this.warming() === back.at);
+        if (warmingUp(comfort)) this.limits = lifted;
         const warming = warmingUp(comfort) ? back!.at : undefined;
         if (warming !== this.warmingFor) this.hooks.saveWarming?.(warming);
         this.warmingFor = warming;
-        // Holding (Getting started): no price shifts, but a house below the setpoint is still warmed
-        // back. The plan sees one flat price, so moving heat in time gains nothing and only warmth
-        // owed is bought (`flatPrices`). Until 2026-11-24 it planned nothing at all, which left a
-        // house that a windy spell had cooled to the slow trim alone
-        // (tasks/drift-analysis-2026-11-24.md).
-        const hold = this.hooks.holdShift?.() === true;
-        if (hold !== this.holding0) this.hooks.log(`Autopilot heating: ${hold ? 'holding the level, no price shifts (Getting started)' : 'price shifts on'}.`);
-        this.holding0 = hold;
-        const forecast = hold ? flatPrices(input!.forecast) : input!.forecast;
-        const plan = planLive({...input!, forecast, mean: this.setpoint ?? input!.mean, comfort, bias: this.bias - this.trim, previous: this.previous},
-            this.limits, this.hooks.sunTrust());
-        const reason = hold ? 'getting_started' : plan.reason;
+        // After the owner's target change the plan gets there first, then saves (`TARGET_SETTLE_SLOTS`).
+        const changed = this.levelState?.changed;
+        if (changed !== undefined && slot - changed < TARGET_SETTLE_SLOTS)
+            this.limits = {...this.limits, weight: Math.max(this.limits.weight, PROFILE_WEIGHT.comfortable)};
+        const plan = planLive({...aimed, comfort, previous: this.warmFrom(slot)}, this.limits, this.hooks.sunTrust());
+        const reason = plan.reason;
         this.target = plan.biases[0];
-        this.previous = plan.biases.slice(1);
-        this.plan = {slot, biases: plan.biases, forecast: input!.forecast, reason, indoor: plan.plan.ti,
+        this.warm = {slot, biases: plan.biases};
+        this.resumed = undefined;
+        this.plan = {slot, biases: plan.biases, forecast: input.forecast, reason, indoor: plan.plan.ti,
             back: warmingUp(comfort) ? back!.at : undefined};
         this.saveResume();
-        this.hooks.record({slot, bias: this.bias, trim: this.trim, setpoint: this.setpoint, fed: this.lastFed?.fed, real: this.real?.value,
+        this.hooks.record({slot, bias: this.bias, level: this.level, setpoint: this.setpoint, fed: this.lastFed?.fed, real: this.real?.value,
             source: this.real?.source, clamped: this.lastFed?.clamped ?? [], planned: plan.biases.slice(0, 8), reason});
-        this.hooks.planned?.(slot, input!.forecast, plan.plan.heat, pricesByCop(livePump(input!)) ? plan.plan.cop : undefined);
+        this.hooks.planned?.(slot, input.forecast, plan.plan.heat, pricesByCop(livePump(input)) ? plan.plan.cop : undefined);
+        this.hooks.changed();
+        return undefined;
+    }
+
+    /** The warm start for a plan at `slot`: the last plan from that slot on. */
+    private warmFrom(slot: number): number[] | undefined {
+        const w = this.warm;
+        const k = w ? slot - w.slot : -1;
+        return w && k >= 0 && k < w.biases.length ? w.biases.slice(k) : undefined;
+    }
+
+    /** The plan in force from `slot` on, made at most `RESUME_SLOTS` ago: this run's, or the one
+     *  stored before the start. Undefined without one. */
+    private planInForce(slot: number): number[] | undefined {
+        const p = this.plan ?? this.resumed;
+        const k = p ? slot - p.slot : -1;
+        return p && k >= 0 && k <= RESUME_SLOTS && k < p.biases.length ? p.biases.slice(k) : undefined;
+    }
+
+    /** A slot without the model's inputs: the plan in force goes on as planned, its warm start kept. */
+    private feedPlanInForce(slot: number, biases: number[]): undefined {
+        this.target = biases[0];
+        this.hooks.record({slot, bias: this.bias, level: this.level, setpoint: this.setpoint, fed: this.lastFed?.fed, real: this.real?.value,
+            source: this.real?.source, clamped: this.lastFed?.clamped ?? [], planned: biases.slice(0, 8), reason: this.plan?.reason});
+        this.hooks.changed();
+        return undefined;
+    }
+
+    /** A slot with neither the model's inputs nor a plan in force: the level alone, no shift. b does
+     *  not learn without readings (level.ts `stepLevel`) and the owner is told when indoor is what
+     *  is missing (`noIndoor`). */
+    private feedLevel(slot: number): undefined {
+        this.target = 0;
+        this.warm = undefined;
+        this.plan = undefined;
+        this.resumed = undefined;
+        this.hooks.record({slot, bias: this.bias, level: this.level, setpoint: this.setpoint, fed: this.lastFed?.fed, real: this.real?.value,
+            source: this.real?.source, clamped: this.lastFed?.clamped ?? [], planned: [0], reason: this.noIndoor ? 'no_indoor' : 'level'});
         this.hooks.changed();
         return undefined;
     }
@@ -819,94 +963,145 @@ export class HeatingFeed {
         const seen = await this.hooks.readBack().catch(() => undefined);
         this.adoptHeld = false;
         if (seen === undefined) return;
-        const held = Math.max(-this.limits.maxCoastBias, Math.min(this.limits.maxBias, real - seen));
+        // The pump holds level plus shift; the limits are the shift's. The bias last fed, when the
+        // pump shows it (less the outdoor's drift since): the same feed as before, to the 0.1 K.
+        const level = Math.round(((this.levelState ?? this.hooks.loadLevel?.())?.b ?? 0) * 10) / 10;
+        const last = this.resumed?.bias ?? this.hooks.loadResume?.()?.bias;
+        const held = last !== undefined && Math.abs(real - seen - last) < HELD_MIN_K ? last
+            : level + Math.max(-this.limits.maxCoastBias, Math.min(this.limits.maxBias, real - seen - level));
         if (Math.abs(held) < HELD_MIN_K) return;
         this.bias = held;
+        this.adoptedNow = true;
         this.hooks.log(`Autopilot heating: the pump still holds a ${held.toFixed(1)} K shift from before the start; planning on from it.`);
     }
 
     /** The heat curve offset moved (curve-advice.ts `trimShiftFor`): the curve now gives part of
-     *  what the trim's learned part gave, so that part moves by `deltaK` at once. Saved, and used
-     *  from the next slot. */
-    shiftTrim(deltaK: number) {
+     *  what the level gave, so the level and the ring's levels move by `deltaK` at once (level.ts
+     *  `handOver`). Saved, and used from the next slot. */
+    shiftLevel(deltaK: number) {
         if (!Number.isFinite(deltaK) || deltaK === 0) return;
-        this.trimState ??= this.hooks.loadTrim?.() ?? {integral: 0};
-        const integral = Math.max(-TRIM_RANGE, Math.min(TRIM_RANGE, this.trimState.integral + deltaK));
-        this.trimState = {...this.trimState, integral};
-        this.hooks.saveTrim?.({...this.trimState, at: this.hooks.now()});
-        this.hooks.log(`Autopilot heating: the heat curve offset moved, the trim's learned part by ${deltaK.toFixed(2)} K.`);
+        const state = this.levelState ?? this.hooks.loadLevel?.() ?? {b: 0, ring: []};
+        this.levelState = handOver(state, deltaK);
+        this.level = fedLevel(this.levelState);
+        this.hooks.saveLevel?.(this.levelState);
+        this.hooks.log(`Autopilot heating: the heat curve offset moved, the level by ${deltaK.toFixed(2)} K.`);
     }
 
-    /** The trim's learned part, K of fed outdoor (positive warms). */
-    get learnedTrim(): number {
-        return (this.trimState ?? this.hooks.loadTrim?.() ?? {integral: 0}).integral;
+    /** The level set outright, K (Heating setup's start curve, device.ts `applyStartCurve`): the
+     *  ring is kept. Saved, and used from the next slot. */
+    setLevel(b: number) {
+        if (!Number.isFinite(b)) return;
+        const state = this.levelState ?? this.hooks.loadLevel?.() ?? {b: 0, ring: []};
+        this.levelState = shiftLevel(state, b - state.b);
+        this.level = fedLevel(this.levelState);
+        this.hooks.saveLevel?.(this.levelState);
+        this.hooks.log(`Autopilot heating: the level set to ${this.levelState.b.toFixed(2)} K.`);
     }
 
-    /** What the curve is short of, K of fed outdoor: the trim's learned part plus the last day's mean
-     *  held shift. While Getting started holds, the plan warms a cold house back (flat prices), and
-     *  what it adds then is level the trim did not learn; the curve advice (curve-advice.ts) reading
-     *  the trim alone would judge the curve better than it is (2026-11-24). Slots outside the hold
-     *  count 0: a price shift is not level. The day is in memory, so after a restart it fills again;
-     *  it is averaged over a whole day, the slots not yet seen as 0, so the first hour after a start
-     *  (a 10 K recovery push) does not read as a day of it. A restart only drops hours from it, so
-     *  it reads closer to the trim alone; not stored, as it matters only to the curve advice. */
-    get levelPush(): number {
-        const now = this.heldShifts.at(-1)?.slot;
-        const day = now === undefined ? [] : this.heldShifts.filter((h) => h.slot > now - 96);
-        return this.learnedTrim + day.reduce((a, h) => a + h.shift, 0) / 96;
+    /** The level's b, K of fed outdoor (positive warms): what the curve check samples. */
+    get learnedLevel(): number {
+        return (this.levelState ?? this.hooks.loadLevel?.())?.b ?? 0;
     }
 
     /** No plan yet: the model is learning. Room-sensor control is off from the day Autopilot is
-     *  chosen, so the trim holds the setpoint from then, alone, with no price shift: otherwise the
-     *  owner's curve, never set while that control held the house, would hold it alone for the
-     *  days of learning (setpoint.ts). The pump's guards hold as with a plan. Waits without a
-     *  setpoint or 12 h of indoor readings. */
+     *  chosen, so the level holds the setpoint from then, with a proportional shift on top
+     *  (level.ts `learningShift`) and no price shift: otherwise the owner's curve, never set while
+     *  that control held the house, would hold it alone for the days of learning. The pump's guards
+     *  hold as with a plan. Waits without a setpoint, or with no indoor reading for 3 h. */
     private async learn(slot: number): Promise<StopReason | undefined> {
         this.learning = false;
         const wait = stopReason(this.facts, true);
         if (wait) return wait;
-        const mean = this.hooks.indoorMean?.(slot);
-        if (mean === undefined) return 'no_model';
-        this.slotBias = this.bias;
-        this.steer(slot, mean, undefined);
-        if (this.setpoint === undefined) return 'no_model';
+        const setpoint = this.readSetpoint();
+        if (setpoint === undefined || !this.indoorLately(slot)) { this.level = 0; return 'no_model'; }
+        this.rampFrom(slot);
+        this.advanceLevel(slot, setpoint, undefined, true);
         this.learning = true;
-        this.target = 0;
-        this.previous = undefined;
+        this.target = learningShift(this.levelState, setpoint, this.limits);
+        this.warm = undefined;
         this.plan = undefined;
-        this.hooks.record({slot, bias: this.bias, trim: this.trim, setpoint: this.setpoint, fed: this.lastFed?.fed, real: this.real?.value,
-            source: this.real?.source, clamped: this.lastFed?.clamped ?? [], planned: [], reason: 'learning'});
+        this.resumed = undefined;
+        this.hooks.record({slot, bias: this.bias, level: this.level, setpoint: this.setpoint, fed: this.lastFed?.fed, real: this.real?.value,
+            source: this.real?.source, clamped: this.lastFed?.clamped ?? [], planned: [this.target], reason: 'learning'});
         this.hooks.changed();
         return undefined;
     }
 
-    /** Move the trim for this slot (setpoint.ts). Live learns; Simulated holds the learned part.
-     *  At most an hour counts, so a restart or a pause does not land as one big step. The learned
-     *  part is stored when it moves; the recovery history lives in memory. */
-    private steer(slot: number, mean: number, house: HouseParams | undefined) {
-        const setpoint = this.hooks.setpoint?.();
-        this.setpoint = setpoint !== undefined && Number.isFinite(setpoint) ? setpoint : undefined;
-        this.trimMean = mean;
-        if (this.setpoint === undefined) { this.trim = 0; return; }
-        this.trimState ??= this.hooks.loadTrim?.() ?? {integral: 0};
-        // After a start the time since the stored state counts, as a pause does (`readTrim`).
-        if (this.trimSlot === undefined && this.trimState.at !== undefined) this.trimSlot = slotOf(this.trimState.at);
-        const hours = this.trimSlot === undefined ? 0 : Math.min(1, Math.max(0, (slot - this.trimSlot) * 0.25));
-        // While learning the house's time constant is not known yet: the default's (setpoint.ts).
-        const next = nextTrim(this.trimState, {setpoint: this.setpoint, mean, hours,
-            integrate: this.hooks.mode() === 'live', tauHours: house && envelopeTau(house)});
-        this.trimSlot = slot;
-        this.trim = Math.round(next.trim * 10) / 10;
-        const moved = next.state.integral !== this.trimState.integral;
-        this.trimState = next.state;
-        // The whole state, the recovery history and the settle too, so a restart resumes it: when
-        // the learned part moves, and on the hour (a restart then loses under an hour of history).
-        if (moved || (hours > 0 && slot % 4 === 0)) this.hooks.saveTrim?.({...next.state, at: this.hooks.now()});
+    private rampFrom(slot: number) {
+        if (this.slotBiasAt === slot && !this.adoptedNow) return;
+        this.slotBiasAt = slot;
+        this.adoptedNow = false;
+        this.slotBias = this.bias;
     }
 
-    private warn(reason?: StopReason) {
-        if (reason === undefined && !this.warned) return;
-        this.warned = reason !== undefined;
+    /** Whether any of the last `slots` slots had an indoor reading. */
+    private indoorLately(slot: number, slots = INDOOR_WAIT_SLOTS): boolean {
+        for (let s = slot - slots; s < slot; s++) {
+            const ti = this.hooks.indoor?.(s)?.ti;
+            if (ti !== undefined && Number.isFinite(ti)) return true;
+        }
+        return false;
+    }
+
+    private readSetpoint(): number | undefined {
+        const setpoint = this.hooks.setpoint?.();
+        this.setpoint = setpoint !== undefined && Number.isFinite(setpoint) ? setpoint : undefined;
+        if (this.setpoint === undefined) this.level = 0;
+        return this.setpoint;
+    }
+
+    /** The level in force before anything is planned on it: the stored one, or a first one, the
+     *  house model's estimate at the coming day's mean outdoor temperature, else 0 (level.ts
+     *  `startLevel`). */
+    private ensureLevel(input: ShiftInput | undefined, setpoint: number): LevelState {
+        if (!this.levelState) {
+            const stored = this.hooks.loadLevel?.();
+            const day = input?.forecast.slice(0, 96).map((f) => f.te);
+            const te = day?.length ? day.reduce((a, b) => a + b, 0) / day.length : undefined;
+            this.levelState = stored ?? {b: startLevel(input?.house, input?.supply, input?.heatPerSupplyK, setpoint, te), ring: [], target: setpoint};
+        }
+        this.level = fedLevel(this.levelState);
+        return this.levelState;
+    }
+
+    /** The level for the slot about to be planned (level.ts): the ring's slots read from history, a
+     *  target change moving b at once, and b's step. The gains come from the model's inputs, else
+     *  from the model stored with the level (a slot without them, a restart before the model loads);
+     *  without either b steps only while learning (`learning`, the defaults). Live learns; Simulated
+     *  and Away hold it. Saved every slot: a restart resumes it. */
+    private advanceLevel(slot: number, setpoint: number, input: ShiftInput | undefined, learning: boolean) {
+        let state = this.ensureLevel(input, setpoint);
+        if (input) state = {...state, model: {house: input.house, lever: input.lever}};
+        this.gains = state.model ? levelGains(state.model.house, state.model.lever) : {};
+        const step = learning || state.model !== undefined;
+        state = readSlots(state, slot, (s) => this.hooks.indoor?.(s));
+        state = retarget(state, setpoint, slot, this.gains, this.hooks.away?.() === true);
+        // Away holds b: it is the bias for the home's thermostat, moved by Away's own temperature
+        // (`retarget`) and back at its end. Learnt on the days the house cools to Away's temperature
+        // and warms for the return, it came back 1.6 K off (radiator) and the house ran warm for days.
+        if (step) state = stepLevel(state, slot, setpoint, this.hooks.mode() === 'live' && this.hooks.away?.() !== true, this.gains);
+        this.levelState = state;
+        this.level = fedLevel(state);
+        this.hooks.saveLevel?.(state);
+    }
+
+    /** The slot's first feed puts it in the level's ring: the target, level and shift in force, and
+     *  whether it may learn (live, not clamped by the pump's own thresholds: where those held the
+     *  feed the level could not act, so it does not learn there; not warming for Away's return, a
+     *  plan aimed at another target than the one in force, whose gap read +4 K). */
+    private noteFed(slot: number, out: ActuatorOutput) {
+        const state = this.levelState;
+        if (!state || this.neutral || this.setpoint === undefined) return;
+        const usable = this.hooks.mode() === 'live' && this.warmingFor === undefined && !out.clamped.some((c) => LEVEL_BLOCKED.includes(c));
+        const next = noteSlot(state, {slot, target: this.setpoint, b: this.level, shift: Math.round((out.bias - this.level) * 10) / 10, usable});
+        if (next === state) return;
+        this.levelState = next;
+        this.hooks.saveLevel?.(next);
+    }
+
+    private warn(reason?: FeedWarning) {
+        if (reason === this.warnedFor) return;
+        this.warnedFor = reason;
         this.hooks.warn(reason);
     }
 
@@ -921,12 +1116,15 @@ export class HeatingFeed {
         if (this.stopState === reason) {
             // Still none once the start-up minutes are over: now it is worth telling, and the
             // status turns from Starting to Paused.
-            if (reason === 'no_outdoor' && !this.warned && graceOver) { this.warn(reason); this.hooks.changed(); }
+            if (reason === 'no_outdoor' && this.warnedFor === undefined && graceOver) { this.warn(reason); this.hooks.changed(); }
             return;
         }
         const first = this.stopState === undefined;
         this.stopState = reason;
         this.learning = false;
+        this.planOnly = false;
+        this.levelOnly = false;
+        this.noIndoor = false;
         this.bias = 0;
         this.target = 0;
         this.plan = undefined;

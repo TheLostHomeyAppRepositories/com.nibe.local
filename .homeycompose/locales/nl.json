@@ -1,4 +1,20 @@
 {
+  "0": "0",
+  "1": "1",
+  "2": "2",
+  "3": "3",
+  "4": "4",
+  "5": "5",
+  "6": "6",
+  "7": "7",
+  "8": "8",
+  "9": "9",
+  "10": "10",
+  "11": "11",
+  "12": "12",
+  "13": "13",
+  "14": "14",
+  "15": "15",
   "Off": "Uit",
   "Hot water": "Warm water",
   "Heating": "Verwarming",
@@ -115,22 +131,6 @@
   "Manual": "Handmatig",
   "Immersion heater only": "Alleen elektrisch element",
   "Transfer": "Overdracht",
-  "0": "0",
-  "1": "1",
-  "2": "2",
-  "3": "3",
-  "4": "4",
-  "5": "5",
-  "6": "6",
-  "7": "7",
-  "8": "8",
-  "9": "9",
-  "10": "10",
-  "11": "11",
-  "12": "12",
-  "13": "13",
-  "14": "14",
-  "15": "15",
   "-10": "-10",
   "-9": "-9",
   "-8": "-8",
@@ -277,6 +277,7 @@
       "warning": {
         "feed_failed": "Autopilot voor verwarming is gestopt. Je warmtepomp nam de buitentemperatuur (BT1) niet over. Controleer menu 7.5.9.2 en zet Autopilot daarna weer aan via Verwarming → Repareren.",
         "no_outdoor": "Autopilot voor verwarming gepauzeerd: geen buitentemperatuur.",
+        "no_indoor": "Autopilot voor verwarming: geen binnentemperatuur. De verwarming blijft op het gewone niveau tot de sensor terug is.",
         "spa_on": "Autopilot voor verwarming gepauzeerd: Smart Price Adaption staat aan voor verwarming.",
         "room_control": "Autopilot voor verwarming gepauzeerd: ruimtesensorregeling staat aan in je warmtepomp.",
         "immersion_only": "Autopilot voor verwarming gepauzeerd: je warmtepomp draait alleen op het elektrische element.",
@@ -299,6 +300,7 @@
         "next_preheating": "Wacht af · verwarmt voor om __at__",
         "paused": {
           "no_outdoor": "Gepauzeerd: geen buitentemperatuur",
+          "no_pump": "Gepauzeerd: je warmtepomp is niet bereikbaar",
           "spa_on": "Gepauzeerd: Smart Price Adaption staat aan voor verwarming",
           "room_control": "Gepauzeerd: ruimtesensorregeling staat aan in je warmtepomp",
           "immersion_only": "Gepauzeerd: je warmtepomp draait alleen op het elektrische element",
@@ -309,10 +311,10 @@
         },
         "range_off": "Comfortbereik staat op Uit. Je warmtepomp gebruikt de gemeten buitentemperatuur",
         "sun": "zon verwacht __from__–__to__",
+        "no_indoor": "Houdt het gewone niveau: geen binnentemperatuur",
         "waiting": "Opstarten: wacht op de weersverwachting",
         "before": "voordat __why__",
-        "back": "je om __at__ thuiskomt",
-        "getting_started": "Autopilot instellen. Prijsverschuivingen beginnen binnen je comfortbereik"
+        "back": "je om __at__ thuiskomt"
       },
       "status_name": {
         "learning": "Leert",
@@ -349,20 +351,16 @@
       },
       "settle": {
         "first": "Verwarming stelt zich in: gisteren __mean__. Doel __target__.",
-        "shifting": "Je huis zit binnen je comfortbereik. Autopilot verschuift nu warmte uit dure uren.",
         "up": "Verwarming stelt zich in: gisteren __mean__, omhoog van __previous__. Doel __target__.",
         "down": "Verwarming stelt zich in: gisteren __mean__, omlaag van __previous__. Doel __target__.",
         "same": "Verwarming stelt zich in: gisteren __mean__, gelijk aan de dag ervoor. Doel __target__.",
         "settled": "Je huis houdt __target__ vast. Nu controleert Autopilot je stooklijn.",
         "stopped": "Je huis heeft na 3 weken __target__ nog niet bereikt (gisteren __mean__). Nu controleert Autopilot je stooklijn.",
-        "settled_fits": "Je huis houdt __target__ vast en je stooklijn klopt al. Autopilot verschuift nu warmte uit dure uren.",
         "settled_fits_done": "Je huis houdt __target__ vast en je stooklijn klopt al. Autopilot instellen is klaar.",
-        "restart": "Verwarming stelt zich in op je nieuwe temperatuur: gisteren __mean__. Doel __target__.",
-        "live": "Autopilot is actief. Hij verschuift nu warmte uit dure uren.",
-        "live_fits": "Je stooklijn klopt al. Autopilot verschuift nu warmte uit dure uren.",
         "done": "Autopilot instellen is klaar.",
         "settled_short": "Je huis houdt __target__ vast."
-      }
+      },
+      "away_no_return": "Afwezig staat aan. Gebruik de Flow-kaart \"Afwezig aanzetten tot …\" om een terugkomsttijd in te stellen, dan is je huis warm als je terug bent."
     },
     "smart": {
       "no_spa": "Je warmtepomp heeft geen Smart Price Adaption.",
@@ -380,13 +378,11 @@
       "off": "Autopilot staat uit. Zet hem aan via Repareren → Slimme modus.",
       "not_function": "Kies een apparaat Verwarming of Warm water.",
       "test": "Gesimuleerd",
-      "away": "Afwezig · __c__ °C",
       "range": {
         "comfortable": "Comfort voorop ±0,5 °C",
         "save_some": "Gebalanceerd ±3 °C",
         "save_most": "Besparen voorop ±6 °C",
-        "off": "Uit",
-        "custom": "Aangepast bereik"
+        "off": "Uit"
       },
       "hotwater": {
         "next": "Volgende opwarming __when__",
@@ -434,7 +430,8 @@
       "charge_done": "Opgewarmd",
       "learning_accuracy": "Verfijnt de voorspellingen",
       "learning_steady": "Bevestigt over 3 dagen",
-      "heating_moved": "De verschuiving buitentemperatuur en binnentemperatuur van de verwarming staan nu op de kaart Verwarmingsprestaties. Kies hier een apparaat Warm water."
+      "heating_moved": "De verschuiving buitentemperatuur en binnentemperatuur van de verwarming staan nu op de kaart Verwarmingsprestaties. Kies hier een apparaat Warm water.",
+      "away_no_return": "Afwezig · __c__ °C · geen terugkomsttijd"
     },
     "hotwater_status": {
       "learning": "Leert je warmwatergebruik kennen",
@@ -630,19 +627,17 @@
       "offline_why": "Instellen gaat verder zodra Homey je warmtepomp weer bereikt.",
       "offline_act": "Controleer of je warmtepomp aan staat en verbonden is met je netwerk.",
       "learning_big": "Leert hoe je huis opwarmt",
-      "learning_day": "Dag __day__ van __of__",
-      "learning_why": "Autopilot meet hoe je huis opwarmt en afkoelt. Dat duurt ongeveer een week, en je temperatuur blijft zoals hij is.",
+      "learning_day": "Dag __day__ van ongeveer __of__",
+      "learning_why": "Autopilot meet hoe je huis opwarmt en afkoelt.",
       "learning_checking": "Controleert wat het geleerd heeft",
       "learning_checking_why": "Autopilot controleert of zijn voorspellingen drie dagen op rij kloppen voordat hij het overneemt.",
-      "done_big": "Autopilot bespaart",
+      "done_big": "Autopilot draait",
       "done_fact": "Houdt __target__ vast",
       "done_why": "Instellen is klaar. Autopilot houdt je temperatuur vast en verschuift warmte weg van de duurste uren. Je kunt deze widget verwijderen.",
       "settling_big": "Brengt je huis naar __target__",
       "first_result": "Eerste resultaat morgenochtend",
-      "settle_why": "Autopilot past je verwarming aan om __target__ te halen. Dat duurt meestal één tot twee weken.",
-      "settle_why_down": "Autopilot past je verwarming omlaag aan naar __target__. Dat duurt meestal één tot twee weken.",
-      "started_over": "Opnieuw begonnen",
-      "restarted_why": "Je hebt de thermostaat aangepast, dus Autopilot brengt je huis nu naar __target__. Dat duurt meestal één tot twee weken.",
+      "settle_why": "Autopilot past je verwarming aan om __target__ te halen.",
+      "settle_why_down": "Autopilot past je verwarming omlaag aan naar __target__.",
       "yesterday": "__temp__ gisteren",
       "stuck_why": "Autopilot heeft __target__ in twee weken niet gehaald. Er kan iets tegenwerken.",
       "stuck_warm_why": "Autopilot heeft je huis in twee weken niet naar __target__ gekregen. Er kan iets tegenwerken.",
@@ -659,7 +654,15 @@
       "check_why": "Autopilot controleert __n__ dagen of je warmtepomp __target__ zelf vasthoudt.",
       "check_why_raised": "Autopilot heeft je stooklijn verhoogd zodat je warmtepomp __target__ ook zelf vasthoudt. Dat wordt __n__ dagen gecontroleerd.",
       "check_why_lowered": "Autopilot heeft je stooklijn verlaagd zodat je warmtepomp __target__ ook zelf vasthoudt. Dat wordt __n__ dagen gecontroleerd.",
-      "check_why_you": "Je hebt je stooklijn aangepast. Autopilot controleert __n__ dagen of je huis nog __target__ vasthoudt."
+      "check_why_you": "Je hebt je stooklijn aangepast. Autopilot controleert __n__ dagen of je huis nog __target__ vasthoudt.",
+      "curve_raised": "Je stooklijn verhoogd __from__ → __to__",
+      "curve_lowered": "Je stooklijn verlaagd __from__ → __to__",
+      "curve_set_why": "Autopilot heeft de stooklijn ingesteld op basis van je laatste twee weken en meet nu hoe je huis opwarmt en afkoelt. Dag __day__ van ongeveer __of__.",
+      "curve_low": "Je stooklijn lijkt laag voor __target__: verschuiving ongeveer __to__, nu __from__.",
+      "curve_high": "Je stooklijn lijkt hoog voor __target__: verschuiving ongeveer __to__, nu __from__.",
+      "yesterday_when": "__temp__ gisteren, klaar __when__",
+      "target_down_why": "Je hebt de thermostaat lager gezet. Autopilot brengt je huis naar __target__.",
+      "target_up_why": "Je hebt de thermostaat hoger gezet. Autopilot brengt je huis naar __target__."
     }
   }
 }

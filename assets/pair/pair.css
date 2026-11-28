@@ -960,8 +960,8 @@ body {
 
 /* Comfort range step: tabs, an example day per range, its facts and what to expect. */
 .setup-range-tabs { margin: .9em 0 .4em; }
-/* Four ranges in one row: a long name wraps inside its segment instead of squeezing the others. */
-.setup-shell .setup-range-tabs button.setup-segment-option { min-height: 44px; padding: .4em .35em; line-height: 1.2; white-space: pre-line; overflow-wrap: break-word; word-break: normal; hyphens: manual; }
+/* Three ranges in one row: a long name wraps inside its segment instead of squeezing the others. */
+.setup-shell .setup-range-tabs button.setup-segment-option { min-height: 44px; padding: .4em .35em; line-height: 1.2; overflow-wrap: break-word; word-break: normal; hyphens: manual; }
 .setup-range { display: flex; flex-direction: column; gap: .6em; margin-bottom: 1em; }
 .setup-range-caption { margin: .4em 0 0; font-size: .82em; opacity: .7; }
 .setup-range-chart { display: block; width: 100%; height: auto; overflow: visible; }
@@ -981,6 +981,8 @@ body {
 .setup-range-facts li:first-child { border-top: 0; }
 .setup-range-facts li span { font-size: .85em; opacity: .72; line-height: 1.35; }
 .setup-range-facts b { font-size: 1.05em; font-variant-numeric: tabular-nums; }
+/* Heating setup's curve step: the facts, then the choice. */
+.setup-range-facts + .setup-choices { margin-top: 14px; }
 .setup-range-feel strong { display: block; font-size: .82em; opacity: .7; margin-bottom: .15em; }
 .setup-range-feel p { margin: 0; line-height: 1.45; }
 @media (prefers-color-scheme: dark) {
@@ -993,24 +995,6 @@ body {
   .setup-range-details { animation: setup-range-in .3s ease both; }
 }
 @keyframes setup-range-in { from { opacity: .35; } to { opacity: 1; } }
-/* Custom range: a warning, then one row per value with its unit and what it does. */
-.setup-range-custom { display: flex; flex-direction: column; gap: .2em; }
-.setup-range-warning { margin: 0 0 .5em; padding: .75em .85em; border-radius: 10px; background: rgba(196, 88, 13, .1); line-height: 1.45; font-size: .95em; }
-.setup-range-field { display: flex; flex-direction: column; gap: .35em; padding: .8em 0; border-top: 1px solid rgba(128, 128, 128, .2); }
-
-.setup-range-field:first-of-type { border-top: 0; }
-.setup-range-field-head { display: flex; align-items: center; justify-content: space-between; gap: .8em; }
-.setup-range-field-label { font-size: 1.02em; font-weight: 600; min-width: 0; line-height: 1.3; }
-.setup-range-field-hint { font-size: .93em; opacity: .78; line-height: 1.45; }
-.setup-range-input-box { display: inline-flex; align-items: center; gap: .35em; flex: none; }
-.setup-shell input.setup-range-input { width: 4.8em; min-height: 40px; padding: .4em .55em; border: 1px solid rgba(128, 128, 128, .35); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 1.02em; text-align: right; font-variant-numeric: tabular-nums; }
-.setup-range-unit { opacity: .75; min-width: 1.6em; }
-/* The standard ranges' values, one column each, so they read across like a small table. */
-.setup-range-field-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6em; margin-top: .15em; padding: .5em .6em; border-radius: 8px; background: rgba(128, 128, 128, .1); font-size: .85em; }
-.setup-range-field-presets > span { display: flex; flex-direction: column; gap: .1em; min-width: 0; }
-.setup-range-field-presets > span > span { opacity: .7; line-height: 1.25; }
-.setup-range-field-presets b { font-size: 1.08em; font-weight: 600; font-variant-numeric: tabular-nums; }
-@media (prefers-color-scheme: dark) { .setup-range-warning { background: rgba(232, 131, 58, .14); } }
 
 /* Hot water setup: When to charge (made-up days, without and with Autopilot). */
 .hwp-seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface); border: 1px solid var(--surface-border); border-radius: 10px; padding: 3px; margin: 0 0 .8em; }

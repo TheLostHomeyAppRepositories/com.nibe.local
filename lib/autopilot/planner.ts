@@ -1,19 +1,26 @@
 /** Planner v1: price shifting and weather feed-forward through the outdoor bias. Pure.
  *  Design: docs/autopilot-plan.md §7.3.
  *
- *  It minimises the cost at equal comfort (`fairCost`) inside the profile's band, so a plan
- *  that saves only by running the house cooler is worth nothing to it: that is not price
- *  shifting (§11). Comfort is the setpoint, not what the curve would have done, so the same
- *  search also acts on the forecast: it eases off before sun that would overheat the house
- *  (free heat; warmth above comfort is worth nothing) and, at a profile that values comfort
- *  above its price, warms ahead of a cold front the curve would lag behind.
+ *  One objective (`fairCost`): electricity bought, plus the comfort penalty at the mean price
+ *  (`comfortPenalty`), which charges exactly three things:
+ *  - `w` × H × each slot's squared distance from the setpoint × its hours (the profile's weight):
+ *    steadiness, symmetric, what each profile trades against price;
+ *  - H × each slot's distance below the setpoint × its hours, credited the same above it: warmth
+ *    taken is bought back and warmth given is worth what it cost, so the linear part of the losses
+ *    cancels and the cheapest plan centres on the setpoint rather than under it;
+ *  - the stored heat the plan ends short of the setpoint's steady state, bought back (ending warm is
+ *    not credited: the heat for it is already paid);
+ *  plus `firmPenalty` per kelvin off at a promised slot (Away's return at a time the owner gave).
+ *  The profile's band stays a hard bound.
  *
  *  Assumptions to replace with measurements:
- *  - Doing nothing holds comfort: the curve delivers `H·(comfort − te) − gains` kW. A bias moves
- *    that through the curve's 49 min lag: with a learned curve (curve.ts) by `heatPerSupplyK`
- *    kW per K of supply it changes there, which follows the curve's slope where the feed lands
- *    (0.44 to 0.77 K per K on the S1155, §3.3); without one by `lever` kW per K of bias. A curve
- *    tuned to the house would make `lever = H`; on the S1155 it measured ~0.45·H.
+ *  - Doing nothing holds `PumpCurve.heldAt` (shift-only: the target in force now less the level's
+ *    gap, level.ts `plannerGap`) for the whole horizon, or each slot's comfort without it: the curve
+ *    delivers `H·(heldAt − te) − gains` kW. A future target step (Away's return) is the shift's to
+ *    reach. A bias moves that through the curve's 49 min lag: with a learned curve (curve.ts) by
+ *    `heatPerSupplyK` kW per K of supply it changes there, which follows the curve's slope where the
+ *    feed lands (0.44 to 0.77 K per K on the S1155, §3.3); without one by `lever` kW per K of bias.
+ *    A curve tuned to the house would make `lever = H`; on the S1155 it measured ~0.45·H.
  *  - Electricity = heat / COP. With a trusted COP model (cop.ts) and the learned curve, each slot's
  *    heat is priced at the COP of the supply its bias gives, so a pre-heat pays for the warmer
  *    supply it needs; without them, at the constant `COP`. */
@@ -78,6 +85,11 @@ export interface PumpCurve {
      *  learned curve's real shape (steeper or flat where it is) rather than its local slope. No
      *  comfort bias (trim.ts). Live heating plans this way (live.ts). */
     shiftOnly?: boolean;
+    /** The indoor the curve plus the level hold at no shift, for the whole horizon: the target in
+     *  force less the level's gap (level.ts `plannerGap`). So the plan predicts the house as it is,
+     *  sizes a catch-up to the real gap, and plans any future target step as shift. Only where the
+     *  curve is taken to hold comfort (shift-only, the lever); without it, each slot's comfort. */
+    heldAt?: number;
     /** The learned COP (cop.ts); used only when trusted and with the learned curve, which gives
      *  the supply a slot runs at. */
     cop?: CopModel;
@@ -123,18 +135,17 @@ export function pumpHeat(house: HouseParams, comfort: number, te: number, curve:
         const moved = pump.supply && pump.heatPerSupplyK !== undefined
             ? pump.heatPerSupplyK * (supplyAt(pump.supply, curve) - supplyAt(pump.supply, te))
             : (pump.lever ?? house.heatLoss) * (te - curve);
-        P = house.heatLoss * (comfort - te) - house.gains + moved;
+        P = house.heatLoss * ((pump.heldAt ?? comfort) - te) - house.gains + moved;
     }
     return Math.min(max, Math.max(0, P)) * SLOT_H;
 }
 
 /** A setpoint per slot, and where it becomes a promise: Away ending at a time the owner gave
- *  (live.ts `setpointPath`). The plan should arrive at the setpoint there, not weigh it against
- *  the price: the profile's own weight (1.0 at Save more, which Away plans with) never pays for a
- *  warm-up whose heat partly leaks away before the return, and degree-hours alone barely see
- *  "0.4 K short for an hour". So at `firmFrom` each kelvin short costs the whole house's heat
- *  capacity, and heat owed from then on, `FIRM_WEIGHT` times what cures it. Among the ways to
- *  arrive, the cheapest still wins. */
+ *  (live.ts `setpointPath`). The plan should arrive at the
+ *  setpoint there, not weigh it against the price: a low profile weight never pays for a warm-up
+ *  whose heat partly leaks away before the return, and squared degrees alone barely see "0.4 K off
+ *  for an hour". So at `firmFrom` each kelvin off costs the whole house's heat capacity, and from
+ *  then on the weight is at least `FIRM_WEIGHT`. Among the ways to arrive, the cheapest still wins. */
 export interface SetpointPath {
     setpoints: number[];
     firmFrom?: number;
@@ -206,7 +217,7 @@ export interface Plan {
 }
 
 /** What comfort means to the planner: air at the setpoint every slot, and at the end the mass
- *  the curve would hold there in steady state (no sun). It is the setpoint, not a simulation of
+ *  the curve would hold there in steady state (no sun) at the last day's mean outdoor. It is the setpoint, not a simulation of
  *  doing nothing: that one counted the sun's overshoot as comfort, so easing off ahead of sun
  *  looked like making the house colder. It is not "from now" either: a reference starting at the
  *  current state ratcheted, each replan's bar rising with the last pre-heat. */
@@ -214,21 +225,22 @@ export type Reference = Pick<Simulation, 'ti' | 'tm'>;
 
 export function comfortReference(house: HouseParams, comfort: Comfort, forecast: ForecastSlot[]): Reference {
     const n = forecast.length;
-    const end = steadyState(house, comfortAt(comfort, n - 1), forecast[n - 1].te);
+    // The mass follows the day's mean outdoor, not the hour's: at the last slot's own, a horizon
+    // ending in the afternoon asked for less stored heat than one ending at night, and with only
+    // the shortfall charged a slab plan sat 0.2–0.3 K under the setpoint (closed-loop test).
+    const day = forecast.slice(Math.max(0, n - 96));
+    const end = steadyState(house, comfortAt(comfort, n - 1), day.reduce((a, f) => a + f.te, 0) / day.length);
     return {ti: forecast.map((_, k) => comfortAt(comfort, k)), tm: forecast.map(() => end.tm)};
 }
 
-/** Electricity bought, plus the warmth a plan leaves owing, bought back at the horizon's mean
- *  price times `weight`: degree-hours below comfort (H·Δt each) and stored heat short at the
- *  end. Running the house colder therefore saves nothing here; only buying the same comfort at
- *  cheaper hours does. A weight above 1 values comfort above its price, which is what makes a
- *  pre-heat ahead of a cold front worth buying. */
+/** The objective: electricity bought, plus the comfort penalty (`comfortPenalty`, kWh of heat)
+ *  at the horizon's mean price. */
 export function fairCost(house: HouseParams, sim: Simulation, reference: Reference, meanPrice: number,
                          weight: number | number[] = 1, firm?: number, cop = COP): number {
-    return sim.cost + owedHeat(house, sim, reference, weight, firm) / cop * meanPrice;
+    return sim.cost + comfortPenalty(house, sim, reference, weight, firm) / cop * meanPrice;
 }
 
-/** kWh charged per kelvin the air is short of the setpoint at a promised slot (`SetpointPath`). */
+/** kWh charged per kelvin the air is off the setpoint at a promised slot (`SetpointPath`). */
 export function firmPenalty(house: HouseParams): number {
     return FIRM_WEIGHT * (house.ci + house.cm);
 }
@@ -238,8 +250,8 @@ export function marginals(pump: PumpCurve, sim: Simulation, forecast: ForecastSl
     return sim.heat.map((q, k) => marginalElectricity(pump, q, sim.cop[k], sim.supply[k], forecast[k].te));
 }
 
-/** The COP owed heat is bought back at: the heat-weighted mean of the marginal rates, so heat
- *  saved and heat owed are valued alike. At the average COP instead, every coast looked like a
+/** The COP the comfort penalty's heat is priced at: the heat-weighted mean of the marginal rates,
+ *  so heat saved and heat owed are valued alike. At the average COP instead, every coast looked like a
  *  saving at a flat price, since the heat it saves costs the marginal rate. The constant `COP`
  *  without a trusted model. */
 export function buyBackCop(sim: Simulation, marginal: number[]): number {
@@ -248,23 +260,26 @@ export function buyBackCop(sim: Simulation, marginal: number[]): number {
     return heat > 0 && electricity > 0 ? heat / electricity : COP;
 }
 
-/** kWh of heat a plan leaves owing: each degree-hour colder than the reference (H·Δt), plus
- *  stored heat short at the end. Warmth above the reference counts for nothing and offsets
- *  nothing: a pre-heat is worth only what it carries into a coast. Letting surplus offset
- *  deficits (equal *average* comfort) made the closed-loop planner hold 24.5 °C all morning to
- *  pay for a cool evening, and crediting surplus outright made heat at any cheaper-than-mean hour
- *  look like a saving. */
-export function owedHeat(house: HouseParams, sim: Reference, reference: Reference, weight: number | number[] = 1,
-                         firm?: number): number {
+/** The comfort penalty, kWh of heat (the header's three terms):
+ *  - `w` (per K) × H × each slot's squared distance from the setpoint × its hours;
+ *  - H × each slot's degrees below the setpoint × its hours, less the same above it: linear and
+ *    symmetric, so warmth above is credited as cold below is bought back;
+ *  - the stored heat short of the reference at the end, bought back (`max(0, short)`);
+ *  - `firmPenalty` per kelvin off at a promised slot. */
+export function comfortPenalty(house: HouseParams, sim: Reference, reference: Reference, weight: number | number[] = 1,
+                               firm?: number): number {
     const n = sim.ti.length;
     const w = (k: number) => (typeof weight === 'number' ? weight : weight[k]);
-    let owed = w(n - 1) * Math.max(0, house.ci * (reference.ti[n - 1] - sim.ti[n - 1]) + house.cm * (reference.tm[n - 1] - sim.tm[n - 1]));
-    for (let k = 0; k < n; k++) owed += w(k) * house.heatLoss * SLOT_H * Math.max(0, reference.ti[k] - sim.ti[k]);
-    if (firm !== undefined && firm < n) owed += firmPenalty(house) * Math.max(0, reference.ti[firm] - sim.ti[firm]);
-    return owed;
+    let p = Math.max(0, house.ci * (reference.ti[n - 1] - sim.ti[n - 1]) + house.cm * (reference.tm[n - 1] - sim.tm[n - 1]));
+    for (let k = 0; k < n; k++) {
+        const off = sim.ti[k] - reference.ti[k];
+        p += house.heatLoss * SLOT_H * (w(k) * off * off - off);
+    }
+    if (firm !== undefined && firm < n) p += firmPenalty(house) * Math.abs(reference.ti[firm] - sim.ti[firm]);
+    return p;
 }
 
-/** Shift heat between slots through the bias, minimising the cost at equal comfort.
+/** Shift heat between slots through the bias, minimising `fairCost`.
  *
  *  While the pump's output is between zero and its ceiling, the house and curve are linear in
  *  the bias, so one impulse response gives every slot's effect on that cost and on indoor. A
@@ -296,10 +311,10 @@ export function planShift(house: HouseParams, comfort: Comfort, state: PlanState
     const prices = forecast.map((s) => s.price);
     const meanPrice = mean(prices);
     const reference = comfortReference(house, c, forecast);
-    // Heat owed is worth the profile's weight, and the firm weight from a promised return on.
+    // Distance from the setpoint costs the profile's weight, and at least the firm weight from a promise on.
     const firmFrom = typeof comfort === 'object' && !Array.isArray(comfort) ? comfort.firmFrom ?? n : n;
     const firm = firmFrom < n ? firmFrom : undefined;
-    const weight = forecast.map((_, k) => (k >= firmFrom ? Math.max(FIRM_WEIGHT, limits.comfortWeight) : limits.comfortWeight));
+    const weight = forecast.map((_, k) => (k >= firmFrom ? Math.max(FIRM_WEIGHT, limits.weight) : limits.weight));
     // Electricity per extra kWh of heat in each slot, at doing nothing's supply: with a learned COP
     // a warmer supply costs more than its own heat (`marginalElectricity`). Owed heat is bought
     // back at the same rate, so plan and baseline are scored alike.
@@ -340,8 +355,7 @@ export function planShift(house: HouseParams, comfort: Comfort, state: PlanState
         return r;
     };
     const moved = rq.reduce((a, b) => a + Math.abs(b), 0);
-    // Per unit bias at j: electricity cost, and heat owed (H·Δt per degree-hour, plus stored heat
-    // at the end). The objective is cost + mean price × max(0, owed) (`fairCost`).
+    // Per unit bias at j: electricity cost; the comfort penalty's change is `penaltyChange`.
     const costGrad = prices.map((_, j) => {
         let g = 0;
         const q = R(j).q;
@@ -371,8 +385,8 @@ export function planShift(house: HouseParams, comfort: Comfort, state: PlanState
         }
         return d;
     };
-    // The weight is per slot, inside `owedChange`.
-    const owedValue = meanPrice / cop;
+    // The weight is per slot, inside `penaltyChange`.
+    const penaltyValue = meanPrice / cop;
     // A move must win at least half the margin on the heat it moves, so a thin spread isn't chased.
     const threshold = (Number.isFinite(limits.margin) ? limits.margin : 1) / 2 * meanPrice / cop * moved;
 
@@ -383,8 +397,10 @@ export function planShift(house: HouseParams, comfort: Comfort, state: PlanState
     // bias in force back to zero. Starting from zero everywhere looks free but isn't: the ramp
     // forces each replan to climb back, so a closed loop never got a coast deeper than −6 K.
     // The ramp and warm start are on the shift: the bias in force and the previous plan, less
-    // the comfort bias under them.
-    const shiftNow = state.bias - held[0];
+    // the comfort bias under them. The shift in force is taken on the plan's 1 K grid: a tenth off
+    // it (the level's rounding, the outdoor moving while a restart read the held value back) would
+    // otherwise move the whole ramp by a step (the actuator ramps the rest, `fedValue`).
+    const shiftNow = Math.round(state.bias - held[0]);
     const biases = startingPoint(shiftNow, n, limits, previous?.map((b, k) => b - (held[k] ?? held[n - 1])));
     const ti = [...baseline.ti];
     const tm = [...baseline.tm];
@@ -393,19 +409,19 @@ export function planShift(house: HouseParams, comfort: Comfort, state: PlanState
         const r = R(j);
         for (let k = j; k < n; k++) { ti[k] += b * r.ti[k - j]; tm[k] += b * r.tm[k - j]; }
     });
-    const endShort = (dti: number, dtm: number) =>
-        Math.max(0, house.ci * (reference.ti[n - 1] - ti[n - 1] - dti) + house.cm * (reference.tm[n - 1] - tm[n - 1] - dtm));
-    /** Change in weighted heat owed if the bias at j moves by `step`. */
-    const owedChange = (j: number, step: number) => {
+    /** Change in the comfort penalty (`comfortPenalty`) if the bias at j moves by `step`. */
+    const penaltyChange = (j: number, step: number) => {
         const {ti: rti, tm: rtm} = R(j);
-        let d = weight[n - 1] * (endShort(step * rti[n - 1 - j], step * rtm[n - 1 - j]) - endShort(0, 0));
+        const end = house.ci * (reference.ti[n - 1] - ti[n - 1]) + house.cm * (reference.tm[n - 1] - tm[n - 1]);
+        let d = Math.max(0, end - step * (house.ci * rti[n - 1 - j] + house.cm * rtm[n - 1 - j])) - Math.max(0, end);
         for (let k = j; k < n; k++) {
-            const gap = reference.ti[k] - ti[k];
-            d += weight[k] * house.heatLoss * SLOT_H * (Math.max(0, gap - step * rti[k - j]) - Math.max(0, gap));
+            const off = ti[k] - reference.ti[k];
+            const dt = step * rti[k - j];
+            d += house.heatLoss * SLOT_H * (weight[k] * dt * (2 * off + dt) - dt);
         }
         if (firm !== undefined && firm >= j) {
-            const gap = reference.ti[firm] - ti[firm];
-            d += firmPenalty(house) * (Math.max(0, gap - step * rti[firm - j]) - Math.max(0, gap));
+            const off = ti[firm] - reference.ti[firm];
+            d += firmPenalty(house) * (Math.abs(off + step * rti[firm - j]) - Math.abs(off));
         }
         return d;
     };
@@ -439,10 +455,7 @@ export function planShift(house: HouseParams, comfort: Comfort, state: PlanState
         let best: {j: number; step: number; gain: number} | undefined;
         for (let j = 0; j < n; j++) {
             for (const step of [-STEP_K, STEP_K]) {
-                const electricity = electricityChange(j, step);
-                // Cheap bound first: owing can only add cost when warming (step > 0) is free of it.
-                if (-electricity <= threshold && step < 0) continue;
-                const gain = -(electricity + owedValue * owedChange(j, step));
+                const gain = -(electricityChange(j, step) + penaltyValue * penaltyChange(j, step));
                 if (gain <= threshold || (best && gain <= best.gain)) continue;
                 if (!shapeOk(j, biases[j] + step) || !bandOk(j, step)) continue;
                 best = {j, step, gain};

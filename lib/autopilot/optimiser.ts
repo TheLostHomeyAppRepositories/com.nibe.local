@@ -13,7 +13,8 @@
  *    filter (§4.5), taken here as the previous level blended with the new one.
  *  - Moves: hold the level or step to a neighbour each slot.
  *  - Cost per slot: price × electricity, at the learned COP once trusted (cop.ts); the planner's
- *    owed heat for each degree-hour below comfort (so both chase the same objective); a steep
+ *    comfort penalty, `w` per squared degree-hour off comfort and each degree-hour below it bought
+ *    back, above it credited (so both chase the same objective); a steep
  *    quadratic outside the band (§13's w_low and w_high); a small cost per level changed
  *    (w_ramp); and at the end the stored heat short of comfort, as the planner counts it.
  *  - The plan found is re-simulated through the planner's exact model (`simulate`) and scored
@@ -22,7 +23,7 @@
  *  It yields between time steps (`setImmediate` by default) and gives up after 5 s, returning
  *  the planner's plan. Pure apart from that clock. */
 import {HouseParams, solarGain} from './model';
-import {DEFAULT_PRESET, Limits, PRESETS, PresetId, limitsFor} from './presets';
+import {DEFAULT_PRESET, Limits, PresetId, presetLimits} from './presets';
 import type {PresetMemory} from './shadow';
 import {
     ForecastSlot, Plan, PlanState, PumpCurve, Simulation, buyBackCop, comfortReference, fairCost, marginals, planShift,
@@ -168,7 +169,8 @@ async function solve(input: OptimiserInput, pump: PumpCurve, planner: Plan,
     const meanPrice = mean(prices);
     const reference = comfortReference(house, comfort, forecast);
     const cop = buyBackCop(baseline, marginals(pump, baseline, forecast));
-    const owedRate = limits.comfortWeight * meanPrice / cop;
+    const heatRate = meanPrice / cop;
+    const penaltyRate = limits.weight * heatRate;
     const lo = baseline.ti.map((t) => Math.min(t, comfort - limits.lower));
     const hi = baseline.ti.map((t) => Math.max(t, comfort + limits.upper));
     const wBand = W_BAND * meanPrice;
@@ -233,7 +235,7 @@ async function solve(input: OptimiserInput, pump: PumpCurve, planner: Plan,
         const [ti2, tm2] = linear.step(ti, tm, u.b1, u.b2);
         const below = Math.max(0, lo[k] - ti2), above = Math.max(0, ti2 - hi[k]);
         const cost = u.paid
-            + owedRate * house.heatLoss * SLOT_H * Math.max(0, comfort - ti2)
+            + house.heatLoss * SLOT_H * (penaltyRate * (ti2 - comfort) ** 2 + heatRate * (comfort - ti2))
             + wBand * (below * below + above * above);
         return {cost, ti: ti2, tm: tm2};
     };
@@ -264,15 +266,16 @@ async function solve(input: OptimiserInput, pump: PumpCurve, planner: Plan,
         return {slots, ramp, d};
     };
 
-    // Terminal: stored heat short of comfort's steady state, bought back like owed heat.
+    // Terminal: stored heat short of comfort's steady state, at what it costs to buy.
     const values: Float32Array[] = new Array(decisions + 1);
     values[decisions] = new Float32Array(states);
     for (let c = 0; c < D_POINTS; c++) for (let j = 0; j < TM_POINTS; j++) for (let i = 0; i < TI_POINTS; i++) {
         const short = house.ci * (reference.ti[n - 1] - tiGrid[i]) + house.cm * (reference.tm[n - 1] - tmGrid[j]);
-        values[decisions][at(i, j, c)] = owedRate * Math.max(0, short);
+        values[decisions][at(i, j, c)] = heatRate * Math.max(0, short);
     }
     const [e11, e12, e21, e22, g11, g12, g21, g22] = linear.coefficients;
-    const owedPerK = owedRate * house.heatLoss * SLOT_H;
+    const penaltyPerK = penaltyRate * house.heatLoss * SLOT_H;
+    const owedPerK = heatRate * house.heatLoss * SLOT_H;
     for (let t = decisions - 1; t >= 0; t--) {
         const next = values[t + 1];
         const V = new Float32Array(states).fill(Infinity);
@@ -295,7 +298,7 @@ async function solve(input: OptimiserInput, pump: PumpCurve, planner: Plan,
                             tm = e21 * ti + e22 * tm + g21 * u.b1 + g22 * u.b2;
                             ti = ti2;
                             const below = ti < lo[u.k] ? lo[u.k] - ti : 0, above = ti > hi[u.k] ? ti - hi[u.k] : 0;
-                            total += u.paid + wBand * (below * below + above * above) + (ti < comfort ? owedPerK * (comfort - ti) : 0);
+                            total += u.paid + wBand * (below * below + above * above) + penaltyPerK * (ti - comfort) ** 2 + owedPerK * (comfort - ti);
                         }
                         let x = (ti - tiGrid[0]) / tiStep, y = (tm - tmGrid[0]) / tmStep;
                         x = x < 0 ? 0 : x > TI_POINTS - 1.000001 ? TI_POINTS - 1.000001 : x;
@@ -345,7 +348,7 @@ async function solve(input: OptimiserInput, pump: PumpCurve, planner: Plan,
     }
     const shift = biases.map((b, k) => b - held[k]);
     const plan = simulate(house, comfort, state, forecast, biases, pump);
-    const fair = fairCost(house, plan, reference, meanPrice, limits.comfortWeight, undefined, cop);
+    const fair = fairCost(house, plan, reference, meanPrice, limits.weight, undefined, cop);
     const done = {plannerFairCost: planner.fairCost, baselineFairCost: planner.baselineFairCost, planner, ms: clock.now() - clock.started};
     // The grid's own error can find a "saving" the exact model doesn't confirm (a few K of coast at
     // a flat price): as in the planner, a plan that doesn't beat doing nothing is doing nothing.
@@ -403,7 +406,7 @@ const round = (v: number, d = 3) => Math.round(v * 10 ** d) / 10 ** d;
 
 /** The DP for the shadow's preset, from the same state and forecast the preset planned from. */
 export async function shadowOptimise(input: ShadowDpInput, options: OptimiserOptions = {}): Promise<DpEntry> {
-    const limits = limitsFor(PRESETS[DP_PRESET]);
+    const limits = presetLimits(DP_PRESET);
     const trust = limits.forecastTrust;
     const forecast = input.forecast.map((s) => ({...s, sun: s.sun * trust, sunE: (s.sunE ?? 0) * trust, sunW: (s.sunW ?? 0) * trust}));
     const memory = input.memory ?? {bias: 0, curve: input.curveNow, plan: []};

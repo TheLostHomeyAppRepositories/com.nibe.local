@@ -15,7 +15,7 @@
  *  temperature (outdoor.ts `WIRED_TAU_H`). */
 import {HouseParams} from './model';
 import {ForecastSlot, PlanState, PumpCurve, planShift, simulate} from './planner';
-import {PRESETS, PresetId, limitsFor} from './presets';
+import {PresetId, presetLimits} from './presets';
 import {ClampReason, PumpThresholds, curveInput, fedValue} from './actuator';
 import {FLAG, History} from './history';
 import {WIRED_TAU_H, WiredModel, wiredModel} from './outdoor';
@@ -110,7 +110,7 @@ export function shadowStep(input: ShadowInput): ShadowOutput {
     const out: ShadowOutput = {presets: {}, baseline: [], memory: {}};
     const pump = input.pump ?? {};
     for (const id of SHADOW_PRESETS) {
-        const limits = limitsFor(PRESETS[id]);
+        const limits = presetLimits(id);
         const previous = input.memory[id] ?? {bias: 0, curve: input.curveNow ?? input.real, plan: []};
         const trust = limits.forecastTrust;
         const discounted = forecast.map((s) => ({...s, sun: s.sun * trust,

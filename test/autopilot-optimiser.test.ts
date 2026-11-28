@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {BUDGET_MS, DP_PRESET, STEP_SLOTS, houseStepper, optimise, shadowOptimise, shiftLevels} from '../lib/autopilot/optimiser';
 import {ForecastSlot, planShift, steadyState} from '../lib/autopilot/planner';
 import {stepHouse} from '../lib/autopilot/model';
-import {PRESETS, limitsFor} from '../lib/autopilot/presets';
+import {PRESETS, limitsFor, presetLimits} from '../lib/autopilot/presets';
 import {RADIATOR_HOUSE, SLAB_HOUSE} from './autopilot-house-sim';
 
 const peaked: ForecastSlot[] = Array.from({length: 96}, (_, k) => ({te: 2, sun: 0, price: k >= 66 && k < 78 ? 3 : 1}));
@@ -102,7 +102,7 @@ test('in shadow it plans the default preset from the preset\'s own state and log
     assert.equal(entry.ahead.length, 2);
     assert.ok(entry.cost <= entry.planner * 1.02 && entry.planner < entry.baseline, JSON.stringify(entry));
     // The planner it compares with is the shadow's own plan for that preset.
-    const own = planShift(house, 21, {...start, bias: 0}, peaked, limitsFor(PRESETS[DP_PRESET]));
+    const own = planShift(house, 21, {...start, bias: 0}, peaked, presetLimits(DP_PRESET));
     assert.ok(Math.abs(entry.planner - own.fairCost) < 1e-3);
 });
 

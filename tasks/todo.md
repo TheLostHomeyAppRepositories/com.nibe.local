@@ -4,7 +4,46 @@ Open work first. What has shipped is in the commits and in the **Releases** tabl
 [`docs/releases.md`](../docs/releases.md), the durable rules are in
 [`CLAUDE.md`](../CLAUDE.md), and the design write-ups are under [`docs/`](../docs).
 
-## Comfort trial from Monday 2026-11-30: ready by Sunday evening
+## Heating: working model, tested on the S1155 (2026-11-28)
+
+Decision gate: run it on the house against its own days before Autopilot. Save at about 1 % means
+heating Autopilot is not released and hot water ships alone. Design and reasons:
+docs/autopilot-control-loops.md and the summary artifact (claude.ai/artifact/8tdUqdrBeiui8w7PKhLy8M).
+
+- [ ] Mock the Setup card: curve recommendation (rough, firm, raised, ask), offsets as "+6", no
+  "Started over", no fixed durations (only the card's own estimate), Done "Autopilot is running".
+- [ ] **Level `b`**: one stored number, the BT1 bias that holds the setpoint at zero shift. Learns
+  from the planner's forecast misses over a day (hot water runs left out); before the model is
+  ready, from setpoint − 24 h mean. Starts from the house model's estimate.
+- [ ] **Planner predicts the house as it is** (zero shift holds the level, not the setpoint).
+- [ ] **One objective**: cost + w × Σ (indoor − target)², symmetric; w per profile (Comfort,
+  Balanced, Save).
+- [ ] **Target changes (thermostat, Away) reached within 24 h** in every profile, as far as the
+  pump can: firm weight from 24 h on. Never restarts Setup.
+- [ ] **Heat curve recommendation** in Setup: rough from Insights while learning, firm when the
+  model is ready; applied with the owner's "auto", asked otherwise. Curve check may move the
+  offset during Setup when the level is past its range.
+- [ ] **Delete**: trim (P and I), Setup hold and flat prices, `levelPush`/held shifts, owed heat,
+  comfort band per profile, "Started over".
+- [ ] Logs: hourly level, forecast vs measured, weight; daily mean error, spread, cost.
+- [ ] Tests, typecheck, validate, code review.
+- [ ] Back up heating history, model file and Autopilot stores. Hot water untouched.
+- [ ] Owner sets curve offset 3, then relaunch.
+- [ ] Watch the first day. Then Comfort a week, Save two weeks, nothing else changing; a separate
+  thermostat block (+0.5 °C a day, then back).
+
+### Phase 2 (after the house test, not now)
+
+- An advanced choice beyond Prioritize savings, for owners who accept more for less: a wider
+  swing, a lower average while prices are high (e.g. "cooler by up to X °C when the price is above
+  Y"). Custom was removed 2026-11-28.
+- Custom comes back as a **danger zone**: off by default, switched on deliberately, then the full
+  set of settings (comfort weight, swing, price threshold, the BT1 shift span for pre-heat and
+  ease-off), behind a warning that names what can go wrong: the temperature not holding, the
+  immersion heater starting on a deep pre-heat, the compressor stopping on a deep ease-off,
+  higher cost than before Autopilot.
+
+## Comfort trial from Monday 2026-11-30: superseded by the working model above
 
 A week on each comfort range (Comfortable 30 Nov, Save some 7 Dec, Save most 14 Dec), scored by
 `dev/comfort-trial.mjs` (smoke-tested on 20–26 Nov: runs, model found).

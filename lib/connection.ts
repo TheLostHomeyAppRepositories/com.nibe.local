@@ -185,6 +185,13 @@ export function describeModbusError(reason: any): {summary: string; code?: numbe
     return {summary: reason?.message ?? String(reason)};
 }
 
+/** A failed write as thrown: the readable summary, and the Modbus exception code when the pump
+ *  answered with one, so a caller can tell a pump refusing the value from one not answering
+ *  (live.ts `pumpRefused`). */
+function writeError(detail: {summary: string; code?: number}): Error {
+    return Object.assign(new Error(detail.summary), detail.code !== undefined ? {code: detail.code} : {});
+}
+
 const connections = new Map<string, PumpConnection>();
 
 // Which lane a wire request queues in. Writes are user-triggered and latency-sensitive; reads
@@ -1019,7 +1026,7 @@ export class PumpConnection {
             // from a register the pump refuses in its current state.
             this.log(`Error writing register ${address} (value ${raw}): ${detail.summary}`,
                 '\n  raw error:', safeJson(reason));
-            throw new Error(detail.summary);
+            throw writeError(detail);
         }
     }
 
@@ -1034,7 +1041,7 @@ export class PumpConnection {
             const detail = describeModbusError(reason);
             this.log(`Error writing register ${address} (values ${values.join(', ')}): ${detail.summary}`,
                 '\n  raw error:', safeJson(reason));
-            throw new Error(detail.summary);
+            throw writeError(detail);
         }
     }
 

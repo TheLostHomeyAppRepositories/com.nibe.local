@@ -93,7 +93,7 @@ export function heatingStatus(s: FeedSnapshot, now: number, t: Translate, time: 
     const test = s.mode === 'test';
     const say = (text: string) => (test ? t('test', {text}) : text);
     if (s.mode === 'off' && s.stopped !== 'feed_failed') return {status: 'off', reason: ''};
-    // Learning: no plan, or the trim alone while the model learns (live.ts `learn`).
+    // Learning: no plan, or the level alone while the model learns (live.ts `learn`).
     if (s.stopped === 'no_model' || (s.learning && !s.stopped)) {
         // Not read yet (just after a restart): nothing is known about learning.
         if (!learning) return {status: 'holding', reason: say(t('starting'))};
@@ -104,18 +104,18 @@ export function heatingStatus(s: FeedSnapshot, now: number, t: Translate, time: 
     if (s.startingUp) return {status: 'holding', reason: say(t('starting'))};
     if (s.stopped) return {status: 'paused', reason: say(t(`paused.${s.stopped}`))};
     if (s.neutral) return {status: 'holding', reason: say(t('range_off'))};
-    // Getting started (settling.ts): the level is held, nothing shifts for prices until the house
-    // is within the comfort range.
-    if (s.planReason === 'getting_started') return {status: 'holding', reason: say(t('getting_started'))};
+    // The level alone (live.ts `feedLevel`): no indoor reading, or the model's inputs not in yet.
+    if (s.noIndoor) return {status: 'holding', reason: say(t('no_indoor'))};
+    if (s.levelOnly) return {status: 'holding', reason: say(t('waiting'))};
     const biases = s.biases ?? [];
     const slot0 = s.slot ?? Math.floor(now / SLOT_MS);
     // Where in the plan "now" is: the plan was made at its slot's start.
     const at = Math.max(0, Math.min(biases.length, Math.floor(now / SLOT_MS) - slot0));
     const prices = (s.forecast ?? []).map((f) => f.price).slice(at);
     const clock = (k: number) => time((slot0 + k) * SLOT_MS);
-    // The plan's own shift, never the setpoint trim inside the bias: a house held up to its
-    // setpoint is not pre-heating for a price.
-    const shift = at < biases.length ? biases[at] : s.bias - (s.trim ?? 0);
+    // The plan's own shift, never the level inside the bias: a house held up to its setpoint is not
+    // pre-heating for a price.
+    const shift = at < biases.length ? biases[at] : s.bias - (s.level ?? 0);
     const sign = Math.abs(shift) < SHIFT_K ? 0 : Math.sign(shift);
     if (sign !== 0) {
         const end = runEnd(biases, at, sign);
