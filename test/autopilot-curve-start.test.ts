@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import Module from 'node:module';
 import {sProfile} from '../drivers/nibe_s/profile';
-import {DEFAULT_STEP_K, MAX_STEPS, OFFSET_RANGE, RECOMMEND_MIN_DAYS, REPEAT_DAYS, choiceAppliesStart, curveVerdict, ownerChangedSince, readCurveStore, startFineTune,
+import {DEFAULT_STEP_K, MAX_STEPS, OFFSET_RANGE, RECOMMEND_MIN_DAYS, REPEAT_DAYS, choiceAppliesStart, curveVerdict, readCurveStore, startFineTune,
     startCurve, startRecommendation, trimShiftFor} from '../lib/autopilot/curve-advice';
 
 const loader = Module as any;
@@ -201,18 +201,10 @@ test('during Away: no recommendation in Setup, nothing at a start', async () => 
     assert.deepEqual([writes.length, notes.length, store.get('autopilotLevel')], [0, 0, undefined]);
 });
 
-test('the first start may set the curve when the owner changed it after Autopilot\'s last write', () => {
+test('the start sets the curve on the owner\'s word even the day Autopilot last wrote it: the month\'s wait is Curve check\'s', () => {
     const at = {...base, level: levelFor(3), ranBefore: false, choice: 'auto' as const, away: false, today: 100};
-    // Autopilot wrote yesterday and nobody touched it since: the month's wait holds.
-    assert.equal(startCurve({...at, wrote: 99, changed: 99})!.write, false);
-    // The owner set it today, after that write: the start may set it again.
-    assert.equal(startCurve({...at, wrote: 99, changed: 100})!.write, true);
-});
-
-test('an owner change the same day as Autopilot\'s write counts when it came after it', () => {
-    const at = {...base, level: levelFor(3), ranBefore: false, choice: 'auto' as const, away: false, today: 100, wrote: 100, changed: 100};
-    assert.equal(startCurve({...at, ownerSince: false})!.write, false);
-    assert.equal(startCurve({...at, ownerSince: true})!.write, true);
+    assert.equal(startCurve(at)!.write, true);
+    assert.equal(startCurve({...at, choice: 'self'})!.write, false, '"Tell me" only tells');
 });
 
 test('Heating setup, a curve too low: what the recommendation stands on, recommended the whole way', () => {
@@ -250,17 +242,6 @@ test('Heating setup with too little history: no recommendation, the days it has 
     d.autopilotAway = () => false;
     d.autopilot.houseSummary = () => undefined;
     assert.equal(d.heatCurveStatus().wait, null);
-});
-
-test('ownerChangedSince: the owner\'s change against Autopilot\'s last write, to the minute', () => {
-    const base = readCurveStore(undefined);
-    assert.equal(ownerChangedSince(base), undefined, 'no change on record says nothing');
-    assert.equal(ownerChangedSince({...base, changedAt: 100}), true, 'a change with no write of Autopilot\'s is the owner\'s');
-    assert.equal(ownerChangedSince({...base, changedAt: 100, wroteAt: 200}), false);
-    assert.equal(ownerChangedSince({...base, changedAt: 300, wroteAt: 200}), true);
-    // A store from before wroteAt: Autopilot's change still in force dates its write.
-    assert.equal(ownerChangedSince({...base, changedAt: 100, adjusted: {day: 1, at: 200, from: 3, to: 7}}), false);
-    assert.equal(ownerChangedSince({...base, changedAt: 300, adjusted: {day: 1, at: 200, from: 3, to: 7}}), true);
 });
 
 test('choiceAppliesStart: "Set it for me" applies the start only live, and only with none in force', () => {

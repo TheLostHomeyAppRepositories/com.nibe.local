@@ -29,7 +29,7 @@ import {PeriodWatch, pricePeriods, startedTrigger} from './autopilot/heating-flo
 import {AWAY_UNTIL_SETTING, awayUntilLabel, readAwayUntil} from './autopilot/away';
 import {forecastCorrection} from './autopilot/outdoor';
 import {awayAt, handOver, readLevel} from './autopilot/level';
-import {CurveStore, DEFAULT_STEP_K, RECOMMEND_MIN_DAYS, RECOMMEND_WINDOW_DAYS, REPEAT_DAYS, curveVerdict, isNews, noteDay, ownerChangedSince, choiceAppliesStart, readCurveStore, startCurve, startFineTune, startRecommendation, trimShiftFor} from './autopilot/curve-advice';
+import {CurveStore, DEFAULT_STEP_K, RECOMMEND_MIN_DAYS, RECOMMEND_WINDOW_DAYS, REPEAT_DAYS, curveVerdict, isNews, noteDay, choiceAppliesStart, readCurveStore, startCurve, startFineTune, startRecommendation, trimShiftFor} from './autopilot/curve-advice';
 import {WidgetData, aimingFor, chargeBands, symmetricAxis, formatDuration, heatingSlots, niceAxis, shiftBars, stripLead, ticks, todaySlots} from './autopilot/widget';
 import {HotwaterUseData, TodayRow, hotwaterWeek, useRuns} from './autopilot/hotwater-use';
 import {TankWidgetData, tankChart} from './autopilot/hotwater-tank';
@@ -3026,7 +3026,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
             try {
                 await this.writeRegister(this.profile.registerByName[name], rec.to);
                 const now = Date.now();
-                await this.setStoreValue(CURVE_STORE, {...this.heatCurveStore(), offset: rec.to, changed: today, wrote: today, wroteAt: now, moved: {from: rec.from, to: rec.to},
+                await this.setStoreValue(CURVE_STORE, {...this.heatCurveStore(), offset: rec.to, changed: today, wrote: today, moved: {from: rec.from, to: rec.to},
                     told: undefined, adjusted: {day: today, at: now, from: rec.from, to: rec.to}, start: {day: today, from: rec.from, to: rec.to, applied: true}});
                 // The estimate, then the hand-over to the new curve: b and the ring move together, once.
                 if (!keepLevel) await this.setLevel(plan.level);
@@ -3057,9 +3057,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         if (!Number.isFinite(offset)) return undefined;
         const store = this.heatCurveStore();
         const today = dayNumber(Date.now());
-        const ownerSince = ownerChangedSince(store);
-        const plan = startCurve({...this.curveEstimate(), offset, ranBefore: false, choice, away: this.autopilotAway(), today,
-            wrote: store.wrote, changed: store.changed, ...ownerSince !== undefined ? {ownerSince} : {}});
+        const plan = startCurve({...this.curveEstimate(), offset, ranBefore: false, choice, away: this.autopilotAway(), today});
         return plan ? {plan, store, today} : undefined;
     }
 
@@ -3146,7 +3144,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
             }
             if (!failed) {
                 const now = this.heatCurveStore();
-                await this.setStoreValue(CURVE_STORE, {...now, offset: now.offset ?? advice.from, changed: today, wrote: today, wroteAt: Date.now(),
+                await this.setStoreValue(CURVE_STORE, {...now, offset: now.offset ?? advice.from, changed: today, wrote: today,
                     adjusted: {day: today, at: Date.now(), from: advice.from, to: advice.to}});
                 this.log(`Heat curve advice: offset ${advice.from} -> ${advice.to} (level ${advice.level.toFixed(2)} K, `
                     + `${advice.supplyK.toFixed(1)} K of supply).`);
@@ -3224,9 +3222,6 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         this.handOverLevel(trimShiftFor(to - from, facts.curveGain, facts.stepK)).catch(this.error);
         store.offset = to;
         store.changed = dayNumber(Date.now());
-        // Autopilot's own write read back (Curve check's: `adjusted` is that write) is not the
-        // owner's change: `ownerChangedSince` would otherwise lift the month's wait.
-        if (!(store.adjusted && store.adjusted.to === to)) store.changedAt = Date.now();
         store.moved = {from, to};
         store.told = undefined;
         // A change Autopilot made and someone has since changed again is no longer one to undo:

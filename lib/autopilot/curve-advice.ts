@@ -65,11 +65,6 @@ export interface CurveStore {
     offset?: number;
     /** The day the offset last changed, by anyone: samples before it describe the old curve. */
     changed?: number;
-    /** When it last changed by someone other than Autopilot, ms: tells an owner's change from
-     *  Autopilot's write the same day (`ownerChangedSince`). Autopilot's own write read back leaves it. */
-    changedAt?: number;
-    /** When Autopilot last wrote it, ms (`wrote` is its day). */
-    wroteAt?: number;
     /** That change, for Getting started (settling.ts) to show. */
     moved?: {from: number; to: number};
     /** The last advice told, so the same advice is not repeated for `REPEAT_DAYS`. */
@@ -240,12 +235,6 @@ export interface StartCurveInput extends RecommendInput {
     choice: CurveChoice;
     away: boolean;
     today: number;
-    /** The day Autopilot last wrote the offset (`CurveStore.wrote`). */
-    wrote?: number;
-    /** The day the offset last changed, by anyone (`CurveStore.changed`). */
-    changed?: number;
-    /** The owner changed the offset after Autopilot's last write, to the minute when known. */
-    ownerSince?: boolean;
 }
 
 /** What Autopilot heating's first start does with the curve (device.ts `applyStartCurve`), or
@@ -253,30 +242,19 @@ export interface StartCurveInput extends RecommendInput {
  *  thermostat is not the home target) or without a recommendation. `level`: b, the estimate at the
  *  offset in force, whatever else happens (a curve the owner already set right gets only the
  *  residual, never the estimate on the curve before it). `change`: the recommendation is a change.
- *  With "auto" and no write of Autopilot's own within `REPEAT_DAYS` it is written (`write`) and the
- *  level then handed over to it by `handOver` K, with the gain the steps were counted with. */
+ *  With "auto" it is written (`write`) and the level then handed over to it by `handOver` K, with
+ *  the gain the steps were counted with. No month's wait: that is for Curve check, which changes
+ *  the curve on its own. This runs only on the owner's word (Verify, Heating setup's Save), and
+ *  only with no start in force (`choiceAppliesStart`); the maintainer's 28 Nov setup was refused
+ *  because Autopilot had written the curve the same day. */
 export function startCurve(input: StartCurveInput):
     {advice: Advice; level: number; change: boolean; write: boolean; handOver: number} | undefined {
     if (input.ranBefore || input.away) return undefined;
     const advice = startRecommendation(input);
     if (!advice) return undefined;
     const change = advice.to !== advice.from;
-    // The month's wait is for Autopilot's own writes: once the owner has set the curve since, the
-    // first start may set it again (the maintainer's +3 on 28 Nov, a day after Autopilot's +7).
-    const ownerSince = input.ownerSince ?? (input.changed !== undefined && input.wrote !== undefined && input.changed > input.wrote);
-    const write = change && input.choice === 'auto'
-        && !(input.wrote !== undefined && input.today - input.wrote < REPEAT_DAYS && !ownerSince);
+    const write = change && input.choice === 'auto';
     return {advice, level: advice.level, change, write, handOver: write ? trimShiftFor(advice.to - advice.from, input.curveGain, input.stepK) : 0};
-}
-
-/** Whether the owner changed the offset since Autopilot last wrote it, for `startCurve`'s
- *  `ownerSince`: to the minute, the last change by someone else (`changedAt`) against Autopilot's
- *  last write (`wroteAt`, or `adjusted.at` for a store from before `wroteAt`). A change with no
- *  write of Autopilot's on record is the owner's; no change on record says nothing. */
-export function ownerChangedSince(store: CurveStore): boolean | undefined {
-    if (store.changedAt === undefined) return undefined;
-    const wrote = store.wroteAt ?? store.adjusted?.at;
-    return wrote === undefined || store.changedAt > wrote;
 }
 
 /** Whether Heating setup's "Set it for me" applies the start recommendation now
