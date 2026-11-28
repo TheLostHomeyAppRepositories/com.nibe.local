@@ -83,7 +83,18 @@ export interface PlanInput {
      *  `DUE_SLOTS`, it starts now: a replan that keeps pushing a due charge back, because the
      *  draws it waits for are late, ends up charging after them (2026-11-15). */
     due?: boolean;
+    /** Forecast error as a price (off when undefined). `overrun` is the mean heat, kWh, a draw runs
+     *  over its forecast by (the evening's `dailyP80 − daily`). An overrun at a draw slot that the
+     *  stored heat cannot cover is bought at that slot's price instead of the cheapest slot within
+     *  RISK_HORIZON_H before it; the plan pays the price gap per kWh of heat times the expected
+     *  overrun left uncovered, E[max(0, X − spare)] = overrun × exp(−spare / overrun) for an
+     *  exponential X. Where no earlier slot is cheaper it costs nothing. Candidate 2026-11-28, off
+     *  until tuned on real evenings (tasks/hotwater-savings-analysis.md). */
+    risk?: {overrun: number};
 }
+
+/** How far back a cheaper slot counts as where a rescued kWh could have been bought, hours. */
+export const RISK_HORIZON_H = 12;
 
 /** How far a due charge may have moved and still start on time. */
 export const DUE_SLOTS = 4;
@@ -215,6 +226,22 @@ export function plan(input: PlanInput): Plan {
     const minRunHeat = heatAt(tank, input.minC);
 
     const floor = reserve;
+    // Price gap of buying a kWh of heat at slot k rather than in the cheapest slot RISK_HORIZON_H before
+    // it (electricity per kWh heat at the plan's COP): what an unforecast draw at k costs when it
+    // forces a rescue there. Zero where no earlier slot is cheaper, and only draw slots can overrun.
+    const lookback = Math.round(RISK_HORIZON_H / SLOT_H), mean = input.risk?.overrun ?? 0;
+    const gap = new Float64Array(n);
+    if (mean > 0) {
+        for (let k = 0; k < n; k++) {
+            if (slots[k].draw <= 0) continue;
+            let cheapest = slots[k].price;
+            for (let j = Math.max(0, k - lookback); j < k; j++) cheapest = Math.min(cheapest, slots[j].price);
+            gap[k] = Math.max(0, slots[k].price - cheapest) / Math.max(1, charge.cop);
+        }
+    }
+    /** Expected cost of an overrun at slot k, with `level` kWh stored when its draw comes. */
+    const overrunCost = (k: number, level: number) =>
+        gap[k] > 0 ? gap[k] * mean * Math.exp(-Math.max(0, level - slots[k].draw - floor) / mean) : 0;
 
     // Heat left at the end is worth what it would cost to make at the horizon's typical price.
     const meanPrice = slots.reduce((s, x) => s + x.price, 0) / Math.max(1, n);
@@ -241,7 +268,7 @@ export function plan(input: PlanInput): Plan {
         const slot = slots[k], v = values[k + 1];
         const lost = lossAt(loss, kwh) * SLOT_H;
         const idleAfter = Math.max(0, kwh - slot.draw - lost);
-        const idle = below(kwh, slot.draw) * SHORTFALL_KR_PER_KWH + value(v, 0, idleAfter);
+        const idle = below(kwh, slot.draw) * SHORTFALL_KR_PER_KWH + overrunCost(k, kwh) + value(v, 0, idleAfter);
         let heat = INF, q = 0, el = 0;
         if ((c === 1 || !slot.reserved || (k === 0 && rescue)) && kwh < cap - 1e-9) {
             ({q, el} = step(kwh, cap));
@@ -251,7 +278,7 @@ export function plan(input: PlanInput): Plan {
             // loss for öre, to skip the price of a new start (2026-11-15: a 17 h 45 min charge).
             const ends = kwh + q >= cap - STEP_KWH;
             heat = el * (effective(slot, kw).price + (slot.adder ?? 0)) + (c === 0 ? START_KR : 0)
-                + below(kwh + q, slot.draw) * SHORTFALL_KR_PER_KWH + value(v, ends ? 0 : 1, after);
+                + below(kwh + q, slot.draw) * SHORTFALL_KR_PER_KWH + overrunCost(k, kwh + q) + value(v, ends ? 0 : 1, after);
         }
         // A running charge stops only at its target, which is at least the lowest allowed one.
         const mayStop = c === 0 || kwh >= minRunHeat - 1e-9 || heat === INF;

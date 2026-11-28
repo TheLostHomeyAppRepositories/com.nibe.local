@@ -268,3 +268,26 @@ test('creditEarly takes an early draw off the next hours, nearest first, and not
     assert.deepStrictEqual(creditEarly(draws, 0), draws);
     assert.deepStrictEqual(creditEarly(draws, NaN), draws);
 });
+
+test('risk: expected overrun fills more before a dear evening, and only then', () => {
+    // 15:00, stored just above the reserve, a dear evening draw: the plain plan fills what the forecast needs.
+    const slots = day(price, (h) => h >= 18 && h <= 19 ? 1.4 : 0).slice(60);
+    const base = input(slots, {stored: reserveKwh(60) + 0.3});
+    const plain = plan(base), risky = plan({...base, risk: {overrun: 4}});
+    const heat = (p: ReturnType<typeof plan>) => p.charges.reduce((s, c) => s + c.heat, 0);
+    assert.ok(heat(risky) > heat(plain) + 0.5, `risky ${heat(risky)} vs plain ${heat(plain)} kWh`);
+    assert.ok(risky.charges[0].targetC > plain.charges[0].targetC, 'hotter fill');
+    for (const c of risky.charges) assert.ok(hourOf(c.start + 60) < 16, `charge starts in the dear block at slot ${c.start}`);
+});
+
+test('risk: flat prices make the margin free, so the plan is unchanged', () => {
+    const slots = day(() => 2.5, evening);
+    const a = plan(input(slots)), b = plan({...input(slots), risk: {overrun: 2}});
+    assert.deepStrictEqual(b.charges.map((c) => [c.start, c.end]), a.charges.map((c) => [c.start, c.end]));
+});
+
+test('risk: off by default and with zero chance', () => {
+    const slots = day(price, evening);
+    const a = plan(input(slots)), b = plan({...input(slots), risk: {overrun: 0}});
+    assert.deepStrictEqual(b.charges.map((c) => [c.start, c.end]), a.charges.map((c) => [c.start, c.end]));
+});
