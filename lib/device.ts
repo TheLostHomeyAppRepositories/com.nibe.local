@@ -3001,8 +3001,9 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         await this.setStoreValue(HEATING_RAN_STORE, true).catch(this.error);
     }
 
-    /** The start recommendation, applied (`applyStartCurve`). */
-    private async startCurveOnce(name: string) {
+    /** The start recommendation, applied (`applyStartCurve`). `keepLevel`: Autopilot already runs,
+     *  so its level is learned, not the estimate; only the hand-over to the new curve moves it. */
+    private async startCurveOnce(name: string, keepLevel = false) {
         const raw = await this.readNamed(name);
         const offset = raw === null || raw === undefined ? NaN : Number(raw);
         if (!Number.isFinite(offset)) return;
@@ -3021,7 +3022,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
             try {
                 await this.writeRegister(this.profile.registerByName[name], rec.to);
                 // The estimate, then the hand-over to the new curve: b and the ring move together, once.
-                await this.setLevel(plan.level);
+                if (!keepLevel) await this.setLevel(plan.level);
                 await this.handOverLevel(plan.handOver);
                 await this.setStoreValue(CURVE_STORE, {...this.heatCurveStore(), offset: rec.to, changed: today, wrote: today, moved: {from: rec.from, to: rec.to},
                     told: undefined, adjusted: {day: today, at: Date.now(), from: rec.from, to: rec.to}, start: {day: today, from: rec.from, to: rec.to, applied: true}});
@@ -3032,7 +3033,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
             await this.homey.notifications.createNotification({excerpt: this.homey.__('autopilot.heating.curve.adjusted', tokens)}).catch(this.error);
             return;
         }
-        await this.setLevel(plan.level);
+        if (!keepLevel) await this.setLevel(plan.level);
         if (!plan.change || store.choice !== 'self') {
             this.log(`Heat curve at start: offset ${rec.from} kept (level ${rec.level.toFixed(2)} K).`);
             return;
@@ -3046,6 +3047,14 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
     async setCurveChoice(value: unknown) {
         if (value !== 'auto' && value !== 'self') throw new Error(`Unknown heat curve choice ${value}`);
         await this.setStoreValue(CURVE_STORE, {...this.heatCurveStore(), choice: value});
+        // "Set it for me" chosen while Autopilot already runs, with no start recommendation applied
+        // yet: the curve step showed one, so it is applied now (the maintainer's +3, 28 Nov: saving
+        // the step changed nothing and the level could not cover four steps). Thrown to the setup
+        // view if the pump refuses it.
+        const name = this.profile.autopilotFeed?.curveOffset;
+        if (value === 'auto' && name && this.heatingMode === 'live' && !this.heatCurveStore().start) {
+            await this.startCurveOnce(name, true);
+        }
     }
 
     /** Hourly, after the house fit: today's sample of the level, and the advice once it is steady.
@@ -3189,6 +3198,9 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         store.changed = dayNumber(Date.now());
         store.moved = {from, to};
         store.told = undefined;
+        // A change Autopilot made and someone has since changed again is no longer one to undo:
+        // its Undo would write a value nobody chose now (the maintainer's +3 over Autopilot's +7).
+        if (store.adjusted && store.adjusted.to !== to) store.adjusted = undefined;
     }
 
     /** Heating setup's Undo: the offset back to what it was before Autopilot changed it, and

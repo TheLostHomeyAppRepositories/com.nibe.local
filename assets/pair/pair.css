@@ -1054,3 +1054,6 @@ body {
       @keyframes ap-mark-spin { to { transform: rotate(360deg); } }
       @media (prefers-reduced-motion: reduce) { .ap-mark .ring { animation: none; } }
 /* autopilot-mark:end */
+
+/* Two links in one row (Change, Undo) need room between them. */
+.setup-shell button.setup-small-action + button.setup-small-action { margin-left: 1.2em; }

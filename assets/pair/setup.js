@@ -841,10 +841,12 @@ function NibeSetup(options) {
             var curve = st.curve || {choice: 'self'};
             var choice = ap.curve || curve.choice;
             var text = a(choice === 'auto' ? 'curve_auto' : 'curve_self');
-            if (curve.adjusted) text += ' · ' + a('curve_adjusted_row', {from: signed(curve.adjusted.from), to: signed(curve.adjusted.to)});
+            // Autopilot's change, while it is still the offset in force (a later change supersedes it).
+            var adjusted = curve.adjusted && (curve.offset === null || curve.offset === undefined || curve.offset === curve.adjusted.to) ? curve.adjusted : null;
+            if (adjusted) text += ' · ' + a('curve_adjusted_row', {from: signed(adjusted.from), to: signed(adjusted.to)});
             else if (curve.advice && curve.advice.to !== undefined && curve.offset !== null)
                 text += ' · ' + a('curve_advice_row', {from: signed(curve.offset), to: signed(curve.advice.to)});
-            var undo = curve.adjusted ? smallAction(a('curve_undo'), function () { busy(undo, async function () {
+            var undo = adjusted ? smallAction(a('curve_undo'), function () { busy(undo, async function () {
                 st.curve = await emit('heating_curve_undo'); ap.curve = 'self'; summary();
             }); }) : null;
             var curveRow = checkRow(true, a('row_curve'), text, smallAction(a('change'), function () {
