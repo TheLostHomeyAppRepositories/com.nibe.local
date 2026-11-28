@@ -23,14 +23,15 @@ const locale = JSON.parse(readFileSync('.homeycompose/locales/en.json', 'utf8'))
 const NOW = Date.parse('2026-11-27T10:00:00Z');
 const dayOf = (date: string) => Math.floor(Date.parse(`${date}T00:00:00Z`) / 86_400_000);
 
-function card(store: Record<string, unknown>, summary: unknown = {days: 15, needed: 5, day: 9, expect: 3, ready: true, missing: []}, target = 22.5) {
+function card(store: Record<string, unknown>, summary: unknown = {days: 15, needed: 5, day: 9, expect: 3, ready: true, missing: []}, target = 22.5,
+    indoor: {date: string; mean: number}[] = []) {
     const realNow = Date.now;
     Date.now = () => NOW;
     try {
         const d = Object.create(DeviceClass.prototype);
         Object.assign(d, {
             heatingMode: 'live',
-            autopilot: {houseSummary: () => summary, indoorDays: () => []},
+            autopilot: {houseSummary: () => summary, indoorDays: () => indoor},
             getStoreValue: (key: string) => store[key],
             getAvailable: () => true,
             hasCapability: () => false,
@@ -110,4 +111,13 @@ test('Done says Autopilot is running and what it holds', () => {
 test('no fixed durations anywhere on the card', () => {
     const widget = JSON.stringify(locale.autopilot.settle_widget);
     assert.doesNotMatch(widget, /one to two weeks|about a week/);
+});
+
+test('the graph shows only the days since Autopilot Setup started', () => {
+    const indoor = ['2026-11-20', '2026-11-24', '2026-11-25', '2026-11-26'].map((date) => ({date, mean: 22}));
+    const labels = (c: any) => c.chart?.days.map((d: any) => d.label);
+    // Started the 24th: the 25th is the first day scored, and the first one drawn.
+    assert.deepEqual(labels(card({autopilotSettling: {start: '2026-11-24', days: []}}, undefined, 22.5, indoor)), ['Wed', 'Thu']);
+    // Started today: nothing to draw yet.
+    assert.equal(card({autopilotSettling: {start: '2026-11-27', days: []}}, undefined, 22.5, indoor).chart, undefined);
 });

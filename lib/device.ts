@@ -2644,8 +2644,10 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         const setpoint = this.homeTarget() ?? NaN;
         const goal = Number.isFinite(setpoint) ? setpoint : state?.days[state.days.length - 1]?.setpoint ?? 0;
         const target = this.celsius(goal);
-        // The last two weeks' days, in every step: the story does not break between them.
-        const days = this.autopilot?.indoorDays(today, 14, timeZone, MIN_COVERAGE) ?? [];
+        // The days since Autopilot Setup started (`start`; the next day is the first scored), at most
+        // two weeks, in every step: the story does not break between them. Days before it are not
+        // Autopilot's: on day 1 they read as its work (the maintainer's 28 Nov restart).
+        const days = !state ? [] : (this.autopilot?.indoorDays(today, 14, timeZone, MIN_COVERAGE) ?? []).filter((d) => d.date > state.start);
         const graph = (extra: Record<string, unknown> = {}) => (days.length
             ? {chart: {days: days.map((d) => ({label: dayLabel(d.date), mean: d.mean})), target: goal, ...extra}} : {});
         const card = (big: string, tone: 'good' | 'warn' | '', fact: string, why: string, more: Record<string, unknown> = {}) =>
