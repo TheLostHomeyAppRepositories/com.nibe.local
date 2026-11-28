@@ -181,7 +181,9 @@ export function scoreDay(state: SettleState, reading: DayReading): {state: Settl
 /** Where the owner is. `ready`: the house model has met its readiness test. */
 export function stepOf(state: SettleState | undefined, ready: boolean): Step {
     if (state?.live) return 'done';
-    if (!ready) return 'learning';
+    // A stored state is made only once the model was ready: learning is behind it. The model
+    // loads a minute or two after a start, and the card must not fall back to step 1 meanwhile.
+    if (!ready && !state) return 'learning';
     return settleDone(state) ? 'calibrating' : 'settling';
 }
 

@@ -98,7 +98,8 @@ const later = (from: string, n: number) => new Date(Date.parse(`${from}T12:00:00
 
 test('settling hands over to calibrating, and the step follows', () => {
     let s: SettleState = {start: '2026-11-22', days: []};
-    assert.equal(stepOf(s, false), 'learning');
+    assert.equal(stepOf(undefined, false), 'learning');
+    assert.equal(stepOf(s, false), 'settling', 'a stored state is past learning, the model loading or not');
     assert.equal(stepOf(s, true), 'settling');
     s = scoreDay(s, day('2026-11-23', 22.4)).state;
     s = scoreDay(s, day('2026-11-24', 22.5)).state;

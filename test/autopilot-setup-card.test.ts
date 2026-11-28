@@ -121,3 +121,10 @@ test('the graph shows only the days since Autopilot Setup started', () => {
     // Started today: nothing to draw yet.
     assert.equal(card({autopilotSettling: {start: '2026-11-27', days: []}}, undefined, 22.5, indoor).chart, undefined);
 });
+
+test('a restart does not send the card back to Learning while the model loads', () => {
+    const c = card({autopilotSettling: {start: '2026-11-27', days: []}}, undefined as any);
+    assert.equal(c.empty, undefined);
+    assert.equal(c.step, 'Step 2 of 3');
+    assert.equal(c.status.text, 'First result tomorrow morning');
+});
