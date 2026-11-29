@@ -1085,6 +1085,7 @@
       "done_why": "Instellen is klaar. Autopilot houdt je temperatuur vast en verschuift warmte weg van de duurste uren. Je kunt deze widget verwijderen.",
       "settling_big": "Brengt je huis naar __target__",
       "first_result": "Eerste resultaat morgenochtend",
+      "first_result_on": "Eerste resultaat __day__ochtend",
       "settle_why": "Autopilot past je verwarming aan om __target__ te halen.",
       "settle_why_down": "Autopilot past je verwarming omlaag aan naar __target__.",
       "yesterday": "__temp__ gisteren",

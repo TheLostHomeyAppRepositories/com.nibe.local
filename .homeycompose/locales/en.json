@@ -640,6 +640,7 @@
       "done_why": "Setup is done. Autopilot keeps your temperature and moves heat away from expensive hours. You can remove this widget.",
       "settling_big": "Bringing your home to __target__",
       "first_result": "First result tomorrow morning",
+      "first_result_on": "First result __day__ morning",
       "settle_why": "Autopilot is adjusting your heating to reach __target__.",
       "settle_why_down": "Autopilot is adjusting your heating down to __target__.",
       "yesterday": "__temp__ yesterday",

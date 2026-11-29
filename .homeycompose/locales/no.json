@@ -640,6 +640,7 @@
       "done_why": "Oppsettet er ferdig. Autopilot holder temperaturen og flytter varme bort fra de dyreste timene. Du kan fjerne denne widgeten.",
       "settling_big": "Tar hjemmet ditt til __target__",
       "first_result": "Første resultat i morgen tidlig",
+      "first_result_on": "Første resultat __day__ morgen",
       "settle_why": "Autopilot justerer oppvarmingen for å nå __target__.",
       "settle_why_down": "Autopilot justerer oppvarmingen ned til __target__.",
       "yesterday": "__temp__ i går",

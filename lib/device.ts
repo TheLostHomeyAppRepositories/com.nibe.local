@@ -2683,7 +2683,14 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         if (step === 'settling') {
             const scored = state?.days ?? [];
             const settleWhy = (down: boolean, at = target) => t(down ? 'settle_why_down' : 'settle_why', {target: at});
-            if (!scored.length) return card(t('settling_big', {target}), '', t('first_result'), settleWhy(false), graph());
+            if (!scored.length) {
+                // The start day is never scored: the first result is the morning after the first full day.
+                const due = state ? after(state.start, 2) : today;
+                const fact = daysBetween(today, due) > 1
+                    ? t('first_result_on', {day: dateFormat(language, {weekday: 'long', timeZone: 'UTC'}).format(new Date(`${due}T12:00:00Z`))})
+                    : t('first_result');
+                return card(t('settling_big', {target}), '', fact, settleWhy(false), graph());
+            }
             const latest = scored[scored.length - 1];
             // A new home target since the last day scored (not a setback, not Away, which says
             // itself): the step carries on to it, which the planner reaches and the level moves to

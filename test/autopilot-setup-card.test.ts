@@ -126,7 +126,16 @@ test('a restart does not send the card back to Learning while the model loads', 
     const c = card({autopilotSettling: {start: '2026-11-27', days: []}}, null);
     assert.equal(c.empty, undefined);
     assert.equal(c.step, 'Step 2 of 3');
-    assert.equal(c.status.text, 'First result tomorrow morning');
+    assert.equal(c.status.text, 'First result Sunday morning');
+});
+
+test('the first result names its day: the start day is never scored', () => {
+    const first = (start: string) => card({autopilotSettling: {start, days: []}}).status.text;
+    // Started today (Friday): Saturday is the first full day, scored on Sunday morning.
+    assert.equal(first('2026-11-27'), 'First result Sunday morning');
+    assert.equal(first('2026-11-26'), 'First result tomorrow morning');
+    // A day missed its score: the next is still tomorrow, never a day gone by.
+    assert.equal(first('2026-11-20'), 'First result tomorrow morning');
 });
 
 test('while the history loads after a start, the card says it is loading', () => {

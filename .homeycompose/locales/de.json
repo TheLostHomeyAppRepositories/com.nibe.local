@@ -640,6 +640,7 @@
       "done_why": "Die Einrichtung ist fertig. Autopilot hält Ihre Temperatur und verlagert Wärme weg von den teuersten Stunden. Sie können dieses Widget entfernen.",
       "settling_big": "Bringt Ihr Haus auf __target__",
       "first_result": "Erstes Ergebnis morgen früh",
+      "first_result_on": "Erstes Ergebnis am __day__morgen",
       "settle_why": "Autopilot passt Ihre Heizung an, um __target__ zu erreichen.",
       "settle_why_down": "Autopilot regelt Ihre Heizung auf __target__ herunter.",
       "yesterday": "Gestern __temp__",
