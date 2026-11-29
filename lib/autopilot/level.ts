@@ -428,6 +428,17 @@ export function shiftLevel(state: LevelState, deltaK: number): LevelState {
     return Number.isFinite(deltaK) ? {...state, b: clamp(state.b + deltaK, LEVEL_RANGE)} : state;
 }
 
+/** An estimate replaced b (live.ts `ensureLevel`): the bias response starts again from no bias at
+ *  `slot`, as at a first feed. The response kept from before measured the house against the old b
+ *  and any hand-over made on it; carried past the estimate it credited the house with heat it never
+ *  got or lost (the maintainer's −4.4 K of cooling after a −14 K hand-over was undone, 29 Nov).
+ *  Without a response (no model yet) only the ring's read-outs go. */
+export function restartResponse(state: LevelState, slot: number): LevelState {
+    const {response, ...rest} = state;
+    const ring = state.ring.map(({x, ...s}) => s);
+    return response ? {...rest, ring, response: {slot: slot - 1, bias: 0, curve: 0, air: 0, mass: 0}} : {...rest, ring};
+}
+
 /** The heat curve offset moved (curve-advice.ts `trimShiftFor`): the curve now gives `−deltaK` of
  *  bias itself, so b moves by `deltaK` and the ring's levels with it, as if that heat had always
  *  come from the curve. The house's heat is unchanged, and so is the gap: the bias response moves

@@ -4,6 +4,7 @@ import {
     DEFAULT_BIAS_PER_K, DEFAULT_TAU_H, IMPLAUSIBLE_K, LEARN_KP, LEARN_SPEED, LEVEL_RANGE, LEVEL_SPEED, LEVEL_WINDOW, HOME_WINDOW, homeOf, LevelGains, LevelState, MAX_GAP, MIN_USABLE,
     gapOf, handOver, learningShift, levelGains, noteIdle, noteSlot, plannerGap, readLevel, readSlots, retarget, shiftLevel, startLevel,
     stepLevel, stepResponse, usableSlots, fedLevel, awayAt, AWAY_END_SLOTS, READ_WAIT_SLOTS,
+    restartResponse,
 } from '../lib/autopilot/level';
 import {stepHouse} from '../lib/autopilot/model';
 import {CURVE_TAU_H} from '../lib/autopilot/actuator';
@@ -387,4 +388,13 @@ test('the catch-up part stays within the plan and never points against it', asyn
     assert.deepEqual(priceShift(s), [0, 0, 0, -2, -2]);
     // Warming for Away's return: all price.
     assert.deepEqual(priceShift({...s, back: 1}), s.biases);
+});
+
+test('restartResponse: the bias response from no bias at the slot, the read-outs gone; none without the model', () => {
+    const ring = [{slot: 4, target: 22, b: 1, shift: 0, usable: true, ti: 22, busy: false, x: -4}];
+    const r = restartResponse({b: 1, ring, response: {slot: 4, bias: -13, curve: -13, air: -4, mass: -4}}, 3);
+    assert.deepEqual(r.response, {slot: 2, bias: 0, curve: 0, air: 0, mass: 0});
+    assert.equal(r.ring[0].x, undefined);
+    assert.equal(r.b, 1, 'b as it was');
+    assert.equal(restartResponse({b: 1, ring}, 3).response, undefined);
 });

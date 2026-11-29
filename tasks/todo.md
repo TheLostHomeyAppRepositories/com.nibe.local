@@ -194,6 +194,11 @@ listed here. TEMP(mem), the memory probe, is gone (`lib/mem-probe.ts` deleted, 0
   `autopilotLevelUnlearned`), so the maintainer's −13 K level, left by a Save that kept a wrong
   estimate, is replaced by the heat curve's estimate. Remove once it has run on the test Homey.
 
+- [ ] **TEMP(response restart)**, added 2026-11-29 (`lib/device.ts` `tempRestartResponse`, chained on
+  the same `loadLevel` hook): once (store flag `autopilotResponseRestarted`), restarts the level's bias
+  response from no bias at Saturday's Save (28 Nov 21:05 UTC). The unlearn above kept the response
+  shifted by the −14 K hand-over, so the level read a −4.4 K gap and fell. Remove once it has run.
+
 - [ ] **TEMP(settle restart)**, added 2026-11-28 (`lib/device.ts`, `onInit`): restarts Getting
   started from that day and dates savings from then, once (store flag `autopilotSettleRestart`),
   so the test house's Settling scores only days at +7 with the new model. Remove once it has run.

@@ -332,6 +332,18 @@ test('a level nothing has learned is the heat curve\'s estimate at the start, no
     assert.equal(state.level!.b, 0.9, 'and it is saved');
 });
 
+test('an estimate that replaces b restarts the bias response: the old one measured another b', async () => {
+    // The maintainer's 29 Nov: a −14 K hand-over undone by the estimate, its response kept, read −4.4 K of cooling.
+    const shifted = {slot: 10, bias: -13.1, curve: -13.1, air: -5, mass: -5};
+    const ring = [{slot: 10, target: 22.5, b: -13.1, shift: 0, usable: false, ti: 22, busy: false, x: -5}];
+    const {feed, state} = harness({setpoint: 22.5, level: {b: -13.1, ring, response: shifted}, estimate: 0.86});
+    feed.start();
+    await feed.cycle();
+    assert.equal(state.level!.b, 0.9);
+    assert.ok(state.level!.response!.air >= 0 && state.level!.response!.mass >= 0, 'from no bias, not the old −5 K');
+    assert.ok(state.level!.ring.every((s) => s.x === undefined || s.x >= 0), 'the old read-outs go');
+});
+
 test('a level nothing has learned waits for the heat curve\'s estimate: held, nothing learned on it', async () => {
     let estimate: number | undefined;
     const {feed, state, advance} = harness({setpoint: 22.5, level: {b: -13.1, ring: []}, estimate: () => estimate});

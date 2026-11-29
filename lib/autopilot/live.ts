@@ -17,7 +17,7 @@ import {SupplyCurve, curveInputFor} from './curve';
 import {effectivePrice} from './solar-surplus';
 import {Limits, PROFILE_WEIGHT, PresetId} from './presets';
 import {SLOT_MS, slotOf} from './prices';
-import {LevelGains, LevelState, biasPerK, fedLevel, handOver, gapOf, learningShift, levelGains, levelOf, noteIdle, noteSlot, plannerGap, readSlots, retarget, startLevel, stepLevel} from './level';
+import {LevelGains, LevelState, biasPerK, fedLevel, handOver, gapOf, learningShift, levelGains, levelOf, noteIdle, noteSlot, plannerGap, readSlots, restartResponse, retarget, startLevel, stepLevel} from './level';
 
 /** `test` plans and reports without writing; `live` feeds BT1. */
 export type LiveMode = 'off' | 'test' | 'live';
@@ -1123,7 +1123,14 @@ export class HeatingFeed {
         if (stored?.ring.some((s) => s.usable)) this.levelState = stored;
         else if (this.hooks.estimateLevel) {
             const estimate = this.hooks.estimateLevel();
-            if (estimate !== undefined && Number.isFinite(estimate)) this.levelState = {...stored ?? {ring: []}, b: levelOf(estimate)};
+            if (estimate !== undefined && Number.isFinite(estimate)) {
+                const b = levelOf(estimate);
+                // A b moved by half a kelvin or more restarts the bias response: the old one measured the
+                // house against another b (a hand-over made on a wrong estimate). A re-estimate that only
+                // rounds differently keeps the history the house really had.
+                this.levelState = stored && Math.abs(stored.b - b) >= 0.5
+                    ? {...restartResponse(stored, slotOf(this.hooks.now())), b} : {...stored ?? {ring: []}, b};
+            }
             else {
                 this.estimatePending = true;
                 this.levelState = stored ?? {ring: [], b: 0};

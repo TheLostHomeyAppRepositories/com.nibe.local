@@ -28,7 +28,7 @@ import {HeatingStatus, heatingStatus, learningText, priceShift} from './autopilo
 import {PeriodWatch, pricePeriods, startedTrigger} from './autopilot/heating-flows';
 import {AWAY_UNTIL_SETTING, awayUntilLabel, readAwayUntil} from './autopilot/away';
 import {forecastCorrection} from './autopilot/outdoor';
-import {awayAt, handOver, readLevel} from './autopilot/level';
+import {awayAt, handOver, readLevel, restartResponse} from './autopilot/level';
 import {CurveStore, DEFAULT_STEP_K, RECOMMEND_MIN_DAYS, RECOMMEND_WINDOW_DAYS, REPEAT_DAYS, curveVerdict, isNews, noteDay, choiceAppliesStart, readCurveStore, startCurve, startFineTune, startRecommendation, trimShiftFor} from './autopilot/curve-advice';
 import {WidgetData, aimingFor, chargeBands, symmetricAxis, formatDuration, heatingSlots, niceAxis, shiftBars, stripLead, ticks, todaySlots} from './autopilot/widget';
 import {HotwaterUseData, TodayRow, hotwaterWeek, useRuns} from './autopilot/hotwater-use';
@@ -2186,7 +2186,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
                 return Number.isFinite(v) && v > 0 ? v : undefined;
             },
             saveWarming: (at) => { (at === undefined ? this.unsetStoreValue(WARMING_STORE) : this.setStoreValue(WARMING_STORE, at)).catch(this.error); },
-            loadLevel: () => this.tempUnlearnLevel(this.storedLevel()), // TEMP(level unlearn)
+            loadLevel: () => this.tempRestartResponse(this.tempUnlearnLevel(this.storedLevel())), // TEMP(level unlearn), TEMP(response restart)
             estimateLevel: () => this.curveLevelEstimate(),
             loadResume: () => readResume(this.getStoreValue(RESUME_STORE)),
             saveResume: (resume) => { this.setStoreValue(RESUME_STORE, resume).catch(this.error); },
@@ -3019,6 +3019,22 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         this.setStoreValue('autopilotLevelUnlearned', 1).catch(this.error);
         this.log(`Level: marked unlearned once (b ${level.b.toFixed(2)} K), to be estimated at the curve in force.`);
         return unlearned;
+    }
+
+    /** TEMP(response restart): the unlearn above put b back at the estimate but kept the bias response
+     *  shifted by Saturday's −14 K hand-over, so the level counted ~−4.4 K of cooling that never
+     *  happened and fell (29 Nov). Once, the response starts again from no bias at that Save (28 Nov
+     *  21:05 UTC) and is stepped through the slots fed since. Remove with the other TEMP code. */
+    private tempRestartResponse(level: ReturnType<typeof readLevel>) {
+        if (!level || this.getStoreValue('autopilotResponseRestarted') === 1) return level;
+        // Not before the ring's oldest slot: stepResponse would take a response from before it as lost
+        // and start it at the ring's mean bias held long.
+        const oldest = Math.min(...level.ring.map((s) => s.slot));
+        const restarted = restartResponse(level, Math.max(slotOf(Date.parse('2026-11-28T21:05:00Z')), Number.isFinite(oldest) ? oldest : -Infinity));
+        this.setStoreValue(LEVEL_STORE, restarted).catch(this.error);
+        this.setStoreValue('autopilotResponseRestarted', 1).catch(this.error);
+        this.log(`Level: bias response restarted once from Saturday's Save (b ${level.b.toFixed(2)} K kept).`);
+        return restarted;
     }
 
     /** Whether the level has learned on live slots: its estimate is then replaced, never reused. */
