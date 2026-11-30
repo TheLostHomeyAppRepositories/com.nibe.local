@@ -6,7 +6,7 @@ import {TankTrace} from './autopilot/tank-trace';
 import {IndoorConfig, averageSensors, cleanIndoorConfig, readOnlyIndoorConfig, selectedReadings, withApi} from './indoor-sensors';
 import {Controls, AutopilotCollector, LOCATION_SETTING, OUTDOOR_SENSOR_SETTING} from './autopilot/collector';
 import {BACKFILL_FIELDS, BackfillField, LogSource, anyLogRead, backfillSources, fetchHeatingInsights} from './autopilot/heating-insights';
-import {newHistoryFileName} from './autopilot/store-file';
+import {appendLine, newHistoryFileName, trimLines} from './autopilot/store-file';
 import {DEFAULT_BASE_C, seasonCurve} from './autopilot/season';
 import {priceHistoryFor} from './gateway-price-history';
 import {weatherFor} from './gateway-weather';
@@ -44,6 +44,8 @@ import {COP} from './autopilot/planner';
 import {Edge, FORECAST_SLOTS, BlockedBy, HeatingDay, analyticsSmartMode, heatingBlock, reserveBucket} from './autopilot/analytics';
 import {SOLAR_SETTING, SolarSurplus, readSolarAnswer, solarOn} from './autopilot/solar-surplus';
 import {PlannedCharge, PumpRound, mainStatusText, savedBusy, spanText} from './autopilot/orchestrator';
+import {HeatingCall, OrchestratorShadow, ORCHESTRATOR_SHADOW_SETTING, SHADOW_DELAY_MS, SHADOW_KEEP, orchestratorShadowLogName}
+    from './autopilot/orchestrator-shadow';
 import {DayPlanData, dayPlanData} from './autopilot/day-plan';
 import {Device} from 'homey';
 import net from 'net';
@@ -1730,7 +1732,15 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
                     this.setCapabilityValue(AUTOPILOT_REASON_CAPABILITY, text).catch(this.error);
             },
             preheat: (slot) => this.round().preheat(slot),
-            replanned: (charges) => this.publishCharges(charges, live() !== 'live'),
+            replanned: (charges, input, own) => {
+                this.publishCharges(charges, live() !== 'live');
+                // The shadow never stops hot water's step (orchestrator-shadow.ts).
+                try {
+                    this.orchestratorShadow().noteHotwater({slot: input.slot, input, charges, own});
+                } catch (error: any) {
+                    this.log('Autopilot orchestrator shadow: could not take hot water\'s plan:', error?.message ?? error);
+                }
+            },
         });
         // A charge's own draw is what the meter would otherwise export: added back to the live reading.
         this.solarSurplus().draw(this, () => number(spec.power));
@@ -2168,6 +2178,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
                 if (!this.solarAllowed()) return input;
                 return {...input, forecast: surplusPrices(input.forecast, slot, this.solarSurplus().forUser('heating', slot), input.lever)};
             },
+            plannedWith: (call) => this.noteShadowHeating(call),
             // The thermostat is the goal (level.ts): Away sets it to the Away temperature.
             setpoint: () => {
                 const v = Number(this.getCapabilityValue('target_temperature'));
@@ -2245,6 +2256,57 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         this.roundOff?.();
         this.roundOff = this.round().onCharges(() => this.heatingFeed?.replanSoon());
         this.syncHeatingFeed();
+    }
+
+    /** This pump's orchestrator shadow (orchestrator-shadow.ts): v3 beside the plan round. */
+    private orchestratorShadow(): OrchestratorShadow {
+        return OrchestratorShadow.for(this.host());
+    }
+
+    private shadowTimer?: NodeJS.Timeout;
+    private shadowWhy?: string;
+
+    /** Heating just planned: the shadow runs on this slot's calls a minute later, once hot water's
+     *  replan around heating has landed too. Off with the app setting, without a release. It reads
+     *  snapshots only and writes nothing but its own log (docs/orchestrator.md "The shadow"). */
+    private noteShadowHeating(call: HeatingCall) {
+        if (this.homey.settings.get(ORCHESTRATOR_SHADOW_SETTING) === false) return;
+        this.orchestratorShadow().noteHeating(call);
+        if (this.shadowTimer) return;
+        this.shadowTimer = this.homey.setTimeout(() => {
+            this.shadowTimer = undefined;
+            try {
+                this.runOrchestratorShadow();
+            } catch (error: any) {
+                this.log('Autopilot orchestrator shadow failed:', error?.message ?? error);
+            }
+        }, SHADOW_DELAY_MS);
+    }
+
+    private runOrchestratorShadow() {
+        const shadow = this.orchestratorShadow();
+        const out = shadow.run(this.clock, () => Date.now());
+        if (!out) return;
+        if ('skip' in out) {
+            if (out.skip.startsWith('failed')) this.log(`Autopilot orchestrator shadow: ${out.skip} (${shadow.failed} so far).`);
+        } else {
+            if (out.why && out.why !== this.shadowWhy) this.log(`Autopilot orchestrator shadow: ${out.why} (${out.ms} ms).`);
+            this.shadowWhy = out.why;
+        }
+        const name = orchestratorShadowLogName(this.host());
+        appendLine(name, 'skip' in out ? {at: new Date().toISOString(), ...out} : out)
+            .then(async () => {
+                if (++this.shadowLines > SHADOW_KEEP + 96) this.shadowLines = await trimLines(name, SHADOW_KEEP);
+            })
+            .catch((error: any) => this.log('Autopilot orchestrator shadow: log write failed:', error?.message ?? error));
+    }
+
+    private shadowLines = 0;
+
+    /** Heating stopped: no round on its last call. */
+    private stopOrchestratorShadow() {
+        if (this.shadowTimer) this.homey.clearTimeout(this.shadowTimer);
+        this.shadowTimer = undefined;
     }
 
     /** This pump's plan round (orchestrator.ts). */
@@ -2381,6 +2443,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         this.heatingFeed = null;
         this.roundOff?.();
         this.roundOff = undefined;
+        this.stopOrchestratorShadow();
         if (this.role === 'heating') this.round().setHeating(undefined);
     }
 
@@ -5027,6 +5090,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         if (this.takeoverTimer) this.homey.clearTimeout(this.takeoverTimer);
         this.tankTrace?.stop(); // TEMP(tank trace)
         this.roundOff?.();
+        this.stopOrchestratorShadow();
         if (this.dayTypeTimer) this.homey.clearTimeout(this.dayTypeTimer);
         this.savingsStopped = true;
         if (this.savingsTimer) this.homey.clearTimeout(this.savingsTimer);
@@ -5061,6 +5125,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         if (this.takeoverTimer) this.homey.clearTimeout(this.takeoverTimer);
         this.tankTrace?.stop(); // TEMP(tank trace)
         this.roundOff?.();
+        this.stopOrchestratorShadow();
         this.homey.settings.unset(`autopilotHotwaterFile.${this.getData().id}`);
         this.homey.settings.unset(`autopilotHistoryFile.${this.getData().id}`);
         this.log('Nibe device has been deleted');

@@ -91,6 +91,10 @@ export interface PlanInput {
      *  exponential X. Where no earlier slot is cheaper it costs nothing. Candidate 2026-11-28, off
      *  until tuned on real evenings (tasks/hotwater-savings-analysis.md). */
     risk?: {overrun: number};
+    /** Per kWh of electricity, added to the price heat left at the end is valued at: the
+     *  orchestrator shadow's mean adder, so heat made later is priced at what it costs the pump as
+     *  a whole, and pushing a charge past the horizon never looks free. Never set live. */
+    endAdder?: number;
 }
 
 /** How far back a cheaper slot counts as where a rescued kWh could have been bought, hours. */
@@ -244,7 +248,8 @@ export function plan(input: PlanInput): Plan {
         gap[k] > 0 ? gap[k] * mean * Math.exp(-Math.max(0, level - slots[k].draw - floor) / mean) : 0;
 
     // Heat left at the end is worth what it would cost to make at the horizon's typical price.
-    const meanPrice = slots.reduce((s, x) => s + x.price, 0) / Math.max(1, n);
+    // With the orchestrator shadow's adders (`endAdder`), what the compressor time costs too.
+    const meanPrice = slots.reduce((s, x) => s + x.price, 0) / Math.max(1, n) + (input.endAdder ?? 0);
     const terminal = (kwh: number) => -kwh * meanPrice / Math.max(1, charge.cop) * 0.9;
 
     // V[k][c][s]: cost from slot k on, c = charging (0/1), s = stored level. Read between levels

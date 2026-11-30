@@ -176,6 +176,14 @@ allows somewhat longer or deeper ease-offs.
   logger, to check whether a mix of ti and tm tracks it. Without that, a wrong tm directly allows
   colder air.
 
+## Orchestrator shadow (built 2026-11-30, [docs/orchestrator.md](../docs/orchestrator.md))
+
+- [x] Requests, allocation and scoring, pure (`lib/autopilot/orchestrator-shadow.ts`), with tests.
+- [x] Wired read-only beside the plan round; log `/userdata/orchestrator-shadow-<host>.jsonl`.
+- [x] Joint replay mode `v3`: within ±0.5 % of today on 27–29 Nov.
+- [ ] Relaunch with the maintainer's OK; then fetch the log daily and add a section to the test log.
+- [ ] Find why each round's score predicts ~2 kr the closed loop doesn't realize, before any switch-over.
+
 ## Before the release: drop temporary test code
 
 Run `grep -rn "TEMP(" lib drivers app.ts api.ts widgets assets` before packaging; each hit is

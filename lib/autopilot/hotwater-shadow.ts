@@ -98,6 +98,9 @@ export interface ShadowStepInput {
     /** The slots heating pre-heats in (orchestrator.ts `PumpRound.preheat`): a charge goes
      *  there only when it must. */
     preheat?: Set<number>;
+    /** Per slot from `slot`, a price on top of each kWh charged, in place of `preheat`'s: the
+     *  orchestrator shadow's heating values (orchestrator-shadow.ts). Never set live. */
+    adders?: number[];
 }
 
 export interface ShadowEntry {
@@ -186,7 +189,8 @@ function planFrom(input: ShadowStepInput): Planned | {skip: string} {
     const draws = creditEarly(drawsFor(slots.map((k) => input.dayTypeOf ? profileFor(model, input.dayTypeOf(k * SLOT_MS)) : profile),
         times.map((c) => c.hour), undefined, times.map((c) => Math.floor((c.minute ?? 0) / 15))), input.early ?? 0);
     const charging = (now.powerW ?? 0) > 0;
-    const adders = preheatAdders(slots, slots.map((k) => input.prices.get(k)!.price), input.preheat);
+    const adders = input.adders ? slots.map((_, j) => input.adders![j] ?? 0)
+        : preheatAdders(slots, slots.map((k) => input.prices.get(k)!.price), input.preheat);
     const p = plan({
         slots: slots.map((k, j) => {
             const price = input.prices.get(k)!;
@@ -197,6 +201,7 @@ function planFrom(input: ShadowStepInput): Planned | {skip: string} {
         topC: now.top, tank: input.tank, charge: model.charge, loss: model.loss,
         reserve: reserveKwh(input.reserveLitres ?? DEFAULT_RESERVE_LITRES), minC: MIN_C, maxC: input.maxC ?? MAX_C,
         due: input.dueAt !== undefined && input.dueAt <= slot * SLOT_MS,
+        ...input.adders ? {endAdder: input.adders.reduce((a, b) => a + b, 0) / Math.max(1, input.adders.length)} : {},
     });
     return {slots, plan: p, charging, profile, draws};
 }
@@ -815,7 +820,8 @@ export interface HotwaterHooks {
     /** The plan round (orchestrator.ts): the slots from `slot` heating pre-heats in, and this
      *  slot's planned charges, published after each replan. */
     preheat?(slot: number): Set<number> | undefined;
-    replanned?(charges: ChargeFacts[]): void;
+    /** With the step's input and hot water's own plan (on a trial B day not the charges), for the orchestrator shadow (orchestrator-shadow.ts): read only. */
+    replanned?(charges: ChargeFacts[], input: ShadowStepInput, own?: {charges: ChargeFacts[]; stored: number[]}): void;
     /** What setup asked a home with a short history, the learner's prior; undefined if not asked. */
     household(): Household | undefined;
     /** An analytics event (lib/analytics.ts `track`): a no-op without the owner's consent. */
@@ -1387,7 +1393,7 @@ export class HotwaterAutopilot {
             return this.writeLine({slot: slotOf(at), at: new Date(at).toISOString(), skip: out.skip,
                 litres: now.litres, top: now.top, produced: now.produced, ctx} satisfies ShadowSkip);
         }
-        this.hooks.replanned?.(out.charges);
+        this.hooks.replanned?.(out.charges, input, 'skip' in planned ? undefined : planned);
         // Plan vs actual holds a day to its first plan from local midnight, as heating's: the night's
         // charges count, and the day matches Homey Energy. Up to 2026-11-25 it was the 07:00 morning
         // plan, so a 06:00 run fell outside. Offered once a date: a midnight plan with no charge stays

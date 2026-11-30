@@ -674,3 +674,15 @@ test('a restart without the model feeds the plan in force within its own limits,
     assert.deepEqual(readResume({slot: 5, biases: [1], bias: -6.3}), {slot: 5, biases: [1], bias: -6.3});
     assert.deepEqual(readResume({slot: 5, biases: [1], bias: 'x'}), {slot: 5, biases: [1]});
 });
+
+test('the orchestrator shadow reads the exact plan call, and its failure never stops the plan', async () => {
+    const {feed, state} = harness();
+    const calls: unknown[] = [];
+    (feed as any).hooks.plannedWith = (call: unknown) => { calls.push(call); throw new Error('shadow broke'); };
+    feed.start();
+    await feed.cycle();
+    assert.equal(calls.length, 1);
+    assert.equal(state.writes.length, 1, 'the slot was still fed');
+    assert.equal(state.records.length, 1, 'and recorded');
+    assert.ok(state.logs.some((l) => l.includes('shadow broke')), 'the failure is logged');
+});

@@ -382,6 +382,8 @@ export interface FeedHooks {
     neutral(): boolean;
     /** The model and forecast for the slot about to start; undefined without them. */
     plan(slot: number): ShiftInput | undefined;
+    /** The plan call just made, for the orchestrator shadow (orchestrator-shadow.ts): read only. */
+    plannedWith?(call: {slot: number; input: ShiftInput; limits: Limits; trust: number}): void;
     /** Slot `slot`'s indoor, for the level (level.ts `readSlots`), and whether hot water ran in it:
      *  history's record of exactly that slot, for planned and unplanned runs alike (`ti` undefined:
      *  no reading in it). Undefined until history has recorded the slot. */
@@ -934,7 +936,15 @@ export class HeatingFeed {
         const changed = this.levelState?.changed;
         if (changed !== undefined && slot - changed < TARGET_SETTLE_SLOTS)
             this.limits = {...this.limits, weight: Math.max(this.limits.weight, PROFILE_WEIGHT.comfortable)};
-        const plan = planLive({...aimed, comfort, previous: this.warmFrom(slot)}, this.limits, this.hooks.sunTrust());
+        const call = {slot, input: {...aimed, comfort, previous: this.warmFrom(slot)}, limits: this.limits, trust: this.hooks.sunTrust()};
+        const plan = planLive(call.input, call.limits, call.trust);
+        // The orchestrator shadow reads the exact call (orchestrator-shadow.ts); it changes nothing
+        // here, and a failure in it never stops this plan.
+        try {
+            this.hooks.plannedWith?.(call);
+        } catch (e) {
+            this.hooks.log(`Autopilot orchestrator shadow: could not take heating's plan (${(e as Error)?.message ?? e}).`);
+        }
         // What of it is catch-up, for the status and hot water; none while warming for Away's return.
         // Only labels: a failure leaves the plan as it is, labelled by its price alone.
         let catchUp: number[] | undefined;

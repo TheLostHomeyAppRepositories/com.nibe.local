@@ -1,8 +1,9 @@
 # The orchestrator: one compressor, every function
 
-Status: design, 2026-11-30. Builds on [autopilot-plan.md §2.1](autopilot-plan.md) (the contract:
+Status: the shadow is built (2026-11-30, `lib/autopilot/orchestrator-shadow.ts`), not yet on the
+heat pump; switch-over is open. Builds on [autopilot-plan.md §2.1](autopilot-plan.md) (the contract:
 the orchestrator never writes, it hands each controller per-slot adjustments) and its M5 line (a
-per-slot price on compressor time, iterated until the plans agree). Nothing here is built yet.
+per-slot price on compressor time, iterated until the plans agree).
 
 ## Why now
 
@@ -122,6 +123,42 @@ over at least 10 days on cost at equal comfort and hot water delivered, with no 
 replaces `PumpRound`'s busy slots and `preheatAdders` in one release, and those two special cases
 are removed.
 
+## As built (2026-11-30)
+
+**One pass, no iteration.** With two functions v3 reduces to:
+- heating's request: per slot, the heat its free plan (no hot water) delivers there, bought back at
+  its buy-back rate and the horizon's mean price, less what that heat costs in the slot
+  (`heatingValues`). Negative in a slot dearer than the buy-back;
+- hot water's request is its own planner's: the reserve, the draws' deadlines, the start budget
+  (`noStartBefore`) and the rescue;
+- the allocation is hot water's planner with heating's value as the adder on each slot (in place of
+  `preheatAdders`), its end-of-horizon heat valued at the mean adder too (`endAdder`);
+- both allocations, today's and v3's, are scored alike: heating replanned around each one's charges
+  (`planLive`'s fair cost) plus hot water's electricity, `START_KR` per start, and the heat left at
+  the end credited at the same rate. The cheaper is kept (`pick`).
+
+**On the Homey.** Heating hands over its exact `planLive` call (`FeedHooks.plannedWith`), hot water
+its step input, published charges and own plan (`HotwaterHooks.replanned`). A minute after heating's
+first plan in a slot the round runs once and appends a line to
+`/userdata/orchestrator-shadow-<host>.jsonl` (two weeks kept); a differing next charge is logged with
+the reason. Both hooks run under a guard: a failure is a log line, never a lost live plan (tested).
+App setting `autopilotOrchestratorShadow` = `false` turns it off. About 16 ms a round on a laptop.
+
+**First result, joint replay 27–29 Nov (58 h, real prices, weather and metered water):**
+
+| Profile | Today (sequential) | v3 | Holistic (try ±3 h) |
+|---|---|---|---|
+| Comfortable | 191.2 kr/day, 6 starts, min 21.83 °C | 192.2, 7 starts, min 21.79 | 190.3, 4 starts, tank short 2.7 kWh |
+| Save some | 183.4, 6 starts | 183.1, 5 starts | 181.4, tank short 4.4 kWh |
+| Save most | 171.8, 6 starts | 170.4, 5 starts | 170.1, tank short 4.4 kWh |
+
+v3 is within ±0.5 % of today on this house, as the design expected; its gain has to come from the
+next consumers. **Known flaw, next loop:** each round's score predicts about 2 kr in favour of the
+allocation it keeps, which the closed loop does not realize. Valuing the end heat at the joint cost
+(`endAdder`) did not remove it; the likely cause is the one-horizon fair cost, whose comfort penalty
+prices heating's lost hour well above what replanning later actually costs. Until that is found,
+the logged totals rank the two allocations and are not savings.
+
 ## Pool and cooling
 
 - **Pool** is a request like any other: a temperature by a time, a large thermal store with slack,
@@ -135,8 +172,9 @@ are removed.
 
 ## Order of work
 
-1. The request interface and the allocation, pure, with tests (heating and hot water only).
-2. The shadow in the app, isolated as above; relaunch only with the maintainer's OK.
-3. The daily scoring in the replay and the log page.
+1. ~~The request interface and the allocation, pure, with tests (heating and hot water only).~~ Built.
+2. ~~The shadow in the app, isolated as above~~ Built; relaunch only with the maintainer's OK.
+3. ~~The daily scoring in the replay~~ (`dev/joint-replay.mts`, mode `v3`); the log page is open.
+   Then the score's bias above.
 4. Switch-over after the heating test, on the evidence; remove the two special cases.
 5. Pool, as the first new function on the interface.

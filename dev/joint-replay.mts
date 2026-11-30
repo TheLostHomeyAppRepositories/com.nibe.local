@@ -10,15 +10,19 @@
 //   holistic    the orchestrator also tries the next hot water charge 1, 2 or 3 h later; for each,
 //               heating replans; it keeps the one with the lowest total: heating's fair cost (its
 //               electricity plus any comfort it owes, planner.ts) plus hot water's electricity.
+//   v3          the orchestrator shadow (lib/autopilot/orchestrator-shadow.ts): hot water plans
+//               with heating's value per slot on top of the price, both allocations are scored,
+//               the cheaper runs. What the shadow logs on the Homey, run closed loop.
 //
 //   npx tsx dev/joint-replay.mts --hist <smart-….bin> --heat-model <smart-….model.json>
 //       --hw-log <autopilot-….shadow.jsonl> --trace <tank-trace.jsonl> [--scale 0.82] [--comfort 22.5]
 import fs from 'node:fs';
 import {History, applyJournal} from '../lib/autopilot/history';
 import {modelSlotsFromHistory} from '../lib/autopilot/house';
-import {planShift, simulate, ForecastSlot, PlanState} from '../lib/autopilot/planner';
+import {simulate, ForecastSlot, PlanState} from '../lib/autopilot/planner';
 import {fedValue} from '../lib/autopilot/actuator';
-import {PROFILE_LIMITS} from '../lib/autopilot/live';
+import {PROFILE_LIMITS, ShiftInput, livePump, planLive} from '../lib/autopilot/live';
+import {orchestrate} from '../lib/autopilot/orchestrator-shadow';
 import {deliveryFree, preheatSlots} from '../lib/autopilot/orchestrator';
 import {hotwaterShadowStep, ChargeFacts, MAX_C} from '../lib/autopilot/hotwater-shadow';
 import {HotwaterModel, KWH_PER_LITRE, chargeRate, copAt, localClock, lossAt} from '../lib/autopilot/hotwater-learner';
@@ -39,9 +43,12 @@ const hslots = new Map(modelSlotsFromHistory(history).map((s) => [s.slot, s]));
 const fit = JSON.parse(fs.readFileSync(arg('heat-model')!, 'utf8')).fit;
 const house = fit.params;
 // As live (live.ts `livePump`): the learned heat curve and emission, priced by the learned COP.
-const pump = fit.pump?.supply && fit.pump.heatPerSupplyK > 0
-    ? {supply: fit.pump.supply, heatPerSupplyK: fit.pump.heatPerSupplyK, cop: fit.pump.cop ?? fit.cop, shiftOnly: true, heldAt: comfort}
-    : {lever: fit.lever, shiftOnly: true, heldAt: comfort};
+// Planned as live (live.ts `planLive`/`livePump`): the learned heat curve and emission, priced by the learned COP.
+const learned = fit.pump?.supply && fit.pump.heatPerSupplyK > 0;
+const shiftInput = (state: PlanState, forecast: ForecastSlot[], previous?: number[]): ShiftInput => ({house, lever: fit.lever,
+    ti: state.ti, tm: state.tm, mean: comfort, gap: 0, curve: state.curve, bias: state.bias, forecast, previous,
+    ...learned ? {supply: fit.pump.supply, heatPerSupplyK: fit.pump.heatPerSupplyK, cop: fit.pump.cop ?? fit.cop} : {}});
+const pump = livePump(shiftInput({ti: comfort, tm: comfort, curve: 0, bias: 0}, []));
 let limits: any = PROFILE_LIMITS.comfortable;
 
 // Hot water: prices and day types from the log, the tank model, draws from the water meter.
@@ -87,9 +94,10 @@ for (let k = first; k < last + H; k++) {
     if (!hslots.get(k) || !Number.isFinite(price.get(k))) { console.error(`no data before ${new Date(k * SLOT_MS).toISOString()}`); process.exit(1); }
 }
 
+const picks = {rounds: 0, shadow: 0, differ: 0, gain: 0};
 type Totals = {heatKr: number; hwKr: number; hwKwh: number; heatKwh: number; starts: number; tiMin: number; tiSq: number; n: number; tankMin: number; short: number};
 
-function run(mode: 'sequential' | 'holistic'): Totals {
+function run(mode: 'sequential' | 'holistic' | 'v3'): Totals {
     const t: Totals = {heatKr: 0, hwKr: 0, hwKwh: 0, heatKwh: 0, starts: 0, tiMin: Infinity, tiSq: 0, n: 0, tankMin: Infinity, short: 0};
     const h0 = hslots.get(first)!;
     let state: PlanState = {ti: h0.ti, tm: h0.ti, curve: h0.inputs.te, bias: 0};
@@ -107,8 +115,21 @@ function run(mode: 'sequential' | 'holistic'): Totals {
         let charges: ChargeFacts[] = 'skip' in out ? [] : out.charges;
         const heatingFor = (cs: ChargeFacts[]) => {
             const busy = deliveryFree(cs, k, H);
-            return planShift(house, comfort, state, Array.from({length: H}, (_, j) => forecastAt(k + j, busy[j])), limits, pump, lastHeating);
+            return planLive(shiftInput(state, Array.from({length: H}, (_, j) => forecastAt(k + j, busy[j])), lastHeating), limits);
         };
+        if (mode === 'v3' && !charging) {
+            const input = {slot: k, prices, model: hwModel, tank, clock, dayType: dayType.get(k),
+                now: {litres: stored / KWH_PER_LITRE, powerW: 0, largeStopC: 50, stopC: 50},
+                reserveLitres: 40, maxC: MAX_C, preheat: preheatSlots(heatingPlan, [], k)} as any;
+            const round = orchestrate({slot: k, input: shiftInput(state, Array.from({length: H}, (_, j) => forecastAt(k + j)), lastHeating),
+                limits, trust: 0}, {slot: k, input, charges}, (ms) => new Date(ms).toISOString().slice(11, 16));
+            if (!('skip' in round)) {
+                picks.rounds++;
+                if (round.pick === 'shadow') { picks.shadow++; picks.gain += round.today.totalKr - round.shadow.totalKr; }
+                if (round.why) picks.differ++;
+                if (round.pick === "shadow") charges = round.shadow.charges as ChargeFacts[];
+            }
+        }
         let plan = heatingFor(charges);
         if (mode === 'holistic' && charges.length && !charging && charges[0].reason !== 'reserve' && charges[0].at < (k + 12) * SLOT_MS) {
             // Try the next charge later: heating replans for each; keep the lowest total.
@@ -169,9 +190,11 @@ const hours = (last - first) / 4;
 console.log(`Joint replay ${new Date(first * SLOT_MS).toISOString()} → ${new Date(last * SLOT_MS).toISOString()} (${hours} h), comfort ${comfort} °C, draws ×${scale}, ${filled} gap slots filled.`);
 const days = hours / 24;
 console.log(`pump: ${'supply' in pump ? 'learned curve and COP' : 'lever, constant COP'}; per day below.`);
-for (const profile of ['comfortable', 'save_some', 'save_most'] as const) for (const mode of ['sequential', 'holistic'] as const) {
+for (const profile of ['comfortable', 'save_some', 'save_most'] as const) for (const mode of ['sequential', 'holistic', 'v3'] as const) {
     limits = PROFILE_LIMITS[profile];
+    Object.assign(picks, {rounds: 0, shadow: 0, differ: 0, gain: 0});
     const r = run(mode);
+    if (mode === 'v3') console.log(`  v3 rounds ${picks.rounds}: next charge differs in ${picks.differ}, shadow kept in ${picks.shadow}, predicted gain ${(picks.gain / Math.max(1, picks.shadow)).toFixed(2)} kr per kept round`);
     console.log(`${profile.padEnd(11)} ${mode.padEnd(10)} ${((r.heatKr + r.hwKr) / days).toFixed(1)} kr/day = heating ${(r.heatKr / days).toFixed(1)} + hot water ${(r.hwKr / days).toFixed(1)} (${r.starts} starts) | heat ${(r.heatKwh / days).toFixed(0)} kWh/day | indoor min ${r.tiMin.toFixed(2)}, rms ${Math.sqrt(r.tiSq / r.n).toFixed(2)} K | tank short ${r.short.toFixed(1)} kWh`);
     continue;
     console.log(`${mode.padEnd(11)} total ${(r.heatKr + r.hwKr).toFixed(1)} kr = heating ${r.heatKr.toFixed(1)} kr + hot water ${r.hwKr.toFixed(1)} kr (${r.hwKwh.toFixed(1)} kWh el, ${r.starts} starts) | indoor min ${r.tiMin.toFixed(2)}, rms ${Math.sqrt(r.tiSq / r.n).toFixed(2)} K | tank min ${r.tankMin.toFixed(0)} L, short ${r.short.toFixed(1)} kWh`);
