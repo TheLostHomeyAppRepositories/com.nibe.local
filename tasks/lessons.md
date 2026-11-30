@@ -668,3 +668,22 @@ on what they found (memory: research-ha-community-first).
 - 2026-11-28: Proposed a simulated-house comparison to decide whether heating Autopilot is worth shipping. The user rejected it: simulations are pointless for that. Decide value on the real house: its history before and with Autopilot, and planned experiments on it.
 
 - 2026-11-28: Heating setup in Repair wrote the curve and range on Continue, before Save changes; the owner closed setup and the pump had changed anyway ("I never pressed save either"). My first fix listed them as "Already saved", which kept the wrong behaviour. Rule: a setup step never writes to the pump or stores a setting before the owner's Save, unless the step's own button says it saves (Verify, Undo). Those send any choice made before them first, because what they start reads it. The review lists what Save will do, as the device answers it, never a guess in the view.
+
+## Build the chart the user specified (2026-11-29)
+Asked for one chart, volume as bars and cost per kWh as a line, both periods on the prior weeks' prices. I split it
+into two charts (a dataviz rule against dual axes) and swapped the pricing for a normalised timing score. The user
+had to ask again. Rule: the user's explicit chart spec and method win over style rules; build that first, and offer
+an alternative in one line if there is a real concern.
+
+## A fresh start means auditing every store, not patching the one that broke (2026-11-29)
+The user wanted a truly fresh start for the test. I reset pieces one at a time (level unlearn, settle
+restart) and left the level's bias response shifted by a −14 K hand-over; it pulled the level down for
+two hours. Rule: before calling a restart clean, list every persisted store (`grep _STORE = lib`) and
+state for each whether it is wiped, kept on purpose (and why), or display-only.
+
+## Check the source of record before building on a gap (2026-11-30)
+A missing log line ("not started (daily limit)") led me to a hang theory and a guard commit
+(b36b666, reverted). The line was logged; the CLI log stream dropped that hour. The hot water log on
+the Homey (`/userdata/autopilot-….shadow.jsonl`, `ctx.starts`) had the answer all along. Rule: when a
+conclusion rests on something *not* being logged, first confirm the log source had no gap, and read
+the app's own per-slot log before theorising or building.
