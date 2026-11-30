@@ -7,6 +7,7 @@ import {LEGIONELLA_DATES_KEY, CHARGE_KEY, HotwaterAutopilot, HotwaterHooks, LEGI
 import {MAX_C} from '../lib/autopilot/hotwater-shadow';
 import {localClock} from '../lib/autopilot/hotwater-learner';
 import {SLOT_MS} from '../lib/autopilot/prices';
+import {MAX_RESCUE_STARTS_PER_DAY, MAX_STOP_WRITES_PER_DAY} from '../lib/autopilot/hotwater-lever';
 
 const HOUR = 3_600_000, DAY = 24 * HOUR;
 const T0 = Date.UTC(2026, 10, 20); // a midnight, UTC
@@ -147,7 +148,7 @@ test('overdue live: the periodic boost goes back on and the owner is told on the
 test('a rescue refused after a refused planned run is still counted and told, and its warning goes at midnight', async () => {
     const f = autopilot(undefined);
     const date = '2026-11-21';
-    await f.store.set(WRITES_KEY, {date, starts: 5, stops: 3});
+    await f.store.set(WRITES_KEY, {date, starts: MAX_RESCUE_STARTS_PER_DAY, stops: MAX_STOP_WRITES_PER_DAY});
     const charge = (reason: string) => (f.ap as any).startCharge({at: T0, by: 'autopilot', reason, targetC: 55, minutes: 60}, date);
     await charge('cheap');
     await charge('reserve');
