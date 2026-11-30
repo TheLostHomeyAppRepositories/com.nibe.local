@@ -38,8 +38,11 @@ if (fs.existsSync(histPath + '.journal')) applyJournal(history, fs.readFileSync(
 const hslots = new Map(modelSlotsFromHistory(history).map((s) => [s.slot, s]));
 const fit = JSON.parse(fs.readFileSync(arg('heat-model')!, 'utf8')).fit;
 const house = fit.params;
-const pump = {lever: fit.lever, shiftOnly: true, heldAt: comfort};
-const limits = PROFILE_LIMITS.comfortable;
+// As live (live.ts `livePump`): the learned heat curve and emission, priced by the learned COP.
+const pump = fit.pump?.supply && fit.pump.heatPerSupplyK > 0
+    ? {supply: fit.pump.supply, heatPerSupplyK: fit.pump.heatPerSupplyK, cop: fit.pump.cop ?? fit.cop, shiftOnly: true, heldAt: comfort}
+    : {lever: fit.lever, shiftOnly: true, heldAt: comfort};
+let limits: any = PROFILE_LIMITS.comfortable;
 
 // Hot water: prices and day types from the log, the tank model, draws from the water meter.
 const hwLog = arg('hw-log')!;
@@ -115,9 +118,9 @@ function run(mode: 'sequential' | 'holistic'): Totals {
                 return c.cost * (p / n) / c.price;
             };
             let best = {cs: charges, plan, total: plan.fairCost + hwCost(charges[0])};
-            for (const delay of [4, 8, 12]) {
+            for (const delay of [-8, -4, 4, 8, 12]) {
                 const moved = [{...charges[0], at: charges[0].at + delay * SLOT_MS}, ...charges.slice(1)];
-                if (moved[0].at >= (k + H) * SLOT_MS) continue;
+                if (moved[0].at < k * SLOT_MS || moved[0].at >= (k + H) * SLOT_MS) continue;
                 const p = heatingFor(moved);
                 const total = p.fairCost + hwCost(moved[0]);
                 if (total < best.total) best = {cs: moved, plan: p, total};
@@ -164,7 +167,12 @@ function run(mode: 'sequential' | 'holistic'): Totals {
 
 const hours = (last - first) / 4;
 console.log(`Joint replay ${new Date(first * SLOT_MS).toISOString()} → ${new Date(last * SLOT_MS).toISOString()} (${hours} h), comfort ${comfort} °C, draws ×${scale}, ${filled} gap slots filled.`);
-for (const mode of ['sequential', 'holistic'] as const) {
+const days = hours / 24;
+console.log(`pump: ${'supply' in pump ? 'learned curve and COP' : 'lever, constant COP'}; per day below.`);
+for (const profile of ['comfortable', 'save_some', 'save_most'] as const) for (const mode of ['sequential', 'holistic'] as const) {
+    limits = PROFILE_LIMITS[profile];
     const r = run(mode);
+    console.log(`${profile.padEnd(11)} ${mode.padEnd(10)} ${((r.heatKr + r.hwKr) / days).toFixed(1)} kr/day = heating ${(r.heatKr / days).toFixed(1)} + hot water ${(r.hwKr / days).toFixed(1)} (${r.starts} starts) | heat ${(r.heatKwh / days).toFixed(0)} kWh/day | indoor min ${r.tiMin.toFixed(2)}, rms ${Math.sqrt(r.tiSq / r.n).toFixed(2)} K | tank short ${r.short.toFixed(1)} kWh`);
+    continue;
     console.log(`${mode.padEnd(11)} total ${(r.heatKr + r.hwKr).toFixed(1)} kr = heating ${r.heatKr.toFixed(1)} kr + hot water ${r.hwKr.toFixed(1)} kr (${r.hwKwh.toFixed(1)} kWh el, ${r.starts} starts) | indoor min ${r.tiMin.toFixed(2)}, rms ${Math.sqrt(r.tiSq / r.n).toFixed(2)} K | tank min ${r.tankMin.toFixed(0)} L, short ${r.short.toFixed(1)} kWh`);
 }
