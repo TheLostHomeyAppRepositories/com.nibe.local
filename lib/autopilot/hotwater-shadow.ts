@@ -19,7 +19,7 @@ import {moneyText} from './savings';
 import {appendLine, daysLogName, deleteHistory, loadJson, modelFileName, saveJson, shadowLogName, trimLines} from './store-file';
 import {DAYS_KEPT, DayAcc, EveningForecast, LateEvening, daySample} from './hotwater-days';
 import {DayTypeState, dayTypeAt} from './day-type';
-import {DEMAND_LARGE, MAX_RESCUE_STARTS_PER_DAY, MAX_STOP_WRITES_PER_DAY, PumpFacts, countFor, leverDecision} from './hotwater-lever';
+import {DEMAND_LARGE, MAX_RESCUE_STARTS_PER_DAY, MAX_STARTS_PER_DAY, MAX_STOP_WRITES_PER_DAY, PumpFacts, countFor, leverDecision} from './hotwater-lever';
 import {BOOST_HOURS, LegionellaState, NOTE_EVERY_MS, REACHED_K, legionellaStep, noteTop, readState} from './legionella';
 import {BlockedBy, Edge, TankDay, hotwaterDayScore, leverBlock, tankDayUpdate} from './analytics';
 import {Ceiling, CeilingObservation, ChargeWatch, DEFAULT_CEILING_C, ONSET_MIN_C, PollReading, ceilingFromHistory, learnCeiling,
@@ -84,6 +84,10 @@ export interface ShadowStepInput {
     maxC?: number;
     /** Start of the charge the last slot's plan had next (ms): due once this slot reaches it. */
     dueAt?: number;
+    /** No planned charge may start before this (ms): the day's planned starts are used up
+     *  (`MAX_STARTS_PER_DAY`), so the plan, and the heating plan built on it, put the next one
+     *  after the count resets at local midnight. The safety net (a rescue) still starts now. */
+    noStartBefore?: number;
     /** kWh heat drawn in the last EARLY_DRAW_HOURS beyond what was planned for them (`drawnEarly`):
      *  taken off the draws the plan expects next (`creditEarly`). Not passed live yet: the log
      *  records what the plan would do with it (`ShadowEntry.withEarly`) until two weeks of
@@ -158,6 +162,16 @@ const round = (v: number, d = 2) => Math.round(v * 10 ** d) / 10 ** d;
 
 type Planned = {slots: number[]; plan: Plan; charging: boolean; profile?: DayProfile; draws: number[]};
 
+/** When planned starts may go on: the next local midnight once the day's `MAX_STARTS_PER_DAY`
+ *  are used, else undefined. Walked slot by slot, so a DST night still lands on midnight. Pure. */
+export function startsResumeAt(count: {starts: number}, at: number, clock: LocalClock): number | undefined {
+    if (count.starts < MAX_STARTS_PER_DAY) return undefined;
+    const today = clock(at).date;
+    let t = slotOf(at) * SLOT_MS;
+    for (let k = 0; k < 100 && clock(t).date === today; k++) t += SLOT_MS;
+    return t;
+}
+
 /** The plan from `input.slot` over the contiguous run of known prices, or why there is none. */
 function planFrom(input: ShadowStepInput): Planned | {skip: string} {
     const {slot, now, model} = input;
@@ -176,7 +190,7 @@ function planFrom(input: ShadowStepInput): Planned | {skip: string} {
         slots: slots.map((k, j) => {
             const price = input.prices.get(k)!;
             return {price: price.price, draw: draws[j], surplusKw: input.surplus?.get(k), exportPrice: price.spot ?? 0,
-                adder: adders[j] || undefined};
+                adder: adders[j] || undefined, ...input.noStartBefore !== undefined && k * SLOT_MS < input.noStartBefore ? {reserved: true} : {}};
         }),
         stored: now.litres! * KWH_PER_LITRE, charging, runningTargetC: now.more ? now.largeStopC : now.stopC,
         topC: now.top, tank: input.tank, charge: model.charge, loss: model.loss,
@@ -948,6 +962,8 @@ export class HotwaterAutopilot {
     private legionellaRunAt?: number;
     /** Why the last planned start was not made, so a reason is logged once, not every slot. */
     private leverSkip?: string;
+    /** When planned starts resume, as last logged: the day's cap said once, not every slot. */
+    private resumeLogged?: number;
     private starting = false;
     /** The last real charge start, Autopilot's or the pump's: why the tank is heating now. */
     private lastStart?: ChargeEvent;
@@ -1326,6 +1342,7 @@ export class HotwaterAutopilot {
             dayType: dayTypeAt(dayTypes, at, clock), dayTypeOf: (ms) => dayTypeAt(dayTypes, ms, clock),
             reserveLitres: this.hooks.reserveLitres(), maxC: this.ceiling().maxC,
             dueAt: this.last?.next && this.last.slot === slot - 1 ? Date.parse(this.last.next.at) : undefined,
+            noStartBefore: this.shadow ? undefined : startsResumeAt(countFor(this.hooks.store.get(WRITES_KEY), clock(at).date), at, clock),
             preheat: this.hooks.preheat?.(slot)};
     }
 
@@ -1335,6 +1352,11 @@ export class HotwaterAutopilot {
         if (!tank) return this.skip('no tank size');
         const at = slotOf(Date.now()) * SLOT_MS;
         const input = this.input(at, now, tank);
+        if (input.noStartBefore !== this.resumeLogged) {
+            if (input.noStartBefore !== undefined)
+                this.log(`Autopilot hot water: the day's ${MAX_STARTS_PER_DAY} planned starts are used; the next waits until ${this.time(input.noStartBefore)} (a rescue still starts).`);
+            this.resumeLogged = input.noStartBefore;
+        }
         if (this.rescueWarnedOn !== undefined && this.rescueWarnedOn !== input.clock(at).date) this.showBlocked(undefined, input.clock(at).date);
         this.watchDay(input);
         this.morning(input);
