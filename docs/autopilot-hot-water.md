@@ -232,7 +232,7 @@ prices (to midnight, or the next midnight after about 13:00):
 - **Result:** the next charge slot and its target temperature. A new plan replaces the old one;
   only the next action is ever taken.
 - **Rescue:** if stored heat drops below the reserve anyway, charge now at any price. This
-  replaces the owner's rescue branch. A rescue has its own start cap, 5 a day instead of 3
+  replaces the owner's rescue branch. A rescue has its own start cap, 6 a day instead of 4 (5 and 3 until 2026-11-30)
   (`MAX_RESCUE_STARTS_PER_DAY`, 2026-11-21), so a day of planned charges and a legionella run never
   leaves it refused; one still refused is a 'rescue limit' skip, a device warning cleared at
   midnight, and counted in the day record. **A tank top at or above 45 °C vetoes it:** after a big
@@ -265,7 +265,7 @@ at 195).
 
 | Knob | How | Used for |
 |---|---|---|
-| **When** | 697 = 2 | a planned slot, surplus, rescue; only when BT7 < the planned temperature − 3 K; at most 3 a day, 5 for a rescue |
+| **When** | 697 = 2 | a planned slot, surplus, rescue; only when BT7 < the planned temperature − 3 K; at most 4 a day, 6 for a rescue |
 | **How hot** | 62 before the charge, only when it changes | the target temperature the plan chose for that charge (§4.2) |
 | **Taken over while live** | 56 = Small, 60 = 5 °C, 65 = off | the pump starts no charge of its own; Autopilot runs legionella itself (below) |
 

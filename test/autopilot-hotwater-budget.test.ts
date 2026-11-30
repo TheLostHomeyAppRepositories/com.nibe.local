@@ -4,7 +4,7 @@
  *  came. Now the plan puts the next charge after local midnight, and heating sees that. */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {hotwaterShadowStep, startsResumeAt} from '../lib/autopilot/hotwater-shadow';
+import {HotwaterAutopilot, WRITES_KEY, hotwaterShadowStep, startsResumeAt} from '../lib/autopilot/hotwater-shadow';
 import {HotwaterModel, localClock} from '../lib/autopilot/hotwater-learner';
 import {MAX_STARTS_PER_DAY} from '../lib/autopilot/hotwater-lever';
 import {deliveryFree} from '../lib/autopilot/orchestrator';
@@ -59,4 +59,21 @@ test('the safety net still starts now when the tank is under its minimum', () =>
     const low = hotwaterShadowStep({...evening, now: {litres: 20, top: 38, powerW: 0}, noStartBefore: T0 + 24 * 3_600_000});
     assert.ok('entry' in low);
     assert.equal(low.entry.action, 'rescue');
+});
+
+test('live, the day\'s stored write count sets it; a test run never', () => {
+    const make = (mode: string, starts: number) => {
+        const logs: string[] = [];
+        const store = new Map<string, any>([[WRITES_KEY, {date: '2026-06-09', starts, stops: 0}]]);
+        const homey = {__: (k: string) => k, clock: {getTimezone: () => 'UTC'}, setTimeout, clearTimeout};
+        const hooks: any = {mode: () => mode, reserveLitres: () => 40, dayType: () => undefined, preheat: () => undefined, solar: () => false, surplus: () => undefined,
+            store: {get: (k: string) => store.get(k), set: async () => undefined}};
+        const ap = new HotwaterAutopilot(homey, 'hw', 'file', {} as any, () => ({now: {}}), (...a: any[]) => logs.push(a.join(' ')), hooks);
+        return {ap, logs};
+    };
+    const at = slot * SLOT_MS;
+    const input = (ap: any) => ap.input(at, evening.now, tank);
+    assert.equal(input(make('live', MAX_STARTS_PER_DAY).ap).noStartBefore, T0 + 24 * 3_600_000);
+    assert.equal(input(make('live', MAX_STARTS_PER_DAY - 1).ap).noStartBefore, undefined);
+    assert.equal(input(make('shadow', MAX_STARTS_PER_DAY).ap).noStartBefore, undefined, 'a test run writes nothing, so has no budget');
 });
