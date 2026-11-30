@@ -6,15 +6,15 @@
  *  Every write may land in the pump's permanent memory, so writes are per charge and never on a
  *  timer, and capped per day. */
 
-/** Charges Autopilot starts a day (697 writes): 4 since 2026-11-30 (3 left a busy evening with
- *  none), and changes of the Large stop (62 writes). */
+/** Charges Autopilot starts a day (697 writes) and changes of the Large stop (62 writes): 4 each
+ *  since 2026-11-30 (3 left a busy evening with none). */
 export const MAX_STARTS_PER_DAY = 4;
 /** Starts a day a rescue may use (the tank under the owner's minimum): above the planned cap, so a
  *  day of planned runs and a legionella run never leaves a rescue refused, and still bounded, as a
  *  wear guard: 5 a day is ~1,800 writes a year, about 55 years even at 100,000 writes per position
  *  (docs/autopilot-hot-water.md §4.3 has the only figure found, a quoted 1 million). */
 export const MAX_RESCUE_STARTS_PER_DAY = 5;
-export const MAX_STOP_WRITES_PER_DAY = 3;
+export const MAX_STOP_WRITES_PER_DAY = 4;
 /** A charge starts only when the tank is this far under its target: a charge of a degree or
  *  two buys nothing and costs a write. */
 export const BELOW_TARGET_K = 3;
