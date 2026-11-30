@@ -813,12 +813,6 @@ export interface HotwaterHooks {
 /** Device store keys: the charge Autopilot started last, and the day's writes. Both are written
  *  before the pump is: after a restart the charge is still Autopilot's and the writes still count. */
 export const CHARGE_KEY = 'autopilotHotwaterCharge';
-/** A step of a start (a pump read, a store write, a register write) that has not answered in this
- *  long has hung: it fails, the start is logged as failed, and the next slot may start again.
- *  29 Nov: a start that never finished held every later start and rescue back, silently. */
-export const START_STEP_MS = 60_000;
-/** How long a start whose step timed out still holds the next start back, waiting for that step. */
-export const START_HOLD_MS = 10 * 60_000;
 export const WRITES_KEY = 'autopilotHotwaterWrites';
 /** Device store key: the plan in force, the date its morning message went out and the charges
  *  since, so a restart neither loses them (no plan to compare a charge with, an empty widget and
@@ -954,15 +948,7 @@ export class HotwaterAutopilot {
     private legionellaRunAt?: number;
     /** Why the last planned start was not made, so a reason is logged once, not every slot. */
     private leverSkip?: string;
-    /** A start (charge or legionella run) under way since, and the step it is at: one at a time. */
-    private startingSince?: number;
-    private startStep = '';
-    /** A start's step that timed out but may still land (a write in a stalled queue). */
-    private lateStep?: Promise<unknown>;
-    private get starting(): boolean { return this.startingSince !== undefined; }
-    /** Why the last due start was held back before the lever (a start under way), logged once per
-     *  change: silence there once hid a hung start for hours. */
-    private heldBack?: string;
+    private starting = false;
     /** The last real charge start, Autopilot's or the pump's: why the tank is heating now. */
     private lastStart?: ChargeEvent;
     /** The tank since the last morning message, for the day's score. */
@@ -1442,68 +1428,26 @@ export class HotwaterAutopilot {
             .catch((error) => this.log('Autopilot hot water: log write failed:', error?.message ?? error));
     }
 
-    /** One start at a time. Released when the start ends; one whose step timed out is held until
-     *  that step settles after all, so a write that lands late is never followed by a second
-     *  start, up to `START_HOLD_MS`, after which it is let go with a log line. */
-    private async guardedStart(run: () => Promise<void>) {
-        const since = this.startingSince = Date.now();
-        this.startStep = 'starting';
-        this.lateStep = undefined;
-        try { await run(); } finally {
-            // Set by startPart while `run` was awaited; TypeScript's narrowing does not see that.
-            const late = this.lateStep as Promise<unknown> | undefined;
-            if (!late) this.startingSince = undefined;
-            else {
-                const release = (how: string) => {
-                    if (this.startingSince !== since) return;
-                    this.startingSince = undefined;
-                    this.log(`Autopilot hot water: the start's late step (${this.startStep}) ${how}; starts may go on.`);
-                };
-                const timer = this.homey.setTimeout(() => release(`gave no answer in ${START_HOLD_MS / 60_000} min`), START_HOLD_MS);
-                late.then(() => 'answered', () => 'failed').then((how) => { this.homey.clearTimeout(timer); release(how); });
-            }
-        }
-    }
     /** A charge Autopilot starts now (in a test run, would start), and one the pump started on
      *  its own since the last slot. A would-be start is told once per planned run, not every slot
      *  until the planner's moment passes. */
-
-    /** One awaited step of a start, named so a hang says where, and bounded by `START_STEP_MS`.
-     *  `mayLand`: a write or store step that times out may still land, so the start holds the next
-     *  one back (`guardedStart`); a read that lands late changes nothing. */
-    private startPart<T>(name: string, p: Promise<T>, mayLand = true): Promise<T> {
-        this.startStep = name;
-        return new Promise<T>((resolve, reject) => {
-            const timer = this.homey.setTimeout(() => {
-                if (mayLand) this.lateStep = p;
-                reject(new Error(`${name}: no answer in ${START_STEP_MS / 1000} s`));
-            }, START_STEP_MS);
-            p.then((v) => { this.homey.clearTimeout(timer); resolve(v); }, (e) => { this.homey.clearTimeout(timer); reject(e); });
-        });
-    }
-
     private async watchStarts(input: ShadowStepInput, at: number) {
         const charging = (input.now.powerW ?? 0) > 0;
         if (charging && this.wasCharging === false && at - this.autopilotStartedAt > 2 * SLOT_MS)
             this.chargeStarted(pumpCharge(at, input.now, input.reserveLitres ?? DEFAULT_RESERVE_LITRES, this.morningPlan, this.events));
         if (input.now.powerW !== undefined) this.wasCharging = charging;
-        if (at < this.wouldRunUntil && !this.starting) return;
+        if (at < this.wouldRunUntil || this.starting) return;
         const e = autopilotCharge(input, this.morningPlan, this.events);
         if ('skip' in e) {
             this.leverSkip = undefined;
-            this.heldBack = undefined;
             return;
         }
-        // A start under way holds a due one back: said once, with where it is.
-        const held = this.starting ? `a start is under way since ${this.time(this.startingSince!)} (${this.startStep})` : undefined;
-        if (held !== this.heldBack && held) this.log(`Autopilot hot water: ${e.reason === 'reserve' ? 'rescue' : 'planned charge'} held back: ${held}.`);
-        this.heldBack = held;
-        if (held) return;
         if (this.shadow) {
             this.wouldRunUntil = at + (e.minutes ?? 0) * 60_000;
             return this.chargeStarted({...e, shadow: true});
         }
-        await this.guardedStart(() => this.startCharge(e, input.clock(at).date));
+        this.starting = true;
+        try { await this.startCharge(e, input.clock(at).date); } finally { this.starting = false; }
     }
 
     /** The charge an extension was last decided for (its start), so a charge is extended once. */
@@ -1554,7 +1498,7 @@ export class HotwaterAutopilot {
     private async startCharge(e: ChargeEvent, date: string) {
         const count = countFor(this.hooks.store.get(WRITES_KEY), date);
         const rescue = e.reason === 'reserve';
-        const d = leverDecision(e.targetC!, await this.startPart('reading the heat pump', this.hooks.pumpFacts(), false), count, {rescue});
+        const d = leverDecision(e.targetC!, await this.hooks.pumpFacts(), count, {rescue});
         // A pump setting that keeps Autopilot out is the owner's to change, so it is on the device,
         // not only in the log; so is a refused rescue (BLOCKED).
         const blocked = 'skip' in d ? BLOCKED[d.skip] : undefined;
@@ -1573,13 +1517,13 @@ export class HotwaterAutopilot {
         }
         this.leverSkip = undefined;
         this.leverBlocked.changed(undefined);
-        await this.startPart('saving the charge', this.hooks.store.set(CHARGE_KEY, {at: e.at, targetC: d.targetC, minutes: e.minutes ?? 0}));
-        await this.startPart('counting the writes', this.hooks.store.set(WRITES_KEY, {...count, starts: count.starts + 1, stops: count.stops + (d.writeStop ? 1 : 0)}));
+        await this.hooks.store.set(CHARGE_KEY, {at: e.at, targetC: d.targetC, minutes: e.minutes ?? 0});
+        await this.hooks.store.set(WRITES_KEY, {...count, starts: count.starts + 1, stops: count.stops + (d.writeStop ? 1 : 0)});
         try {
-            if (d.writeStop) await this.startPart('writing the stop temperature', this.hooks.write('stop', d.targetC));
+            if (d.writeStop) await this.hooks.write('stop', d.targetC);
             const t: Translate = (key, tokens) => this.homey.__(`autopilot.hotwater_charge.${key}`, tokens);
             this.hooks.starting?.(t('started_reason', {why: chargeText({...e, targetC: d.targetC}, t, this.time, this.money).detailedReason}));
-            await this.startPart('writing More hot water', this.hooks.write('more', true));
+            await this.hooks.write('more', true);
         } catch (error: any) {
             this.warn(this.homey.__('autopilot.hotwater_charge.write_failed', {error: error?.message ?? String(error)}));
             throw error;
@@ -1619,7 +1563,8 @@ export class HotwaterAutopilot {
             topC: input.now.top, busy, prices});
         if (d.action === 'fallback') return this.legionellaFallback(state, setup.targetC, at);
         if (d.action !== 'start') return;
-        await this.guardedStart(() => this.startLegionella(input, at, setup.targetC, d.window.price));
+        this.starting = true;
+        try { await this.startLegionella(input, at, setup.targetC, d.window.price); } finally { this.starting = false; }
     }
 
     /** The legionella run: 62 to the legionella temperature, then More hot water for 6 h. Not
@@ -1627,7 +1572,7 @@ export class HotwaterAutopilot {
      *  and one stop write of the day's. */
     private async startLegionella(input: ShadowStepInput, at: number, targetC: number, price: number) {
         const count = countFor(this.hooks.store.get(WRITES_KEY), input.clock(at).date);
-        const d = leverDecision(targetC, await this.startPart('reading the heat pump', this.hooks.pumpFacts(), false), count, {belowK: REACHED_K});
+        const d = leverDecision(targetC, await this.hooks.pumpFacts(), count, {belowK: REACHED_K});
         const blocked = 'skip' in d ? BLOCKED[d.skip] : undefined;
         if (blocked) this.showBlocked(blocked, input.clock(at).date);
         // The run needs 62 at its own temperature: with the day's stop writes used it waits.
@@ -1642,11 +1587,11 @@ export class HotwaterAutopilot {
         // Saved before the writes, so a restart mid-run still knows the charge is the run's. The
         // writes count against the day's limit whether they land or not.
         const before = this.hooks.store.get(CHARGE_KEY);
-        await this.startPart('saving the run', this.hooks.store.set(CHARGE_KEY, {at, targetC, minutes, legionella: true}));
-        await this.startPart('counting the writes', this.hooks.store.set(WRITES_KEY, {...count, starts: count.starts + 1, stops: count.stops + (writeStop ? 1 : 0)}));
+        await this.hooks.store.set(CHARGE_KEY, {at, targetC, minutes, legionella: true});
+        await this.hooks.store.set(WRITES_KEY, {...count, starts: count.starts + 1, stops: count.stops + (writeStop ? 1 : 0)});
         try {
-            if (writeStop) await this.startPart('writing the stop temperature', this.hooks.write('stop', targetC));
-            await this.startPart('writing the boost', this.hooks.write('boost', BOOST_HOURS));
+            if (writeStop) await this.hooks.write('stop', targetC);
+            await this.hooks.write('boost', BOOST_HOURS);
         } catch (error: any) {
             // The run never began: a restart must not hold normal charges back for it.
             await this.hooks.store.set(CHARGE_KEY, before ?? null).catch(() => undefined);
