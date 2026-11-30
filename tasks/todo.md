@@ -181,7 +181,8 @@ allows somewhat longer or deeper ease-offs.
 - [x] Requests, allocation and scoring, pure (`lib/autopilot/orchestrator-shadow.ts`), with tests.
 - [x] Wired read-only beside the plan round; log `/userdata/orchestrator-shadow-<host>.jsonl`.
 - [x] Joint replay mode `v3`: within ±0.5 % of today on 27–29 Nov.
-- [ ] Relaunch with the maintainer's OK; then fetch the log daily and add a section to the test log.
+- [x] Relaunched 2026-11-30 12:34 UTC (apprun79, d05ef20); first round 13:46 local, 103 ms.
+- [ ] Run the shadow a week (to 2026-12-07) before the hot water trial setting is set (maintainer, 2026-11-30); fetch the log daily.
 - [ ] Find why each round's score predicts ~2 kr the closed loop doesn't realize, before any switch-over.
 
 ## Before the release: drop temporary test code
