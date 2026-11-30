@@ -20,6 +20,7 @@ import {autopilotCharge, MAX_C} from '../lib/autopilot/hotwater-shadow';
 import {plannedHours} from '../lib/autopilot/hotwater-planner';
 import {SimSlot, SimTank, flowPolicy, nightTopUpPolicy, simulate, Policy, DayResult} from '../lib/autopilot/hotwater-strategies';
 import {SLOT_MS} from '../lib/autopilot/prices';
+import {TRIAL_FROM, trialArm} from '../lib/autopilot/hotwater-trial';
 
 const arg = (name: string, fallback?: string) => {
     const i = process.argv.indexOf(`--${name}`);
@@ -70,6 +71,7 @@ for (let i = 0; i < rows.length; i++) {
 // meter's litres in it, as 40 °C litres of heat (KWH_PER_LITRE). The meter counts cold water too,
 // so the size is calibrated below like any other draw; the timing is the meter's, to the minute.
 const tracePath = arg('trace');
+const meteredByDay = new Map<string, number>();
 if (tracePath) {
     const meter = new Map<number, number>();
     let prev: {slot: number; water: number} | undefined;
@@ -83,7 +85,12 @@ if (tracePath) {
     const first = Math.min(...meter.keys()), last = Math.max(...meter.keys());
     const kept = slots.filter((s) => s.at / SLOT_MS > first && s.at / SLOT_MS < last);
     slots.length = 0;
-    for (const s of kept) { s.draw = (meter.get(s.at / SLOT_MS) ?? 0) * KWH_PER_LITRE; slots.push(s); }
+    for (const s of kept) {
+        const l = meter.get(s.at / SLOT_MS) ?? 0;
+        s.draw = l * KWH_PER_LITRE;
+        meteredByDay.set(s.date, (meteredByDay.get(s.date) ?? 0) + l);
+        slots.push(s);
+    }
     console.log(`Draws from the water meter: ${kept.length} slots, ${(kept.reduce((a, s) => a + s.draw, 0) / KWH_PER_LITRE).toFixed(0)} L metered.`);
 }
 
@@ -145,8 +152,11 @@ const base = slots.map((s) => s.draw);
 // own decisions, not on where an earlier simulated day left the tank. The policy still sees the
 // rest of the period (tomorrow's prices) as live would.
 const realAt = new Map(rows.map((r) => [Date.parse(r.at), r.litres! * KWH_PER_LITRE]));
+const daily = process.argv.includes('--daily');
 const run = (p: Policy, scale: number) => {
     slots.forEach((s, i) => { s.draw = base[i] * scale; });
+    // Continuous (default): one start for the whole period, so the tank estimate is used once.
+    if (!daily) return new Map(simulate(slots, start, sim, p, forecast).map((d) => [d.date, d]));
     const out = new Map<string, DayResult>();
     const days = [...new Set(slots.map((s) => s.date))];
     for (const d of days) {
@@ -204,5 +214,8 @@ if (process.argv.includes('--draws')) {
     for (const [d, b] of byDay) console.log(d, 'draw', b.draw.toFixed(1), 'kWh heat; counter', b.produced.toFixed(1), '; litres', b.minL.toFixed(0), '–', b.maxL.toFixed(0));
 }
 const out = arg('json');
-if (out) fs.writeFileSync(out, JSON.stringify({from, slots: slots.length, gaps, days: dates.map((d) => ({date: d, aMeasured: measured.get(d),
-    aSim: results.aSim.get(d), b: results.b.get(d), c: results.c.get(d)}))}, null, 1));
+const r2 = (v: number | undefined, d = 2) => v === undefined || !Number.isFinite(v) ? undefined : Math.round(v * 10 ** d) / 10 ** d;
+const pack = (x?: DayResult) => x && {kr: r2(x.cost), kWh: r2(x.el), starts: x.starts, minLitres: r2(x.minLitres, 0), short: r2(x.unmet), rescues: x.rescues};
+if (out) fs.writeFileSync(out, JSON.stringify({from, scale: r2(scale, 3), meanPrice: r2(slots.reduce((a, s) => a + s.price, 0) / slots.length, 3), cop: model.charge.cop,
+    days: dates.map((d) => ({date: d, inControl: trialArm(TRIAL_FROM, d, (x) => slots.find((s) => s.date === x)?.dayType ?? 'working'), metered: r2(meteredByDay.get(d), 0), measured: {kr: r2(measured.get(d)!.cost), kWh: r2(measured.get(d)!.el)},
+        a: pack(results.aSim.get(d)), b: pack(results.b.get(d)), c: pack(results.c.get(d))}))}, null, 1));

@@ -199,6 +199,12 @@ listed here. TEMP(mem), the memory probe, is gone (`lib/mem-probe.ts` deleted, 0
   response from no bias at Saturday's Save (28 Nov 21:05 UTC). The unlearn above kept the response
   shifted by the −14 K hand-over, so the level read a −4.4 K gap and fell. Remove once it has run.
 
+- [ ] **TEMP(hw trial)**, added 2026-11-30 (`lib/autopilot/hotwater-trial.ts`, wired in
+  `lib/autopilot/hotwater-shadow.ts` at `trialB`, `bFacts`, `bDaily`, `bStart`): from the app
+  setting `autopilotHotwaterTrial` (a date, set by hand on the test Homey only), alternate days per day type let B (night heating plus
+  top-ups) decide hot water starts through A's lever. Scored offline by `dev/trial-hot-water.mts`.
+  Remove (or promote B) when the trial is decided.
+
 - [ ] **TEMP(settle restart)**, added 2026-11-28 (`lib/device.ts`, `onInit`): restarts Getting
   started from that day and dates savings from then, once (store flag `autopilotSettleRestart`),
   so the test house's Settling scores only days at +7 with the new model. Remove once it has run.

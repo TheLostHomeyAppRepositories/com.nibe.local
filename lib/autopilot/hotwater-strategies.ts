@@ -66,11 +66,15 @@ const litres = (kwh: number) => kwh / KWH_PER_LITRE;
 /** Run `policy` over `slots` from `stored` kWh. A charge heats at the tank's learned rate until it
  *  holds `heatAt(targetC)`; electricity is that heat over the COP at its target. Losses and the
  *  real draws come off every slot. Per local day: electricity, cost, starts, the lowest litres. */
+/** A charge the simulation started: its slot, target and how many slots it ran. */
+export interface SimCharge {k: number; targetC: number; rescue: boolean; slots: number}
+
 export function simulate(slots: SimSlot[], stored: number, sim: SimTank, policy: Policy,
-    forecast: (k: number) => number): DayResult[] {
+    forecast: (k: number) => number, charges?: SimCharge[], runningToKwh?: number): DayResult[] {
     const days = new Map<string, DayResult>();
-    let to: number | undefined;
-    let cop = 1;
+    let to: number | undefined = runningToKwh;
+    let cop = runningToKwh !== undefined ? copAt(sim.charge, tempOf(sim.tank, runningToKwh)) : 1;
+    let current: SimCharge | undefined;
     for (let k = 0; k < slots.length; k++) {
         const s = slots[k];
         const day = days.get(s.date) ?? {date: s.date, el: 0, cost: 0, starts: 0, rescues: 0, minLitres: Infinity, slotsUnder: 0, unmet: 0};
@@ -83,6 +87,7 @@ export function simulate(slots: SimSlot[], stored: number, sim: SimTank, policy:
                 cop = copAt(sim.charge, target);
                 day.starts++;
                 if (d.rescue) day.rescues++;
+                if (charges) charges.push(current = {k, targetC: target, rescue: d.rescue === true, slots: 0});
             }
         }
         if (to !== undefined) {
@@ -90,7 +95,8 @@ export function simulate(slots: SimSlot[], stored: number, sim: SimTank, policy:
             stored += heat;
             day.el += heat / cop;
             day.cost += heat / cop * s.price;
-            if (stored >= to - 1e-6) to = undefined;
+            if (current) current.slots++;
+            if (stored >= to - 1e-6) { to = undefined; current = undefined; }
         }
         const after = stored - lossAt(sim.loss, stored) * SLOT_H - s.draw;
         if (after < 0) day.unmet += Math.min(s.draw, -after);
@@ -104,7 +110,7 @@ export function simulate(slots: SimSlot[], stored: number, sim: SimTank, policy:
 
 /** The night window a slot's evening belongs to, as slot indices [from, to): working days 21–06,
  *  days off 22–06, as the owner's Flow. Undefined outside one. */
-function nightWindow(slots: SimSlot[], k: number): [number, number] | undefined {
+export function nightWindow(slots: SimSlot[], k: number): [number, number] | undefined {
     const inNight = (j: number) => {
         const s = slots[j];
         const opens = s.dayType === 'free' ? 22 : 21;
@@ -151,56 +157,64 @@ export function flowPolicy(stopC: number, thresholdLitres = 50): Policy {
 }
 
 /** B: night heating plus top-ups.
- *  - Rescue: under the minimum, heat now to what the next night needs.
- *  - Night: in the night window, heat to cover the minimum plus the morning (06–12) at the
- *    forecast, starting in the cheapest block long enough to get there; never to more than that.
- *  - Top-up: by day, if the forecast takes the tank under the minimum before the next night, start
- *    in the cheapest slot before that point, sized to reach the next night window, and only when
- *    it is at least `MIN_CHARGE_KWH`. */
+ *  - Night: heat to cover the minimum, the rest of the night and the morning (to 12:00) at the
+ *    forecast, never more, starting in the cheapest block long enough to get there that still
+ *    starts before the forecast takes the tank under the minimum.
+ *  - Top-up: by day, if the forecast takes the tank under the minimum before the night window,
+ *    start in the cheapest slot before that point, sized to last through that night (the night
+ *    charge then has less to do), and at least `MIN_CHARGE_KWH`: a smaller need is heated to that
+ *    much rather than skipped, so a small shortfall is never left to a rescue.
+ *  - Rescue: under the minimum, heat now to what the night or the day needs, as above. */
 export function nightTopUpPolicy(): Policy {
     return ({k, slots, stored, sim, forecast}) => {
         const reserve = sim.reserveLitres * KWH_PER_LITRE;
-        const s = slots[k];
         const rate = chargeRate(sim.charge, stored) * SLOT_H;
         const tempFor = (kwh: number) => Math.min(sim.maxC, Math.max(tempOf(sim.tank, kwh), 40));
-        // Heat needed from slot k to slot `until`: the minimum plus the forecast draws and losses.
+        const lossPerSlot = lossAt(sim.loss, stored) * SLOT_H;
+        // Heat for slots [from, until): the minimum plus the forecast draws and losses.
         const need = (from: number, until: number) => {
             let kwh = reserve;
-            for (let j = from; j < until && j < slots.length; j++) kwh += forecast(j) + lossAt(sim.loss, stored) * SLOT_H;
+            for (let j = from; j < until && j < slots.length; j++) kwh += forecast(j) + lossPerSlot;
             return kwh;
         };
-        const nextNight = () => {
-            for (let j = k; j < slots.length; j++) if (nightWindow(slots, j)) return j;
-            return slots.length;
+        // The first slot in [from, until) where the forecast takes the tank under the minimum, or -1.
+        const under = (from: number, until: number) => {
+            let level = stored;
+            for (let j = from; j < until && j < slots.length; j++) {
+                level -= forecast(j) + lossAt(sim.loss, level) * SLOT_H;
+                if (level < reserve) return j;
+            }
+            return -1;
         };
-        if (litres(stored) < sim.reserveLitres) return {targetC: tempFor(need(k, nextNight())), rescue: true};
         const night = nightWindow(slots, k);
         if (night) {
             const morningEnd = Math.min(slots.length, night[1] + 24);
-            const target = need(night[1], morningEnd);
+            const target = need(k, morningEnd);
+            if (litres(stored) < sim.reserveLitres) return {targetC: tempFor(target), rescue: true};
             if (stored + 0.1 >= target) return undefined;
             const len = Math.max(1, Math.ceil((target - stored) / Math.max(rate, 0.1)));
+            const latest = under(k, night[1]);
+            const lastStart = Math.min(night[1] - len, latest < 0 ? night[1] : latest);
             let best = -1, bestCost = Infinity;
-            for (let a = k; a + len <= night[1]; a++) {
+            for (let a = k; a <= lastStart; a++) {
                 let c = 0;
-                for (let j = a; j < a + len; j++) c += slots[j].price;
+                for (let j = a; j < a + len && j < slots.length; j++) c += slots[j].price;
                 if (c < bestCost) { bestCost = c; best = a; }
             }
-            // No full block left before 06: start now.
+            // No block left that fits: start now.
             return best === k || best < 0 ? {targetC: tempFor(target)} : undefined;
         }
-        // By day: where does the forecast take the tank under the minimum before the next night?
-        const until = nextNight();
-        let level = stored, under = -1;
-        for (let j = k; j < until; j++) {
-            level -= forecast(j) + lossAt(sim.loss, level) * SLOT_H;
-            if (level < reserve) { under = j; break; }
-        }
-        if (under < 0) return undefined;
-        const target = need(k, until);
-        if (target - stored < MIN_CHARGE_KWH) return undefined;
+        let until = slots.length;
+        for (let j = k; j < slots.length; j++) if (nightWindow(slots, j)) { until = j; break; }
+        // Through the next night window: its end, or the horizon.
+        let nightEnd = until;
+        while (nightEnd < slots.length && nightWindow(slots, nightEnd)) nightEnd++;
+        if (litres(stored) < sim.reserveLitres) return {targetC: tempFor(need(k, nightEnd)), rescue: true};
+        const at = under(k, until);
+        if (at < 0) return undefined;
+        const target = Math.max(need(k, nightEnd), stored + MIN_CHARGE_KWH);
         let best = k;
-        for (let j = k; j <= under; j++) if (slots[j].price < slots[best].price) best = j;
+        for (let j = k; j <= at; j++) if (slots[j].price < slots[best].price) best = j;
         return best === k ? {targetC: tempFor(target)} : undefined;
     };
 }
