@@ -141,6 +141,10 @@ export const registers: Register[] = [
      info: {en: "Accumulated heating deficit that decides when the compressor starts", sv: "Ackumulerat värmeunderskott som avgör när kompressorn startar"}},
     {address:    7, name: "measure_temperature.i7_heating_return",  direction: Dir.In,  group: "heating",     scale:  10, // Returledning (BT3)
      info: {en: "Heating return line temperature (BT3)", sv: "Returledningstemperatur (BT3)"}},
+    // External return line sensor, the BT25 counterpart (S1155/S1255, SMO S40 only; S1156/S1256
+    // does not list 88). Opt-in for the same reason as BT25.
+    {address:   88, name: "measure_temperature.i88_external_return", direction: Dir.In,  group: "heating",     scale:  10, optIn: true, plausible: {min: 1, max: 95}, // Extern returledning (BT71)
+     info: {en: "External return line temperature (BT71), where that sensor is fitted", sv: "Extern returledningstemperatur (BT71), där givaren är monterad"}},
     // Rad 4
     // Relocated to 1636 on the S330/S332, which do not list 1102 at all (the S2125 and
     // S320/S325 list both). A percentage, so the band is the full 0..100 — 0 is a pump that

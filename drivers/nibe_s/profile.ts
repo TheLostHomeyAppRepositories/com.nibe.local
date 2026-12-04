@@ -62,6 +62,7 @@ export const sProfile = makeProfile({
                 "measure_temperature.i5_heating_supply",
                 "measure_temperature.i39_external_supply",
                 "measure_temperature.i7_heating_return",
+                "measure_temperature.i88_external_return",
                 "measure_temperature.i12_heating_supply",
                 "measure_water.i40_flow_sensor",
                 "measure_percentage_NIBE.i1102_heating_pump",
