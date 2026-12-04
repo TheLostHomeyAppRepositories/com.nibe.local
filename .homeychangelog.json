@@ -266,5 +266,13 @@
     "de": "Features: Externer Vorlauf (BT25). Wärmepumpen der S-Serie mit eingebautem Fühler BT25 zeigen ihn auf dem Gerät Heizung. Führen Sie Reparieren auf dem Gerät Heizung aus, um ihn hinzuzufügen. Tweaks: Heizkurve einstellen und Parallelverschiebung einstellen nehmen eine Zahl, sodass ein Flow sie aus einer Variablen setzen kann.",
     "no": "Features: Ekstern turledning (BT25). Varmepumper i S-serien med føleren BT25 montert viser den på enheten Varme. Kjør Reparer på enheten Varme for å legge den til. Tweaks: Still inn varmekurve og Still inn varmeforskyvning tar et tall, så en Flow kan sette dem fra en variabel.",
     "da": "Features: Ekstern fremløb (BT25). Varmepumper i S-serien med føleren BT25 monteret viser den på enheden Varme. Kør Reparer på enheden Varme for at tilføje den. Tweaks: Indstil varmekurve og Indstil varmeforskydning tager et tal, så en Flow kan indstille dem fra en variabel."
+  },
+  "1.5.3": {
+    "en": "Features: External return temperature (BT71). S-series heat pumps with the BT71 sensor fitted show it on the Heating device. Run Repair on the Heating device to add it.",
+    "sv": "Features: Extern returledning (BT71). Värmepumpar i S-serien med givaren BT71 monterad visar den på enheten Värme. Kör Reparera på enheten Värme för att lägga till den.",
+    "nl": "Features: Externe retour (BT71). Warmtepompen uit de S-serie met de BT71-sensor tonen die op het apparaat Verwarming. Voer Repareren uit op het apparaat Verwarming om hem toe te voegen.",
+    "de": "Features: Externer Rücklauf (BT71). Wärmepumpen der S-Serie mit eingebautem Fühler BT71 zeigen ihn auf dem Gerät Heizung. Führen Sie Reparieren auf dem Gerät Heizung aus, um ihn hinzuzufügen.",
+    "no": "Features: Ekstern returledning (BT71). Varmepumper i S-serien med føleren BT71 montert viser den på enheten Varme. Kjør Reparer på enheten Varme for å legge den til.",
+    "da": "Features: Ekstern returløb (BT71). Varmepumper i S-serien med føleren BT71 monteret viser den på enheden Varme. Kør Reparer på enheden Varme for at tilføje den."
   }
 }
