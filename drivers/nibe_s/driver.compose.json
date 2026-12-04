@@ -59,6 +59,7 @@
     "measure_temperature.i37_outside_avg",
     "measure_temperature.i1017_calculated_supply",
     "measure_temperature.i5_heating_supply",
+    "measure_temperature.i39_external_supply",
     "measure_temperature.i7_heating_return",
     "measure_temperature.i12_heating_supply",
     "measure_water.i40_flow_sensor",
@@ -651,6 +652,16 @@
         "nl": "Aanvoertemperatuur (BT2)",
         "no": "Turledningstemperatur (BT2)",
         "da": "Fremløbstemperatur (BT2)"
+      }
+    },
+    "measure_temperature.i39_external_supply": {
+      "title": {
+        "en": "External supply (BT25)",
+        "sv": "Extern framledning (BT25)",
+        "de": "Externer Vorlauf (BT25)",
+        "nl": "Externe aanvoer (BT25)",
+        "no": "Ekstern turledning (BT25)",
+        "da": "Ekstern fremløb (BT25)"
       }
     },
     "measure_temperature.i7_heating_return": {

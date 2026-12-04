@@ -1418,7 +1418,8 @@ test('every name in displayOrder is a real register the role actually carries', 
     // the capability it was meant to place quietly falls to the end of its group instead.
     const order = sProfile.role.displayOrder ?? {};
     for (const [role, names] of Object.entries(order)) {
-        const carried = new Set(registersForRole(sProfile, role as Role, null).map((r) => r.name));
+        // Any register the role can carry, opt-in ones included (BT25 is placed beside BT2).
+        const carried = new Set(roleRegisters(sProfile, role as Role).map((r) => r.name));
         assert.equal(new Set(names).size, names!.length, `${role} lists a name twice`);
         for (const name of names!) {
             assert.ok(sProfile.registerByName[name], `${role}: "${name}" is not a register`);

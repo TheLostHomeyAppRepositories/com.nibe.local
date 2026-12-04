@@ -60,6 +60,7 @@ export const sProfile = makeProfile({
                 // the water that heats it
                 "measure_temperature.i1017_calculated_supply",
                 "measure_temperature.i5_heating_supply",
+                "measure_temperature.i39_external_supply",
                 "measure_temperature.i7_heating_return",
                 "measure_temperature.i12_heating_supply",
                 "measure_water.i40_flow_sensor",

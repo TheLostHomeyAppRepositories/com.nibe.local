@@ -1653,6 +1653,52 @@
             "da": "Indstilling"
           }
         }
+      ],
+      "deprecated": true
+    },
+    {
+      "id": "curve_mode_NIBE.h26_heat_curve.set",
+      "title": {
+        "en": "Set heat curve",
+        "sv": "Ställ in värmekurva",
+        "de": "Heizkurve einstellen",
+        "nl": "Stooklijn instellen",
+        "no": "Still inn varmekurve",
+        "da": "Indstil varmekurve"
+      },
+      "titleFormatted": {
+        "en": "Set heat curve to [[value]]",
+        "sv": "Ställ in värmekurva till [[value]]",
+        "de": "Heizkurve auf [[value]] setzen",
+        "nl": "Stooklijn instellen op [[value]]",
+        "no": "Sett varmekurve til [[value]]",
+        "da": "Indstil varmekurve til [[value]]"
+      },
+      "hint": {
+        "en": "The heat curve slope. Accepts whole numbers from 0 to 15.",
+        "sv": "Värmekurvans lutning. Tillåter heltal från 0 till 15.",
+        "de": "Die Steigung der Heizkurve. Bereich: ganze Zahlen von 0 bis 15.",
+        "nl": "De helling van de stooklijn. Bereik: hele getallen van 0 tot 15.",
+        "no": "Varmekurvens helning. Område: heltall fra 0 til 15.",
+        "da": "Varmekurvens hældning. Område: heltal fra 0 til 15."
+      },
+      "$filter": "capabilities=curve_mode_NIBE.h26_heat_curve",
+      "args": [
+        {
+          "type": "number",
+          "name": "value",
+          "min": 0,
+          "max": 15,
+          "step": 1,
+          "title": {
+            "en": "Value",
+            "sv": "Värde",
+            "de": "Wert",
+            "nl": "Waarde",
+            "no": "Verdi",
+            "da": "Værdi"
+          }
+        }
       ]
     },
     {
@@ -1693,6 +1739,52 @@
             "nl": "Stand",
             "no": "Modus",
             "da": "Indstilling"
+          }
+        }
+      ],
+      "deprecated": true
+    },
+    {
+      "id": "curve_displacement_NIBE.h30_heat_curve_displacement.set",
+      "title": {
+        "en": "Set heat curve displacement",
+        "sv": "Ställ in värmeförskjutning",
+        "de": "Parallelverschiebung einstellen",
+        "nl": "Verschuiving stooklijn instellen",
+        "no": "Still inn varmeforskyvning",
+        "da": "Indstil varmeforskydning"
+      },
+      "titleFormatted": {
+        "en": "Set heat curve displacement to [[value]]",
+        "sv": "Ställ in värmeförskjutning till [[value]]",
+        "de": "Parallelverschiebung auf [[value]] setzen",
+        "nl": "Verschuiving stooklijn instellen op [[value]]",
+        "no": "Sett varmeforskyvning til [[value]]",
+        "da": "Indstil varmeforskydning til [[value]]"
+      },
+      "hint": {
+        "en": "Shifts the heat curve up or down. Accepts whole numbers from −10 to +10.",
+        "sv": "Förskjuter värmekurvan uppåt eller nedåt. Tillåter heltal från −10 till +10.",
+        "de": "Verschiebt die Heizkurve nach oben oder unten. Bereich: ganze Zahlen von −10 bis +10.",
+        "nl": "Verschuift de stooklijn omhoog of omlaag. Bereik: hele getallen van −10 tot +10.",
+        "no": "Forskyver varmekurven opp eller ned. Område: heltall fra −10 til +10.",
+        "da": "Forskyder varmekurven op eller ned. Område: heltal fra −10 til +10."
+      },
+      "$filter": "capabilities=curve_displacement_NIBE.h30_heat_curve_displacement",
+      "args": [
+        {
+          "type": "number",
+          "name": "value",
+          "min": -10,
+          "max": 10,
+          "step": 1,
+          "title": {
+            "en": "Value",
+            "sv": "Värde",
+            "de": "Wert",
+            "nl": "Waarde",
+            "no": "Verdi",
+            "da": "Værdi"
           }
         }
       ]

@@ -385,7 +385,9 @@ export abstract class NibePumpDriver extends Driver {
         }
 
         for (const register of this.profile.registers) {
-            if (!isAdjustable(register) || !(register.scale! > 0))
+            // A numeric picker (heat curve, displacement) gets a number card too, because a
+            // dropdown argument cannot take a Flow variable. The picker check still applies.
+            if (!isAdjustable(register) || !(register.scale! > 0 || (register.picker && !register.enum)))
                 continue;
             if (this.actionSpecs[register.name + ".set"]) {
                 this.homey.flow.getActionCard(this.flowId(register.name + ".set"))

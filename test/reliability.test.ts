@@ -93,6 +93,51 @@ test('operating-mode Flows use raw ids and accept saved legacy labels', async ()
     assert.equal(writes[writes.length - 1], 65413);
 });
 
+// A dropdown argument cannot take a Flow variable, so the heat curve and its displacement also
+// have number cards. They write the same registers and are held to each picker's own shortlist.
+test('heat curve and displacement have number cards that take a variable', async () => {
+    const driver = new DriverClass();
+    const cards = new Map<string, any>();
+    const get = (id: string) => {
+        if (!cards.has(id)) cards.set(id, {
+            registerArgumentAutocompleteListener(_name: string, fn: any) { this.autocomplete = fn; return this; },
+            registerRunListener(fn: any) { this.run = fn; return this; }
+        });
+        return cards.get(id);
+    };
+    Object.assign(driver, {
+        profile: sProfile,
+        actionSpecs: Object.fromEntries(sProfile.compose.actions.map((a: any) => [a.id, a])),
+        conditionSpecs: Object.fromEntries(sProfile.compose.conditions.map((a: any) => [a.id, a])),
+        homey: {__: (key: string) => key, flow: {
+            getActionCard: (id: string) => get('action:' + id),
+            getConditionCard: (id: string) => get('condition:' + id),
+            getDeviceTriggerCard: (id: string) => get('trigger:' + id)
+        }},
+        tracked: (_kind: any, _card: any, _reg: any, fn: any) => fn,
+        registerAutofillFlow: () => {}, log: () => {}
+    });
+    driver.registerFlows();
+    const name = 'curve_displacement_NIBE.h30_heat_curve_displacement';
+    const writes: number[] = [];
+    const target = {
+        getName: () => 'Pump',
+        writeRegister: async (r: Register, value: any) => { writes.push(encodeRegisterValue(r, value)); }
+    };
+    const card = get('action:' + name + '.set');
+    assert.equal(typeof card.run, 'function');
+    await card.run({device: target, value: -3});
+    await card.run({device: target, value: 4});
+    assert.deepEqual(writes, [65533, 4]);
+    await assert.rejects(card.run({device: target, value: 2.5}));
+    await assert.rejects(card.run({device: target, value: 11}));
+    // The heat curve slope has the same number card, held to its 0…15 shortlist.
+    const slope = get('action:curve_mode_NIBE.h26_heat_curve.set');
+    await slope.run({device: target, value: 9});
+    assert.equal(writes[writes.length - 1], 9);
+    await assert.rejects(slope.run({device: target, value: 16}));
+});
+
 // A picker with no value map in code (the heat curve) gets its dropdown from its own capability
 // in the manifest: the ids and translated titles its tile shows.
 test('picker Flow cards offer the capability\'s own values, translated, and write the picked one', async () => {

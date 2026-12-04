@@ -130,6 +130,12 @@ export const registers: Register[] = [
      info: {en: "Supply temperature the pump is aiming for (climate system 1)", sv: "Framledningstemperatur pumpen siktar på (klimatsystem 1)"}},
     {address:    5, name: "measure_temperature.i5_heating_supply",  direction: Dir.In,  group: "heating",     scale:  10, // Framledning (BT2) klimatsystem 1
      info: {en: "Actual heating supply line temperature (BT2)", sv: "Verklig framledningstemperatur (BT2)"}},
+    // External supply line sensor, fitted after a buffer tank or an extra heat source (S1155/S1255,
+    // S1156/S1256, SMO S40). Most pumps have none and answer the not-available sentinel, so it is
+    // opt-in: offered where pairing/Repair detection reads it, never sprouted on existing devices.
+    // The band keeps a model that answers a flat 0 for an unfitted sensor from offering it.
+    {address:   39, name: "measure_temperature.i39_external_supply", direction: Dir.In,  group: "heating",     scale:  10, optIn: true, plausible: {min: 1, max: 95}, // Extern framledning (BT25)
+     info: {en: "External supply line temperature (BT25), where that sensor is fitted", sv: "Extern framledningstemperatur (BT25), där givaren är monterad"}},
     // Rad 3
     {address:   11, name: "measure_degree_minutes_NIBE.h11_degree_minutes",   direction: Dir.Out, group: "heating", scale: 10, size: 32, noAction: true, // Gradminuter (s32)
      info: {en: "Accumulated heating deficit that decides when the compressor starts", sv: "Ackumulerat värmeunderskott som avgör när kompressorn startar"}},
@@ -574,7 +580,7 @@ export const registers: Register[] = [
 
     // Inställning värmekurva
     {address:   26, name: "curve_mode_NIBE.h26_heat_curve",                   direction: Dir.Out, group: "heating",    picker: true, pickerValues: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], // Värmekurva klimatsystem 1
-     info: {en: "Selector for the heat curve slope (0–10)", sv: "Väljare för värmekurvans lutning (0–10)"}},
+     info: {en: "Selector for the heat curve slope (0–15)", sv: "Väljare för värmekurvans lutning (0–15)"}},
     {address:   30, name: "curve_displacement_NIBE.h30_heat_curve_displacement", direction: Dir.Out, group: "heating", picker: true, pickerValues: [-10, -9, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], // Värmeförskjutning klimatsystem 1 RW
      info: {en: "Selector for the heat curve offset (−10…+10)", sv: "Väljare för kurvförskjutning (−10…+10)"}},
     // Inställning varmvatten
