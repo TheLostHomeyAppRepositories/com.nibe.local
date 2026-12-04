@@ -258,5 +258,13 @@
     "de": "Tweaks: Reparieren auf dem Gerät Heizung behält die Zone, die Sie für den Thermostat gewählt haben, auch wenn die Wärmepumpe noch startet und diese Zone noch nicht geantwortet hat. Bisher konnte der Thermostat ohne Hinweis auf Zone 1 wechseln.",
     "no": "Tweaks: Reparer på enheten Varme beholder sonen du valgte for termostaten, også når varmepumpen fortsatt starter og sonen ikke har svart ennå. Før kunne termostaten flytte til sone 1 uten å si fra.",
     "da": "Tweaks: Reparer på enheden Varme beholder den zone, du valgte til termostaten, også når varmepumpen stadig starter op, og zonen ikke har svaret endnu. Før kunne termostaten skifte til zone 1 uden at sige det."
+  },
+  "1.5.2": {
+    "en": "Features: External supply temperature (BT25). S-series heat pumps with the BT25 sensor fitted show it on the Heating device. Run Repair on the Heating device to add it. Tweaks: Set heat curve and Set heat curve displacement take a number, so a Flow can set them from a variable.",
+    "sv": "Features: Extern framledning (BT25). Värmepumpar i S-serien med givaren BT25 monterad visar den på enheten Värme. Kör Reparera på enheten Värme för att lägga till den. Tweaks: Ställ in värmekurva och Ställ in värmeförskjutning tar ett tal, så att ett flöde kan ställa in dem från en variabel.",
+    "nl": "Features: Externe aanvoer (BT25). Warmtepompen uit de S-serie met de BT25-sensor tonen die op het apparaat Verwarming. Voer Repareren uit op het apparaat Verwarming om hem toe te voegen. Tweaks: Stooklijn instellen en Verschuiving stooklijn instellen nemen een getal, zodat een flow ze vanuit een variabele kan instellen.",
+    "de": "Features: Externer Vorlauf (BT25). Wärmepumpen der S-Serie mit eingebautem Fühler BT25 zeigen ihn auf dem Gerät Heizung. Führen Sie Reparieren auf dem Gerät Heizung aus, um ihn hinzuzufügen. Tweaks: Heizkurve einstellen und Parallelverschiebung einstellen nehmen eine Zahl, sodass ein Flow sie aus einer Variablen setzen kann.",
+    "no": "Features: Ekstern turledning (BT25). Varmepumper i S-serien med føleren BT25 montert viser den på enheten Varme. Kjør Reparer på enheten Varme for å legge den til. Tweaks: Still inn varmekurve og Still inn varmeforskyvning tar et tall, så en Flow kan sette dem fra en variabel.",
+    "da": "Features: Ekstern fremløb (BT25). Varmepumper i S-serien med føleren BT25 monteret viser den på enheden Varme. Kør Reparer på enheden Varme for at tilføje den. Tweaks: Indstil varmekurve og Indstil varmeforskydning tager et tal, så en Flow kan indstille dem fra en variabel."
   }
 }
