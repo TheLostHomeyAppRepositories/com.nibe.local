@@ -129,13 +129,28 @@ test('heat curve and displacement have number cards that take a variable', async
     await card.run({device: target, value: -3});
     await card.run({device: target, value: 4});
     assert.deepEqual(writes, [65533, 4]);
-    await assert.rejects(card.run({device: target, value: 2.5}));
-    await assert.rejects(card.run({device: target, value: 11}));
+    // A computed variable rounds to a whole step, as other number cards round to resolution.
+    await card.run({device: target, value: -2.6});
+    assert.equal(writes[writes.length - 1], 65533);
+    await assert.rejects(card.run({device: target, value: 11}), /flow\.whole_number/);
+    await assert.rejects(card.run({device: target, value: NaN}), /flow\.whole_number/);
     // The heat curve slope has the same number card, held to its 0…15 shortlist.
     const slope = get('action:curve_mode_NIBE.h26_heat_curve.set');
     await slope.run({device: target, value: 9});
     assert.equal(writes[writes.length - 1], 9);
-    await assert.rejects(slope.run({device: target, value: 16}));
+    await assert.rejects(slope.run({device: target, value: 16}), /flow\.whole_number/);
+    // Every declared number card is wired, and a picker's has contiguous whole steps, which
+    // is what lets its error state the range alone.
+    for (const spec of sProfile.compose.actions as any[]) {
+        if (!spec.id.endsWith('.set'))
+            continue;
+        assert.equal(typeof cards.get('action:' + spec.id)?.run, 'function', `${spec.id} has no run listener`);
+        const register = sProfile.registerByName[spec.id.slice(0, -'.set'.length)];
+        if (register?.picker) {
+            const values = register.pickerValues!;
+            assert.equal(values.length, Math.max(...values) - Math.min(...values) + 1, `${spec.id} skips values`);
+        }
+    }
 });
 
 // A picker with no value map in code (the heat curve) gets its dropdown from its own capability

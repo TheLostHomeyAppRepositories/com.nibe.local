@@ -260,5 +260,8 @@
   },
   "Blocking": "Blocking",
   "Low price": "Low price",
-  "Overcapacity": "Overcapacity"
+  "Overcapacity": "Overcapacity",
+  "flow": {
+    "whole_number": "Use a whole number from __min__ to __max__."
+  }
 }

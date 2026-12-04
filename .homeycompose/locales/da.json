@@ -162,5 +162,8 @@
     "searching": "Kan ikke nå varmepumpen på __host__. Søger efter den på netværket…",
     "moved": "Nibe Live: din varmepumpe er flyttet fra __from__ til __to__. Enhederne er opdateret.",
     "address_in_use": "En anden parret varmepumpe bruger allerede __host__."
+  },
+  "flow": {
+    "whole_number": "Brug et heltal fra __min__ til __max__."
   }
 }

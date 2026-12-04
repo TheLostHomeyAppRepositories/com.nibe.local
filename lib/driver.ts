@@ -314,6 +314,17 @@ export abstract class NibePumpDriver extends Driver {
         await device.writeRegister(register, value);
     }
 
+    // A Flow variable for a numeric picker, rounded to the picker's whole steps the way the other
+    // number cards round to their register's resolution. Its values are contiguous (a test holds
+    // that), so the range is the whole message.
+    private pickerNumber(register: Register, value: unknown): number {
+        const rounded = Math.round(Number(value));
+        const values = register.pickerValues ?? [];
+        if (!values.includes(rounded))
+            throw new Error(this.homey.__('flow.whole_number', {min: Math.min(...values), max: Math.max(...values)}));
+        return rounded;
+    }
+
     private flowId(id: string): string {
         return (this.profile.flowPrefix ?? "") + id;
     }
@@ -384,16 +395,15 @@ export abstract class NibePumpDriver extends Driver {
                     }));
         }
 
+        // Gated on the card, like ".compare": a declared card always gets its listener. A numeric
+        // picker (heat curve, displacement) has one because a dropdown cannot take a Flow variable.
         for (const register of this.profile.registers) {
-            // A numeric picker (heat curve, displacement) gets a number card too, because a
-            // dropdown argument cannot take a Flow variable. The picker check still applies.
-            if (!isAdjustable(register) || !(register.scale! > 0 || (register.picker && !register.enum)))
+            if (!isAdjustable(register) || !this.actionSpecs[register.name + ".set"])
                 continue;
-            if (this.actionSpecs[register.name + ".set"]) {
-                this.homey.flow.getActionCard(this.flowId(register.name + ".set"))
-                    .registerRunListener(this.tracked('action', register.name + ".set", register,
-                        async (args: any) => this.writeNumeric(args.device, register, args.value)));
-            }
+            this.homey.flow.getActionCard(this.flowId(register.name + ".set"))
+                .registerRunListener(this.tracked('action', register.name + ".set", register,
+                    async (args: any) => this.writeNumeric(args.device, register,
+                        register.picker ? this.pickerNumber(register, args.value) : args.value)));
         }
 
         for (const register of this.profile.registers) {

@@ -1412,6 +1412,22 @@ test('a setpoint outside its plausible band counts as no data, so no 0 °C dial 
     ).samples['measure_temperature.i5_heating_supply'].read, true);
 });
 
+// BT25 is fitted on few pumps, so it must appear only where detection reads a real supply
+// temperature, and never on a device whose stored selection predates it.
+test('BT25 is offered only where detection reads a plausible value', () => {
+    const name = 'measure_temperature.i39_external_supply';
+    const bt25 = sProfile.registerByName[name];
+    const sampled = (p: {last?: number; reads?: number}) =>
+        buildDetectionResult(sProfile, probes({[name]: p})).samples[name].read;
+    assert.equal(sampled({reads: 0}), false, 'sentinel or Modbus error: never read');
+    assert.equal(sampled({last: 0}), false, 'a flat 0 is an unfitted sensor');
+    assert.equal(sampled({last: 34.5}), true);
+    const groups = {heating: true} as Selection['groups'];
+    assert.equal(isRegisterEnabled(bt25, null, sProfile.pickerPrimary), false);
+    assert.equal(isRegisterEnabled(bt25, {groups, overrides: {}}, sProfile.pickerPrimary), false);
+    assert.equal(isRegisterEnabled(bt25, {groups, overrides: {[name]: true}}, sProfile.pickerPrimary), true);
+});
+
 test('every name in displayOrder is a real register the role actually carries', () => {
     // The order lives in the profile rather than in the register table, so it can drift: a
     // renamed or removed register leaves a dead string behind that silently orders nothing, and

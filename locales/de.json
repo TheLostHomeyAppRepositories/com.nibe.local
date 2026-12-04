@@ -260,5 +260,8 @@
   },
   "Blocking": "Sperre",
   "Low price": "Niedrigpreis",
-  "Overcapacity": "Überkapazität"
+  "Overcapacity": "Überkapazität",
+  "flow": {
+    "whole_number": "Geben Sie eine ganze Zahl von __min__ bis __max__ ein."
+  }
 }

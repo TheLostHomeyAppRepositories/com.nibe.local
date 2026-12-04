@@ -236,13 +236,8 @@ export function encodeRegisterValue(register: Register, value: unknown): number 
         if (typeof value !== 'string' && typeof value !== 'number')
             throw new Error('Expected a picker value');
         numeric = Number(value);
-        const values = register.pickerValues ?? [];
-        if (!values.includes(numeric)) {
-            // Number cards pass Flow variables here, so name the allowed values, not the capability.
-            const lo = Math.min(...values), hi = Math.max(...values);
-            const allowed = values.length === hi - lo + 1 ? `a whole number from ${lo} to ${hi}` : `one of ${values.join(', ')}`;
-            throw new Error(`Invalid option "${value}". Use ${allowed}.`);
-        }
+        if (!register.pickerValues?.includes(numeric))
+            throw new Error(`Invalid option "${value}" for ${register.name}`);
     } else if (register.bool) {
         if (typeof value !== 'boolean')
             throw new Error('Expected an on/off value');

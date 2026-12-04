@@ -162,5 +162,8 @@
     "searching": "Wärmepumpe unter __host__ nicht erreichbar. Sie wird im Netzwerk gesucht…",
     "moved": "Nibe Live: Ihre Wärmepumpe ist von __from__ nach __to__ umgezogen. Die Geräte wurden aktualisiert.",
     "address_in_use": "Eine andere gekoppelte Wärmepumpe verwendet bereits __host__."
+  },
+  "flow": {
+    "whole_number": "Geben Sie eine ganze Zahl von __min__ bis __max__ ein."
   }
 }

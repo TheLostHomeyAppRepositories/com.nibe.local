@@ -91,6 +91,12 @@ sensor: each wireless sensor is listed with its current reading, next to the pum
 gives the sensors no names, and its order matches neither the zone list nor menu 5.4, so the reading
 is how you tell them apart. Each sensor can also have its own temperature on the Heating device.
 
+### Where is the external supply temperature (BT25)?
+
+On the Heating device, as External supply (BT25), on S-series pumps that have that sensor fitted
+(S1155/S1255, S1156/S1256, SMO S40). Most pumps don't, so it is off until detection finds it: open
+**Heating → Repair** and let it detect the pump. It is ticked when the sensor reads a temperature.
+
 ### My pump has two zones. Which one does the thermostat set?
 
 The one you choose. On pumps with two or more zones, Heating Setup first asks which zone the

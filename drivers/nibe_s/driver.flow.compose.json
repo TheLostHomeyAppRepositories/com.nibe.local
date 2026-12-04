@@ -1679,7 +1679,7 @@
         "sv": "Värmekurvans lutning. Tillåter heltal från 0 till 15.",
         "de": "Die Steigung der Heizkurve. Bereich: ganze Zahlen von 0 bis 15.",
         "nl": "De helling van de stooklijn. Bereik: hele getallen van 0 tot 15.",
-        "no": "Varmekurvens helning. Område: heltall fra 0 til 15.",
+        "no": "Varmekurvens stigning. Område: heltall fra 0 til 15.",
         "da": "Varmekurvens hældning. Område: heltal fra 0 til 15."
       },
       "$filter": "capabilities=curve_mode_NIBE.h26_heat_curve",

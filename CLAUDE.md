@@ -270,6 +270,8 @@ under its suffix; the code that runs it is shared: `.set`, `.enum` (a picker or 
 condition), `.onoff`, `.reset`, `.changed` (trigger, fired by `checkChangedTrigger()` with a mode
 label or a number) and `.compare` (less/greater-than condition for a numeric picker). Give
 `.changed` only to registers that move in steps, never an analog reading (see `docs/analytics.md`).
+A numeric picker (heat curve, displacement) gets a `.set` number card, not only `.enum`: a
+dropdown argument cannot take a Flow variable. Its `.enum` action is deprecated.
 
 ### Connection and device lifecycle (`lib/connection.ts`, `lib/device.ts`)
 

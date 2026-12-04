@@ -260,5 +260,8 @@
   },
   "Blocking": "Blokering",
   "Low price": "Lavpris",
-  "Overcapacity": "Overkapacitet"
+  "Overcapacity": "Overkapacitet",
+  "flow": {
+    "whole_number": "Brug et heltal fra __min__ til __max__."
+  }
 }

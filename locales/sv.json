@@ -260,5 +260,8 @@
   },
   "Blocking": "Blockering",
   "Low price": "Lågpris",
-  "Overcapacity": "Överkapacitet"
+  "Overcapacity": "Överkapacitet",
+  "flow": {
+    "whole_number": "Ange ett heltal från __min__ till __max__."
+  }
 }

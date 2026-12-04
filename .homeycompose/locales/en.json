@@ -162,5 +162,8 @@
     "searching": "Can't reach the heat pump at __host__. Searching the network for it…",
     "moved": "Nibe Live: your heat pump moved from __from__ to __to__. Its devices have been updated.",
     "address_in_use": "Another paired heat pump already uses __host__."
+  },
+  "flow": {
+    "whole_number": "Use a whole number from __min__ to __max__."
   }
 }
