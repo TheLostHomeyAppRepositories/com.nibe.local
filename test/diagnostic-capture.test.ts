@@ -104,6 +104,10 @@ test('S humidity and ERS candidates stay diagnostic: no capability, no Flow, nev
     }
     for (const r of sweep.watch)
         assert.ok(names.includes(r.name), `watched ${r.name} is also swept`);
+    // What the owner asked for: BT22/BT23, the humidity setpoint, every per-mode fan speed.
+    const swept = new Set(sweep.registers.map((r) => r.address));
+    for (const address of [42, 107, 997, 998, 1021, 1022, 1023, 1024, 1025, 1038, 1039, 1040, 1041, 1042])
+        assert.ok(swept.has(address), `${address} is swept`);
     // The HTS humidity slots follow the wireless temperature slots at +330 (S1156 CSV).
     assert.deepEqual(sweep.registers.filter((r) => r.name.includes('humidity_slot')).map((r) => r.address),
         [3130, 3132, 3134, 3136]);

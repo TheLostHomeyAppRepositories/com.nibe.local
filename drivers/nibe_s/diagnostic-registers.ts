@@ -9,7 +9,8 @@ import {registers, wirelessSlots} from './registers';
 // with "Humidity: ..." at 3130/3132/3134, a +330 offset. The S1155 CSV lists neither block.
 // Read as one word, like the wireless temperature slots, whose second word mirrors the first.
 // The RMU S40 humidity is unnamed in every CSV; 331, 426 and 2004-2006 are its %RH-scaled
-// candidates. Ventilation: is an ERS configured (933, 4067), its normal speeds (1025, 1042),
+// candidates; the owner reported 67% (HTS 40) and 41% (RMU S40). Ventilation: is an ERS
+// configured (933, 4067), its BT22/BT23 sensors, its speeds per mode (1021-1025, 1038-1042),
 // and whether the fan mode setting (104) or its readback (1037, a "%" in the S1155 CSV) moves
 // when the owner changes the mode in myUplink.
 const info = (en: string, sv: string) => ({en: `${en}. Diagnostic only.`, sv: `${sv}. Endast diagnostik.`});
@@ -34,7 +35,33 @@ const ventilationConfig: Register[] = [
     {address: 1025, name: 'diagnostic_NIBE.h1025_ers1_exhaust_normal', direction: Dir.Out, group: 'ventilation',
      noAction: true, internal: true, info: info('ERS 1 exhaust air fan speed normal, %', 'ERS 1 frånluftsfläkt normal, %')},
     {address: 1042, name: 'diagnostic_NIBE.h1042_ers1_supply_normal', direction: Dir.Out, group: 'ventilation',
-     noAction: true, internal: true, info: info('ERS 1 supply air fan speed normal, %', 'ERS 1 tilluftsfläkt normal, %')}
+     noAction: true, internal: true, info: info('ERS 1 supply air fan speed normal, %', 'ERS 1 tilluftsfläkt normal, %')},
+    // The per-mode speeds: a "fan %" control would rewrite one of these, since the S1155 has no
+    // single live fan-percentage register. Holding 1021-1024 / 1038-1041 are speed 4..1.
+    ...[4, 3, 2, 1].flatMap((speed, i): Register[] => [
+        {address: 1021 + i, name: `diagnostic_NIBE.h${1021 + i}_ers1_exhaust_speed_${speed}`, direction: Dir.Out,
+         group: 'ventilation', noAction: true, internal: true,
+         info: info(`ERS 1 exhaust air fan speed ${speed}, %`, `ERS 1 frånluftsfläkt hastighet ${speed}, %`)},
+        {address: 1038 + i, name: `diagnostic_NIBE.h${1038 + i}_ers1_supply_speed_${speed}`, direction: Dir.Out,
+         group: 'ventilation', noAction: true, internal: true,
+         info: info(`ERS 1 supply air fan speed ${speed}, %`, `ERS 1 tilluftsfläkt hastighet ${speed}, %`)}
+    ])
+];
+
+// The ERS's other two sensors (the table has BT20/BT21 at 19/20), and NIBE's own humidity
+// control: a writable setpoint (997) would let Homey move it by season while the pump regulates.
+const ersSensors: Register[] = [
+    {address: 42, name: 'diagnostic_NIBE.i42_supply_air_bt22', direction: Dir.In, group: 'ventilation', scale: 10,
+     noAction: true, internal: true, info: info('Supply air temperature (AZ30-BT22)', 'Tilluftstemperatur (AZ30-BT22)')},
+    {address: 107, name: 'diagnostic_NIBE.i107_outdoor_air_bt23', direction: Dir.In, group: 'ventilation', scale: 10,
+     noAction: true, internal: true, info: info('Outdoor air temperature at the ERS (AZ30-BT23)', 'Uteluftstemperatur vid ERS (AZ30-BT23)')}
+];
+
+const humidityControl: Register[] = [
+    {address: 997, name: 'diagnostic_NIBE.h997_humidity_setpoint', direction: Dir.Out, group: 'ventilation',
+     noAction: true, internal: true, info: info('Humidity set point, %RH (30..90)', 'Börvärde fukt, %RH (30..90)')},
+    {address: 998, name: 'diagnostic_NIBE.h998_hts1_enabled', direction: Dir.Out, group: 'ventilation',
+     noAction: true, internal: true, info: info('HTS 1 activated', 'HTS 1 aktiverad')}
 ];
 
 // Sampled about once a minute for the capture's two hours, so a mode change shows as a delta.
@@ -51,6 +78,7 @@ const ventilationWatch: Register[] = [
 ];
 
 export const diagnosticSweep = {
-    registers: [...humiditySlots, ...humidityCandidates, ...ventilationConfig, ...ventilationWatch],
+    registers: [...humiditySlots, ...humidityCandidates, ...humidityControl, ...ersSensors, ...ventilationConfig,
+        ...ventilationWatch],
     watch: ventilationWatch
 };

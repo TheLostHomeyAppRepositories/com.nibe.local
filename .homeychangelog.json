@@ -276,11 +276,11 @@
     "da": "Features: Ekstern returløb (BT71). Varmepumper i S-serien med føleren BT71 monteret viser den på enheden Varme. Kør Reparer på enheden Varme for at tilføje den."
   },
   "1.5.4": {
-    "en": "Tweaks: With \"Debug logging\" on, S-series heat pumps also record room humidity and ventilation readings for two hours. This helps add humidity sensors and ERS ventilation control. Nothing changes on your devices.",
-    "sv": "Tweaks: Med \"Felsökningsloggning\" på registrerar värmepumpar i S-serien även rumsfukt och ventilationsvärden i två timmar. Det hjälper oss att lägga till fuktgivare och styrning av ERS-ventilation. Inget ändras på dina enheter.",
-    "nl": "Tweaks: Met \"Debug-logboek\" aan leggen warmtepompen uit de S-serie ook twee uur lang luchtvochtigheid en ventilatiewaarden vast. Dat helpt om vochtsensoren en bediening van ERS-ventilatie toe te voegen. Er verandert niets aan je apparaten.",
-    "de": "Tweaks: Mit eingeschalteter \"Debug-Protokollierung\" zeichnen Wärmepumpen der S-Serie zwei Stunden lang auch Raumfeuchte und Lüftungswerte auf. Das hilft, Feuchtefühler und die Steuerung der ERS-Lüftung hinzuzufügen. An Ihren Geräten ändert sich nichts.",
-    "no": "Tweaks: Med \"Feilsøkingslogg\" på registrerer varmepumper i S-serien også romfuktighet og ventilasjonsverdier i to timer. Det hjelper oss å legge til fuktfølere og styring av ERS-ventilasjon. Ingenting endres på enhetene dine.",
-    "da": "Tweaks: Med \"Fejlsøgningslog\" slået til registrerer varmepumper i S-serien også rumfugtighed og ventilationsværdier i to timer. Det hjælper med at tilføje fugtfølere og styring af ERS-ventilation. Intet ændres på dine enheder."
+    "en": "Tweaks: With \"Debug logging\" on, S-series heat pumps also record room humidity, ventilation temperatures and fan speeds for two hours. This helps add humidity sensors and ERS ventilation control. Nothing changes on your devices.",
+    "sv": "Tweaks: Med \"Felsökningsloggning\" på registrerar värmepumpar i S-serien även rumsfukt, ventilationstemperaturer och fläkthastigheter i två timmar. Det hjälper oss att lägga till fuktgivare och styrning av ERS-ventilation. Inget ändras på dina enheter.",
+    "nl": "Tweaks: Met \"Debug-logboek\" aan leggen warmtepompen uit de S-serie ook twee uur lang luchtvochtigheid, ventilatietemperaturen en ventilatorsnelheden vast. Dat helpt om vochtsensoren en bediening van ERS-ventilatie toe te voegen. Er verandert niets aan je apparaten.",
+    "de": "Tweaks: Mit eingeschalteter \"Debug-Protokollierung\" zeichnen Wärmepumpen der S-Serie zwei Stunden lang auch Raumfeuchte, Lüftungstemperaturen und Lüfterdrehzahlen auf. Das hilft, Feuchtefühler und die Steuerung der ERS-Lüftung hinzuzufügen. An Ihren Geräten ändert sich nichts.",
+    "no": "Tweaks: Med \"Feilsøkingslogg\" på registrerer varmepumper i S-serien også romfuktighet, ventilasjonstemperaturer og viftehastigheter i to timer. Det hjelper oss å legge til fuktfølere og styring av ERS-ventilasjon. Ingenting endres på enhetene dine.",
+    "da": "Tweaks: Med \"Fejlsøgningslog\" slået til registrerer varmepumper i S-serien også rumfugtighed, ventilationstemperaturer og blæserhastigheder i to timer. Det hjælper med at tilføje fugtfølere og styring af ERS-ventilation. Intet ændres på dine enheder."
   }
 }
