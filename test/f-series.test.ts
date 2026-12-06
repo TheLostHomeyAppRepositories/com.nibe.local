@@ -287,7 +287,7 @@ test('EP14 diagnostic aliases stay internal; selected production sources retain 
 test('bounded diagnostic probes follow normal publication and never enter allocation or cached device values', async () => {
     const c: any = Object.create(PumpConnection.prototype);
     const events: string[] = [];
-    const probe = fProfile.diagnosticSweep!.energy.find((r) => r.address === 44306)!;
+    const probe = fProfile.diagnosticSweep!.watch.find((r) => r.address === 44306)!;
     let jobs = 0;
     const capture = {next: () => (++jobs <= 2 ? {register: probe} : undefined),
         complete: () => events.push('diagnostic logged')};

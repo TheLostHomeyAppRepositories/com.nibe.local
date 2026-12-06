@@ -1,5 +1,6 @@
 import {registers} from './registers';
 import {sReason} from './reason';
+import {diagnosticSweep} from './diagnostic-registers';
 import {makeProfile} from '../../lib/profile';
 import {capabilities, capabilitiesOptions} from './driver.compose.json';
 import {actions, conditions, triggers} from './driver.flow.compose.json';
@@ -10,6 +11,8 @@ import {actions, conditions, triggers} from './driver.flow.compose.json';
 export const sProfile = makeProfile({
     registers,
     indoorSensorFeed: true,
+    // Humidity and ERS candidates, read only while debug logging is on. See diagnostic-registers.ts.
+    diagnosticSweep,
 
     role: {
         priorityRegisterName: "measure_enum_NIBE.i1028_priority",

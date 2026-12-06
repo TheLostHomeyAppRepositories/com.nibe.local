@@ -14,7 +14,7 @@ export const fProfile = makeProfile({
             .includes(r.address)).map((r) => r.name)},
     diagnosticSweep: {
         registers: [...registers, ...diagnosticRegisters],
-        energy: [...registers.filter((r) => [43086, 43141, 43375, 43084, 43136, 43435,
+        watch: [...registers.filter((r) => [43086, 43141, 43375, 43084, 43136, 43435,
             41846, 41848, 41850, 42437, 42439, 44298, 44300].includes(r.address)), ...diagnosticRegisters]
     },
     diagnosticTrace: registers.filter((r) => [43086, 43141, 43375, 43084, 43136, 43435,

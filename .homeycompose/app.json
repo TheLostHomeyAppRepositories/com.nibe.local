@@ -1,6 +1,6 @@
 {
   "id": "com.nibe.local",
-  "version": "1.5.3",
+  "version": "1.5.4",
   "compatibility": ">=12.4.5",
   "sdk": 3,
   "platforms": [

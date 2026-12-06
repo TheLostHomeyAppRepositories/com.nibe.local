@@ -1069,7 +1069,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         if (this.role === 'main' && this.profile.diagnosticSweep && this.debugEnabled()) {
             const retained = this.getStoreValue('fDiagnosticSummary') as CaptureSummary | undefined;
             if (retained?.registers) {
-                this.log('Retained F diagnostic capture from before restart:');
+                this.log('Retained diagnostic capture from before restart:');
                 logCaptureSummary(retained, (line) => this.log(line));
             }
         }

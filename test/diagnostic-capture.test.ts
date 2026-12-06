@@ -15,7 +15,7 @@ test('F compressor units are 10 watts per raw unit for both inputs', () => {
 
 test('sweep deduplicates addresses, excludes commands, records two passes then stops', () => {
     const logs: string[] = [];
-    const c = new DiagnosticCapture({registers: [r, {...r, name: 'duplicate'}, {...r, address: 60000, writeOnly: true}], energy: []}, (s) => logs.push(s), 0);
+    const c = new DiagnosticCapture({registers: [r, {...r, name: 'duplicate'}, {...r, address: 60000, writeOnly: true}], watch: []}, (s) => logs.push(s), 0);
     for (let i = 0; i < 2; i++) {
         const job = c.next(100)!;
         assert.equal(job.pass, i + 1);
@@ -30,10 +30,10 @@ test('sweep deduplicates addresses, excludes commands, records two passes then s
 
 test('energy capture throttles repeated reads but preserves errors and successful delta baseline', () => {
     const logs: string[] = [];
-    const c = new DiagnosticCapture({registers: [], energy: [r]}, (s) => logs.push(s), 0);
+    const c = new DiagnosticCapture({registers: [], watch: [r]}, (s) => logs.push(s), 0);
     c.observe(r, sample(0), 0);
     c.observe(r, sample(1000), 1000);
-    assert.equal(logs.filter((l) => l.startsWith('F energy sample')).length, 1);
+    assert.equal(logs.filter((l) => l.startsWith('Diagnostic watch sample')).length, 1);
     c.observe(r, sample(60_000, [], 'timeout'), 60_000);
     c.observe(r, sample(120_000, [60]), 120_000);
     assert.ok(logs.some((l) => l.includes('error=timeout') && l.includes('decoded=unavailable')));
@@ -45,7 +45,7 @@ test('energy capture throttles repeated reads but preserves errors and successfu
 
 test('reconnect cannot label an old reply as a new sweep observation', () => {
     const logs: string[] = [];
-    const c = new DiagnosticCapture({registers: [r], energy: []}, (s) => logs.push(s), 0);
+    const c = new DiagnosticCapture({registers: [r], watch: []}, (s) => logs.push(s), 0);
     c.complete(c.next(1000)!, sample(999), 1001);
     assert.ok(logs.at(-1)!.includes('no new reply'));
     assert.ok(!logs.some((l) => l.includes('decoded=')));
@@ -53,14 +53,14 @@ test('reconnect cannot label an old reply as a new sweep observation', () => {
 
 test('all eight production candidates are diagnostic inputs without selecting new COP sources', () => {
     for (const address of [42437, 42439, 42445, 42447, 44298, 44300, 44306, 44308])
-        assert.ok(fProfile.diagnosticSweep!.energy.some((r) => r.address === address && r.size === 32 && r.scale === 10));
+        assert.ok(fProfile.diagnosticSweep!.watch.some((r) => r.address === address && r.size === 32 && r.scale === 10));
     assert.equal(fProfile.role.producedRegisterForRole.hotwater, 'meter_kwh_NIBE.h42437_hotwater_produced');
 });
 
 test('retained capture keeps bounded first/last evidence, failures and decreases after the capture ends', () => {
     const logs: string[] = [];
     const retained: any[] = [];
-    const c = new DiagnosticCapture({registers: [r], energy: [r]}, (s) => logs.push(s), 0,
+    const c = new DiagnosticCapture({registers: [r], watch: [r]}, (s) => logs.push(s), 0,
         (summary) => retained.push(summary));
     c.observe(r, sample(0, [57]), 0);
     c.observe(r, sample(60_000, [], 'timeout'), 60_000);
@@ -83,4 +83,33 @@ test('retained capture keeps bounded first/last evidence, failures and decreases
     assert.equal(retained.at(-1).registers[0].last.at, sample(180_000).receivedAt);
     retained[0].registers[0].first.value = 99;
     assert.equal(c.snapshot().registers[0].first!.value, 570, 'retained snapshots are independent');
+});
+
+test('S humidity and ERS candidates stay diagnostic: no capability, no Flow, never in the table', async () => {
+    const {sProfile} = await import('../drivers/nibe_s/profile');
+    const {capabilities} = await import('../drivers/nibe_s/driver.compose.json');
+    const sweep = sProfile.diagnosticSweep!;
+    const names = sweep.registers.map((r) => r.name);
+    assert.equal(new Set(names).size, names.length, 'candidate names are unique');
+    const tableNames = new Set(sProfile.registers.map((r) => r.name));
+    for (const r of sweep.registers) {
+        assert.ok(r.internal && r.noAction, `${r.name} is internal and not writable`);
+        assert.ok(!tableNames.has(r.name), `${r.name} is not a register-table name`);
+        assert.ok(!(capabilities as string[]).includes(r.name), `${r.name} is not a capability`);
+        assert.ok(!r.size, `${r.name} reads one word`);
+    }
+    for (const r of sweep.watch)
+        assert.ok(names.includes(r.name), `watched ${r.name} is also swept`);
+    // The HTS humidity slots follow the wireless temperature slots at +330 (S1156 CSV).
+    assert.deepEqual(sweep.registers.filter((r) => r.name.includes('humidity_slot')).map((r) => r.address),
+        [3130, 3132, 3134, 3136]);
+});
+
+test('S humidity candidate decodes one word at scale 10 in the capture log', async () => {
+    const {sProfile} = await import('../drivers/nibe_s/profile');
+    const slot = sProfile.diagnosticSweep!.registers.find((r) => r.address === 3130)!;
+    const logs: string[] = [];
+    const c = new DiagnosticCapture({registers: [slot], watch: []}, (s) => logs.push(s), 0);
+    c.complete(c.next(100)!, sample(110, [523]), 110);
+    assert.ok(logs.some((l) => l.startsWith('Diagnostic sweep 1/2 NIBE=3130') && l.includes('decoded=52.3')));
 });
