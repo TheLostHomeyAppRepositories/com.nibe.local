@@ -1153,6 +1153,13 @@ export class PumpConnection {
             }
             // Bounded diagnostic probes run after normal values have been published. They
             // never enter lastRaw, discovery, subscriber values or the allocator.
+            //
+            // The poll is done, so the deadline is disarmed first: a candidate that times out
+            // rather than answering an exception costs up to two jsmodbus timeouts, and that
+            // must not tip a poll that only just fit into dropping the connection. A pump that
+            // really went silent is still caught by the deadPolls watchdog on the next poll.
+            if (this.pollDeadline) clearTimeout(this.pollDeadline);
+            this.pollDeadline = null;
             const capture = this.diagnosticCapture;
             if (capture) for (let i = 0; i < 2; i++) {
                 if (generation !== this.generation || !this.connected || !this.debugOn

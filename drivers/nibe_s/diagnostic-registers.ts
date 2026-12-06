@@ -1,5 +1,5 @@
 import {Dir, Register} from '../../lib/registers';
-import {wirelessSlots} from './registers';
+import {registers, wirelessSlots} from './registers';
 
 // Read-only candidates for questions the register table cannot answer yet. Read by
 // DiagnosticCapture only while debug logging is on: no capability, no detection, no allocation.
@@ -41,8 +41,9 @@ const ventilationConfig: Register[] = [
 const ventilationWatch: Register[] = [
     {address: 104, name: 'diagnostic_NIBE.h104_ventilation_mode', direction: Dir.Out, group: 'ventilation',
      noAction: true, internal: true, info: info('Ventilation mode setting, 0..4', 'Ventilationsläge, 0..4')},
-    {address: 1037, name: 'diagnostic_NIBE.i1037_fan_mode', direction: Dir.In, group: 'ventilation',
-     noAction: true, internal: true, info: info('Fan mode 1, raw', 'Fläktläge 1, rått')},
+    // 1037 is already in the table. Watching that same register, not a copy under a second name,
+    // lets a normal poll's reading count as the minute's sample instead of logging it twice.
+    registers.find((r) => r.address === 1037 && r.direction === Dir.In)!,
     {address: 2251, name: 'diagnostic_NIBE.i2251_ers1_fan_gq2', direction: Dir.In, group: 'ventilation',
      noAction: true, internal: true, info: info('ERS 1 fan speed GQ2, %', 'ERS 1 fläkthastighet GQ2, %')},
     {address: 2252, name: 'diagnostic_NIBE.i2252_ers1_fan_gq3', direction: Dir.In, group: 'ventilation',

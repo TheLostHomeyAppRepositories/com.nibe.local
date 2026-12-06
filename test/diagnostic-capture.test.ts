@@ -28,7 +28,7 @@ test('sweep deduplicates addresses, excludes commands, records two passes then s
     assert.equal(c.next(300), undefined);
 });
 
-test('energy capture throttles repeated reads but preserves errors and successful delta baseline', () => {
+test('watch capture throttles repeated reads but preserves errors and successful delta baseline', () => {
     const logs: string[] = [];
     const c = new DiagnosticCapture({registers: [], watch: [r]}, (s) => logs.push(s), 0);
     c.observe(r, sample(0), 0);
@@ -92,9 +92,13 @@ test('S humidity and ERS candidates stay diagnostic: no capability, no Flow, nev
     const names = sweep.registers.map((r) => r.name);
     assert.equal(new Set(names).size, names.length, 'candidate names are unique');
     const tableNames = new Set(sProfile.registers.map((r) => r.name));
-    for (const r of sweep.registers) {
+    const tableAt = new Set(sProfile.registers.map((r) => `${r.direction}:${r.address}`));
+    // 1037 is the one deliberate overlap: the table's own register is watched, never a copy.
+    const shared = sweep.registers.filter((r) => tableNames.has(r.name));
+    assert.deepEqual(shared.map((r) => r.address), [1037]);
+    for (const r of sweep.registers.filter((r) => !shared.includes(r))) {
+        assert.ok(!tableAt.has(`${r.direction}:${r.address}`), `${r.name} does not duplicate a table address`);
         assert.ok(r.internal && r.noAction, `${r.name} is internal and not writable`);
-        assert.ok(!tableNames.has(r.name), `${r.name} is not a register-table name`);
         assert.ok(!(capabilities as string[]).includes(r.name), `${r.name} is not a capability`);
         assert.ok(!r.size, `${r.name} reads one word`);
     }
