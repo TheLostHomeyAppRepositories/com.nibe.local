@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DiagnosticCapture} from '../lib/diagnostic-capture';
 import {fProfile} from '../drivers/nibe_f/profile';
-import {toNumericValue} from '../lib/registers';
+import {Dir, toNumericValue} from '../lib/registers';
 
 const r = fProfile.registers.find((r) => r.address === 43141)!;
 const sample = (now: number, words = [57], error?: string) => ({receivedAt: new Date(now).toISOString(),
@@ -120,4 +120,55 @@ test('S humidity candidate decodes one word at scale 10 in the capture log', asy
     const c = new DiagnosticCapture({registers: [slot], watch: []}, (s) => logs.push(s), 0);
     c.complete(c.next(100)!, sample(110, [523]), 110);
     assert.ok(logs.some((l) => l.startsWith('Diagnostic sweep 1/2 NIBE=3130') && l.includes('decoded=52.3')));
+});
+
+test('hunt reads each register once after the sweeps, logs only hits and watches the first ones', () => {
+    const logs: string[] = [];
+    const at = (address: number) => ({...r, address, name: `hunt_${address}`, size: undefined, scale: 10});
+    const hunt = [at(1), at(2), at(3), at(4)];
+    const c = new DiagnosticCapture({registers: [r], watch: [], hunt: {registers: hunt, min: 35, max: 50, maxWatch: 1}},
+        (s) => logs.push(s), 0);
+    const kinds: string[] = [];
+    // Raw 400 decodes to 40.0 (hit, watched); 41 is a hit only as raw (not watched, cap 1);
+    // 900 is outside; the last register answers an exception.
+    const replies: Record<number, [number[], string?]> = {
+        [r.address]: [[57]], 1: [[400]], 2: [[41]], 3: [[900]], 4: [[], 'Modbus exception 2']};
+    for (let job = c.next(100); job; job = c.next(100)) {
+        kinds.push(job.kind);
+        const [words, error] = replies[job.register.address];
+        c.complete(job, sample(110, words, error), 110);
+    }
+    // A hit is read again at once as a watch, between the remaining hunt reads.
+    assert.deepEqual(kinds, ['sweep', 'sweep', 'hunt', 'hunt', 'watch', 'hunt', 'hunt']);
+    assert.equal(logs.filter((l) => l.startsWith('Diagnostic hunt hit, now watched NIBE=1')).length, 1);
+    assert.equal(logs.filter((l) => l.startsWith('Diagnostic hunt hit NIBE=2')).length, 1);
+    assert.ok(!logs.some((l) => l.includes('NIBE=3 ') || l.includes('NIBE=4 ')), 'misses and errors are not logged');
+    assert.ok(logs.at(-1)!.startsWith('Diagnostic hunt complete: 4 read, 1 without a value, 2 hit(s)'));
+    assert.deepEqual(c.snapshot().hunt, {read: 4, expected: 4, errors: 1,
+        hits: [{address: 1, raw: 400, value: 40}, {address: 2, raw: 41, value: 4.1}]});
+    // The watched hit is read again about once a minute; the unwatched one is not.
+    const job = c.next(60_100)!;
+    assert.equal(job.kind, 'watch');
+    assert.equal(job.register.address, 1);
+    assert.equal(c.next(60_100), undefined);
+});
+
+test('S hunt covers the unnamed room-unit candidates and never repeats a table or sweep address', async () => {
+    const {sProfile} = await import('../drivers/nibe_s/profile');
+    const {capabilities} = await import('../drivers/nibe_s/driver.compose.json');
+    const sweep = sProfile.diagnosticSweep!;
+    const hunt = sweep.hunt!.registers;
+    const taken = new Set([...sProfile.registers, ...sweep.registers]
+        .filter((r) => r.direction === Dir.In).map((r) => r.address));
+    assert.equal(new Set(hunt.map((r) => r.address)).size, hunt.length);
+    for (const r of hunt) {
+        assert.ok(!taken.has(r.address), `${r.address} is already read elsewhere`);
+        assert.ok(r.direction === Dir.In && r.internal && r.noAction && !r.size && r.scale === 10);
+        assert.ok(!(capabilities as string[]).includes(r.name));
+    }
+    const addresses = new Set(hunt.map((r) => r.address));
+    for (const address of [21, 3120, 3138, 3160, 2410])
+        assert.ok(addresses.has(address), `${address} is searched`);
+    for (const address of [323, 2399, 2400, 3131])
+        assert.ok(sweep.registers.some((r) => r.address === address), `${address} is a named candidate`);
 });

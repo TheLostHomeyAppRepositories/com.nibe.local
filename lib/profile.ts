@@ -1,6 +1,7 @@
 import {Dir, GroupId, Register, buildPickerPrimary, buildRegisterByName} from './registers';
 import type {AlarmSeries} from './alarms';
 import type {Role} from './roles';
+import type {DiagnosticConfig} from './diagnostic-capture';
 
 // Everything that differs between pump models (S vs F). The engine (connection, detection,
 // discovery, device/driver bases) is generic and reads all model-specific data from here, so
@@ -188,7 +189,7 @@ export interface ModelProfile {
     singleWordWriteFunction?: 6 | 16;
     writeReadbackIntervalMs?: number;
     diagnosticTrace?: string[];
-    diagnosticSweep?: {registers: Register[]; watch: Register[]};
+    diagnosticSweep?: DiagnosticConfig;
     roomThermostat?: {sensor: string; enabled: string; target: string};
     writeRequirements?: Record<string, {register: string; values: number[]; message: LocalizedText}>;
     indoorSensorFeed?: boolean;

@@ -2,8 +2,16 @@ import {Register, combineRaw, isPollable, toNumericValue} from './registers';
 import {ReadDiagnostic, formatReadDiagnostic} from './read-diagnostics';
 
 export type CapturePoint = {at: string; words: number[]; value: number};
+export type DiagnosticConfig = {
+    registers: Register[]; watch: Register[];
+    // Read once each after the sweeps; only readings inside [min, max] (decoded, or raw for a
+    // register whose real scale is 1) are logged, and the first maxWatch hits join the watch.
+    hunt?: {registers: Register[]; min: number; max: number; maxWatch: number};
+};
+export type HuntHit = {address: number; raw: number; value: number};
 export type CaptureSummary = {
     startedAt: string; stopped: boolean; completed: number; expected: number;
+    hunt?: {read: number; expected: number; errors: number; hits: HuntHit[]};
     registers: {address: number; name: string; samples: number; errors: number;
         first?: CapturePoint; last?: CapturePoint; min?: number; max?: number;
         decreases: number; lastError?: string}[];
@@ -16,18 +24,26 @@ export function logCaptureSummary(summary: CaptureSummary, log: (line: string) =
         log('Diagnostic summary registers: ' + JSON.stringify(registers.slice(i, i + 8)));
 }
 
-type Job = {register: Register; kind: 'sweep' | 'watch'; pass?: number; started: number};
+type Job = {register: Register; kind: 'sweep' | 'watch' | 'hunt'; pass?: number; started: number};
 
 // Diagnostic evidence only. No writes, capability updates, or accounting inputs.
 export class DiagnosticCapture {
     private readonly registers: Register[];
     private readonly watch: Register[];
+    private readonly hunt?: DiagnosticConfig['hunt'];
+    private huntCursor = 0;
+    private huntRead = 0;
+    private huntErrors = 0;
+    private huntHits: HuntHit[] = [];
+    private huntDone = false;
     private readonly until: number;
     private lastSummaryAt: number;
     private summary = new Map<string, CaptureSummary['registers'][number]>();
     snapshot(): CaptureSummary {
         return JSON.parse(JSON.stringify({startedAt: new Date(this.until - 2 * 3600_000).toISOString(),
             stopped: this.stopped, completed: this.completed, expected: this.registers.length * 2,
+            ...(this.hunt ? {hunt: {read: this.huntRead, expected: this.hunt.registers.length,
+                errors: this.huntErrors, hits: this.huntHits}} : {}),
             registers: [...this.summary.values()]}));
     }
     report(now: number, force = false) {
@@ -45,7 +61,7 @@ export class DiagnosticCapture {
     private attemptedAt = new Map<string, number>();
     private previous = new Map<string, {value: number; receivedAt: string}>();
 
-    constructor(config: {registers: Register[]; watch: Register[]},
+    constructor(config: DiagnosticConfig,
         private log: (line: string) => void, now: number,
         private retain?: (summary: CaptureSummary) => void) {
         this.lastSummaryAt = now;
@@ -53,8 +69,11 @@ export class DiagnosticCapture {
             .map((r) => [`${r.direction}:${r.address}`, r])).values()];
         this.registers = unique(config.registers);
         this.watch = unique(config.watch);
+        if (config.hunt) this.hunt = {...config.hunt, registers: unique(config.hunt.registers)};
         this.until = now + 2 * 3600_000;
         this.log(`Diagnostic capture started: two sweeps of ${this.registers.length} known readable registers; `
+            + (this.hunt ? `then a one-read search of ${this.hunt.registers.length} registers for values `
+                + `${this.hunt.min}-${this.hunt.max}; ` : '')
             + `${this.watch.length} watched registers for up to two hours. At most two extra reads per poll; `
             + 'normal polling first. Receipt time does not prove pump-side freshness.');
     }
@@ -83,11 +102,15 @@ export class DiagnosticCapture {
             this.attemptedAt.set(r.name, now);
             return {register: r, kind: 'watch' as const, started: now};
         };
-        const sweepJob = () => {
-            if (this.cursor >= this.registers.length * 2) return;
+        const sweepJob = (): Job | undefined => {
+            if (this.cursor >= this.registers.length * 2) return huntJob();
             const index = this.cursor++;
             return {register: this.registers[index % this.registers.length], kind: 'sweep' as const,
                 pass: Math.floor(index / this.registers.length) + 1, started: now};
+        };
+        const huntJob = (): Job | undefined => {
+            if (!this.hunt || this.huntCursor >= this.hunt.registers.length) return;
+            return {register: this.hunt.registers[this.huntCursor++], kind: 'hunt', started: now};
         };
         const job = this.watchTurn ? watchJob() ?? sweepJob() : sweepJob() ?? watchJob();
         this.watchTurn = !this.watchTurn;
@@ -106,14 +129,39 @@ export class DiagnosticCapture {
         // A reconnect can cancel a request without recording a new reply. Never reuse an old one.
         if (!sample || Date.parse(sample.receivedAt) < job.started) {
             this.log(`Diagnostic ${job.kind} NIBE=${job.register.address}: no new reply (connection changed)`);
+            if (job.kind === 'hunt') this.finishHunt();
             return;
         }
+        if (job.kind === 'hunt') return this.completeHunt(job.register, sample);
         if (job.kind === 'sweep') {
             this.logSample(`Diagnostic sweep ${job.pass}/2`, job.register, sample);
             this.completed++;
             if (this.completed === this.registers.length * 2)
                 this.log('Diagnostic sweeps complete; watched registers continue until the two-hour limit.');
         }
+    }
+
+    private completeHunt(r: Register, sample: ReadDiagnostic) {
+        const hunt = this.hunt!;
+        this.huntRead++;
+        const raw = sample.error ? undefined : combineRaw(sample.words, r.size);
+        const decoded = raw === undefined ? undefined : toNumericValue(r, raw);
+        if (typeof decoded !== 'number' || !Number.isFinite(decoded)) this.huntErrors++;
+        else if ((decoded >= hunt.min && decoded <= hunt.max) || (raw! >= hunt.min && raw! <= hunt.max)) {
+            this.huntHits.push({address: r.address, raw: raw!, value: decoded});
+            const watched = this.huntHits.length <= hunt.maxWatch;
+            if (watched) this.watch.push(r);
+            this.logSample(`Diagnostic hunt hit${watched ? ', now watched' : ''}`, r, sample);
+        }
+        this.finishHunt();
+    }
+
+    // Keyed on the cursor, not on replies: a reconnect can cancel a hunt read without one.
+    private finishHunt() {
+        if (this.huntCursor < this.hunt!.registers.length || this.huntDone) return;
+        this.huntDone = true;
+        this.log(`Diagnostic hunt complete: ${this.huntRead} read, ${this.huntErrors} without a value, `
+            + `${this.huntHits.length} hit(s): ${JSON.stringify(this.huntHits)}`);
     }
 
     private logSample(label: string, r: Register, sample: ReadDiagnostic) {

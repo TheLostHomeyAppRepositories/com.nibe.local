@@ -21,7 +21,9 @@ const humiditySlots = wirelessSlots.slice(0, 4).map((slot, i): Register => ({
     info: info(`Humidity candidate paired with wireless slot ${slot}`, `Fuktkandidat för trådlös plats ${slot}`)
 }));
 
-const humidityCandidates: Register[] = [331, 426, 2004, 2005, 2006].map((address) => ({
+// 323 is "Humidity (BM1)" in the S1156 and S2125 CSVs, absent from the S1155 one, as 3130 was.
+// 2399/2400 are unnamed "%" inputs. 3131 is 3130's second word: the S1156 CSV calls 3130 s32.
+const humidityCandidates: Register[] = [331, 426, 2004, 2005, 2006, 323, 2399, 2400, 3131].map((address) => ({
     address, name: `diagnostic_NIBE.i${address}_humidity_candidate`, direction: Dir.In,
     group: 'heating', scale: 10, noAction: true, internal: true,
     info: info('Unnamed %RH register, room unit humidity candidate', 'Namnlöst %RH-register, kandidat för rumsenhetens fukt')
@@ -77,8 +79,36 @@ const ventilationWatch: Register[] = [
      noAction: true, internal: true, info: info('ERS 1 fan speed GQ3, %', 'ERS 1 fläkthastighet GQ3, %')}
 ];
 
+// The RMU S40 humidity is in no CSV and in none of the candidates above. The hunt reads every
+// S1155 CSV input register without a physical unit (no °C, h, rpm, Hz, bar, kW, kWh, V, A, W,
+// min), plus unlisted addresses near the room sensors (20-40) and the HTS humidity (3120-3160),
+// once each, and logs only those reading 35-50 %RH. myUplink showed the room unit at 40 %.
+// Each hit is then watched each minute, so moving the RMU S40 to the bathroom shows which follows.
+// Ranges generated from dev/csv/s1155_s1255.csv (gitignored) on 2026-12-07.
+const huntRanges: [number, number][] = [[20, 41], [129, 139], [142, 154], [156, 160], [303, 309], [311, 313],
+    [317, 341], [358, 359], [377, 395], [408, 408], [416, 416], [424, 429], [441, 444], [457, 460], [473, 476],
+    [489, 492], [505, 508], [521, 524], [537, 540], [553, 556], [579, 581], [590, 593], [604, 604], [683, 737],
+    [745, 747], [759, 759], [768, 768], [776, 776], [784, 784], [793, 793], [801, 801], [809, 809], [818, 818],
+    [826, 826], [834, 834], [843, 843], [851, 851], [859, 859], [868, 868], [876, 876], [884, 884], [893, 893],
+    [901, 901], [909, 909], [918, 918], [926, 926], [934, 934], [960, 961], [1018, 1019], [1028, 1038],
+    [1053, 1063], [1078, 1083], [1094, 1104], [1108, 1135], [1496, 1498], [1529, 1534], [1541, 1561],
+    [1568, 1574], [1588, 1588], [1628, 1628], [1687, 1755], [1772, 1838], [1905, 1920], [1971, 1977],
+    [2004, 2006], [2021, 2021], [2168, 2174], [2195, 2196], [2243, 2252], [2375, 2400], [2410, 2410],
+    [2437, 2444], [2726, 2726], [3120, 3160], [3804, 3804]];
+
+const named = (rs: Register[]) => new Set(rs.filter((r) => r.direction === Dir.In).map((r) => r.address));
+const known = new Set([...named(registers), ...named([...humiditySlots, ...humidityCandidates, ...ersSensors,
+    ...ventilationWatch])]);
+const huntRegisters: Register[] = huntRanges
+    .flatMap(([from, to]) => Array.from({length: to - from + 1}, (_, i) => from + i))
+    .filter((address) => !known.has(address))
+    .map((address) => ({address, name: `diagnostic_NIBE.i${address}_hunt`, direction: Dir.In, group: 'heating',
+        scale: 10, noAction: true, internal: true,
+        info: info('Room unit humidity search', 'Sökning efter rumsenhetens fukt')}));
+
 export const diagnosticSweep = {
     registers: [...humiditySlots, ...humidityCandidates, ...humidityControl, ...ersSensors, ...ventilationConfig,
         ...ventilationWatch],
-    watch: ventilationWatch
+    watch: ventilationWatch,
+    hunt: {registers: huntRegisters, min: 35, max: 50, maxWatch: 6}
 };
