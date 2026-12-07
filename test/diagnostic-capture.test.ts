@@ -93,9 +93,10 @@ test('S humidity and ERS candidates stay diagnostic: no capability, no Flow, nev
     assert.equal(new Set(names).size, names.length, 'candidate names are unique');
     const tableNames = new Set(sProfile.registers.map((r) => r.name));
     const tableAt = new Set(sProfile.registers.map((r) => `${r.direction}:${r.address}`));
-    // 1037 is the one deliberate overlap: the table's own register is watched, never a copy.
+    // The deliberate overlaps are the table's own registers, never a copy: the wireless slots
+    // (opt-in, so often unpolled) and 1037 (watched).
     const shared = sweep.registers.filter((r) => tableNames.has(r.name));
-    assert.deepEqual(shared.map((r) => r.address), [1037]);
+    assert.deepEqual(shared.map((r) => r.address), [2800, 2802, 2804, 2806, 2808, 2810, 2812, 2814, 1037]);
     for (const r of sweep.registers.filter((r) => !shared.includes(r))) {
         assert.ok(!tableAt.has(`${r.direction}:${r.address}`), `${r.name} does not duplicate a table address`);
         assert.ok(r.internal && r.noAction, `${r.name} is internal and not writable`);

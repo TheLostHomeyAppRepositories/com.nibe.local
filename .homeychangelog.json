@@ -282,5 +282,13 @@
     "de": "Tweaks: Mit eingeschalteter \"Debug-Protokollierung\" zeichnen Wärmepumpen der S-Serie zwei Stunden lang auch Raumfeuchte, Lüftungstemperaturen und Lüfterdrehzahlen auf. Das hilft, Feuchtefühler und die Steuerung der ERS-Lüftung hinzuzufügen. An Ihren Geräten ändert sich nichts.",
     "no": "Tweaks: Med \"Feilsøkingslogg\" på registrerer varmepumper i S-serien også romfuktighet, ventilasjonstemperaturer og viftehastigheter i to timer. Det hjelper oss å legge til fuktfølere og styring av ERS-ventilasjon. Ingenting endres på enhetene dine.",
     "da": "Tweaks: Med \"Fejlsøgningslog\" slået til registrerer varmepumper i S-serien også rumfugtighed, ventilationstemperaturer og blæserhastigheder i to timer. Det hjælper med at tilføje fugtfølere og styring af ERS-ventilation. Intet ændres på dine enheder."
+  },
+  "1.5.5": {
+    "en": "Tweaks: With \"Debug logging\" on, S-series heat pumps now also look for the room unit's humidity and record the wireless room sensors for two hours. Nothing changes on your devices.",
+    "sv": "Tweaks: Med \"Felsökningsloggning\" på letar värmepumpar i S-serien nu även efter rumsenhetens fukt och registrerar de trådlösa rumsgivarna i två timmar. Inget ändras på dina enheter.",
+    "nl": "Tweaks: Met \"Debug-logboek\" aan zoeken warmtepompen uit de S-serie nu ook naar de luchtvochtigheid van de ruimte-eenheid en leggen ze twee uur lang de draadloze ruimtesensoren vast. Er verandert niets aan je apparaten.",
+    "de": "Tweaks: Mit eingeschalteter \"Debug-Protokollierung\" suchen Wärmepumpen der S-Serie jetzt auch nach der Raumfeuchte des Raumgeräts und zeichnen zwei Stunden lang die Funk-Raumfühler auf. An Ihren Geräten ändert sich nichts.",
+    "no": "Tweaks: Med \"Feilsøkingslogg\" på leter varmepumper i S-serien nå også etter romenhetens fuktighet og registrerer de trådløse romfølerne i to timer. Ingenting endres på enhetene dine.",
+    "da": "Tweaks: Med \"Fejlsøgningslog\" slået til leder varmepumper i S-serien nu også efter rumenhedens fugtighed og registrerer de trådløse rumfølere i to timer. Intet ændres på dine enheder."
   }
 }

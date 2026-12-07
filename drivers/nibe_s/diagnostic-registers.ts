@@ -83,7 +83,7 @@ const ventilationWatch: Register[] = [
 // S1155 CSV input register without a physical unit (no °C, h, rpm, Hz, bar, kW, kWh, V, A, W,
 // min), plus unlisted addresses near the room sensors (20-40) and the HTS humidity (3120-3160),
 // once each, and logs only those reading 35-50 %RH. myUplink showed the room unit at 40 %.
-// Each hit is then watched each minute, so moving the RMU S40 to the bathroom shows which follows.
+// Each hit is then watched each minute, so breathing on the (wired) RMU S40 shows which follows.
 // Ranges generated from dev/csv/s1155_s1255.csv (gitignored) on 2026-12-07.
 const huntRanges: [number, number][] = [[20, 41], [129, 139], [142, 154], [156, 160], [303, 309], [311, 313],
     [317, 341], [358, 359], [377, 395], [408, 408], [416, 416], [424, 429], [441, 444], [457, 460], [473, 476],
@@ -106,9 +106,15 @@ const huntRegisters: Register[] = huntRanges
         scale: 10, noAction: true, internal: true,
         info: info('Room unit humidity search', 'Sökning efter rumsenhetens fukt')}));
 
+// The table's own wireless slots, swept by reference like 1037: they are opt-in, so a pump whose
+// owner never picked one never polls them, and 1.5.4's capture could not tell whether the HTS 40
+// at 3130 also sits in slot 2800 or which slots a room unit fills.
+const wirelessTemperatures = wirelessSlots.map((address) =>
+    registers.find((r) => r.address === address && r.direction === Dir.In && r.name.includes('_wireless_'))!);
+
 export const diagnosticSweep = {
-    registers: [...humiditySlots, ...humidityCandidates, ...humidityControl, ...ersSensors, ...ventilationConfig,
-        ...ventilationWatch],
+    registers: [...wirelessTemperatures, ...humiditySlots, ...humidityCandidates, ...humidityControl, ...ersSensors,
+        ...ventilationConfig, ...ventilationWatch],
     watch: ventilationWatch,
     hunt: {registers: huntRegisters, min: 35, max: 50, maxWatch: 6}
 };
