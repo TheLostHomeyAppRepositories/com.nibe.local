@@ -50,6 +50,12 @@ register exports name the slot by the unit that sits in it (S1156 export: `2800 
   installation, and holding 2780–2899 on the maintainer's S1155 (read 2026-12-08) are a value table
   and settings, not per-slot type codes. So devices are named "Room sensor" and the owner renames.
   If a type register turns up later, use it for the default name and icon.
+- **Battery is not exposed over Modbus**, as far as measured: no S CSV has a battery register, and
+  a full read-only input scan of the maintainer's S1155 (one wireless unit, slot 11) answers only
+  2820/2821 (temperature) and 3150/3151 (humidity) around the slot blocks; nothing else answers
+  between 2700 and 3800. Battery level stays in myUplink. No `measure_battery`, and no
+  `alarm_battery` guessed from a stale reading either: a slot that stops updating goes unavailable
+  with a reason instead.
 - **CO2** becomes `measure_co2` on the device only if a CDS 10 owner's hunt finds it. Same method as
   the RMU S40 humidity (1.5.5): read candidates near the slot blocks, breathe on it, watch.
 
