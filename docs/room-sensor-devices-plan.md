@@ -17,7 +17,7 @@ humidity per room) and gets Homey's built-in Flow cards for free.
 
 | What | Where | Evidence |
 |---|---|---|
-| Unit present | input `2800 + 2n`, n = 0..39 (40 slots) | exception 1 on an empty slot, so presence is unambiguous |
+| Slot answers | input `2800 + 2n`, n = 0..39 (40 slots) | exception 1 on an empty slot; but an answering slot is not always a unit (below) |
 | Temperature | same register, scale 10 | jppun 2800/2808, own pump 2820 |
 | Humidity | `2800 + 2n + 330` (= `3130 + 2n`), scale 10 | jppun HTS 40 3130 = bathroom; RMU S40 3138 followed breathing 41 → 96 % (2026-12-07) |
 | Second word | `2801 + 2n`, `3131 + 2n` | mirrors / lags the first; ignore |
@@ -25,10 +25,21 @@ humidity per room) and gets Homey's built-in Flow cards for free.
 
 - Slots are not packed and their order follows neither zones (1.3.4) nor menu 5.4: the owner's
   only unit is in slot 11. The RMU S40 uses the same slot table: it pairs wirelessly in menu 5.4 even when the pump powers it.
+- **Not every answering slot is a unit.** On the maintainer's S1155 slot 17 (2832) answers with a
+  temperature equal to BT50 (input 26) at every read (21.6 on 2026-12-07; 22.6 four times on
+  2026-12-08 while 2820 read 22.4), has no humidity (3162 answers exception 1), and input 116 (CS1
+  average) is exactly the mean of 2820 and 2832. Modbus BT50 is enabled on that pump (input
+  5986 = 1). So 2832 is where the pump lists its Modbus-fed BT50 as a room sensor, not a physical
+  unit. **Rule: a slot becomes a sensor device only if its humidity (`slot + 330`) answers.** Every
+  unit in scope (THS 10, RMU S40, HTS 40) has humidity; a temperature-only slot is BT50 or an
+  out-of-scope unit and is not offered. Still to confirm on a pump without Modbus BT50 that no
+  temperature-only slot appears there.
 - No battery, signal or unit serial register exists in any S CSV. A device cannot tell *which*
   physical unit is in a slot, only that one is.
-- Unresolved: own pump 3150 reads 31 % while myUplink shows 37 % for "Hela huset". Settle before
-  shipping (hand-warm test).
+- Unresolved: own pump 3150 reads 27–31 % while myUplink shows 37 % for "Hela huset". The Homey
+  myUplink device has shown exactly 37 % and room 21.3 °C since 2026-12-07 while the pump's values
+  moved, so those two myUplink fields may be stale or a different source. Settle with a hand-warm
+  test on 2820/3150.
 
 ## Which units (menu 5.4, "Connect wireless units", up to 40 per system)
 
@@ -61,8 +72,9 @@ register exports name the slot by the unit that sits in it (S1156 export: `2800 
 
 ## Device model
 
-- **One Homey device per occupied slot**, id `<ip>#sensor-<address>` (e.g. `#sensor-2808`),
-  `data.role: "sensor"`, `data.slot: 2808`.
+- **One Homey device per unit**, with an id of its own (`<ip>#sensor-<random>`), never the slot:
+  Homey's `data` is fixed at creation, and Repair can move a device to another slot. The slot lives
+  in the store (`slot: 2808`); pairing filters out sensors by stored slot, not by id.
 - **Same `nibe_s` driver**, not a new driver. Reuses pairing discovery, the shared
   `PumpConnection`, `movePump()`/`relocatePump()` (which iterate `driver.getDevices()`), the
   address setting and Repair. A second driver would mean a second "Add device" entry and teaching
@@ -90,8 +102,12 @@ register exports name the slot by the unit that sits in it (S1156 export: `2800 
 - Sensor devices register their slot address(es) with the connection like any subscriber, so the
   poll reads only occupied, paired slots. No register-table entries; the two registers are
   synthesized from the profile config (same pattern as derived capabilities in `roles.ts`).
-- Empty slot at runtime (unit removed, slot moved): the device goes **unavailable with a reason**
-  ("No room sensor in slot 11 any more. Repair to pick it again."), never silently shows 0.
+- Empty slot at runtime (unit removed, slot moved): after a **grace period** (proposal: 10 minutes,
+  so a pump restart or a sensor waking late doesn't flap), the device goes **unavailable with a
+  reason** ("No room sensor in slot 11 any more. Repair to pick it again."), never shows 0.
+- **A different unit landing in the slot cannot be detected**: no register identifies a unit. If
+  slots move when units are added, removed or the pump restarts, a sensor device would quietly show
+  another room. That makes the slot-stability test the gate for the whole design, not just a step.
 - `lib/indoor-sensors.ts` already skips `com.nibe.local` devices when averaging Homey sensors into
   BT50. Keep that: averaging a NIBE unit back into the pump is a loop.
 
@@ -106,8 +122,8 @@ After the six function devices, a **Room sensors** section, shown only when dete
   from one pairing in the same zone.)
 - Detection extends from 8 to 40 slots: 40 reads + one humidity read per occupied slot.
 - **Adding sensors later** is the same "Add device → Nibe Live" flow: pairing already filters out
-  paired ids, so it shows only sensors not yet added. Homey Repair cannot create devices, so the
-  main device's Repair can only point there.
+  paired slots, so it shows only sensors not yet added. Repair cannot create devices (SDK docs), so
+  the main device's Repair can only point there.
 
 ## Repair on a sensor device
 
@@ -144,42 +160,30 @@ are different questions.
 
 ### The Repair step on Main
 
-A new screen in Main's Repair, shown only when detection finds occupied slots:
+Homey's docs settle it: "when repairing the `Homey.createDevice()` method is not available"
+(Apps SDK, Pairing → Repairing). Repair cannot create devices, so migration is two steps:
 
-1. **Sensors found:** one row per slot with its live reading ("21.4 °C · 41 %"), and whether it is
-   already a device.
-2. **Impact**, per sensor that is a Heating capability today:
-   - "Heating loses *Wireless room sensor 5*. Its Insights history stays with the old capability
-     until it is removed and cannot move to the new device."
-   - **Flows that use it**, listed by name. Found through `homey:manager:api` (already approved):
-     scan `flow.getFlows()` and `flow.getAdvancedFlows()` for cards on the Heating device whose
-     `register` argument names the slot capability, Homey cards on that capability, and tokens
-     `homey:device:<heating id>|measure_temperature.i28xx_wireless_n`. Each listed Flow needs the
-     new sensor device picked by hand; the app does not rewrite Flows (editing owners' Flows is a
-     Store-review and trust risk, and a wrong rewrite is worse than a listed one).
-   - "No Flows use it" is shown too, so a clean migration reads as clean.
-3. **Action:** two steps, because of a constraint to verify first: as far as I know a Homey
-   **Repair session cannot create devices**, only a pair session can (`Homey.createDevice` exists in
-   pair views). If that holds:
-   - Repair records the owner's choice ("migrate slots 1 and 5") in Main's store and says:
-     "Add them with Add device → Nibe Live. They will be ready to pick."
-   - Pairing then lists exactly those sensors, pre-checked and pre-named from the old capability
-     titles.
-   - When a sensor device for a slot exists, Heating drops that slot's capability at its next
-     `syncCapabilities()` (the override is stripped by `migrateSelection()`), and only then. Until
-     the device exists, nothing is removed, so a half-finished migration loses nothing.
-   If Repair *can* create devices, steps collapse into one: create, then drop.
-4. **Nothing is automatic.** Owners who never open Repair keep their Heating capabilities working.
-   A release announcement targets only Heating devices with a wireless override on: one benefit
-   ("each room sensor in its own room, with humidity"), one step ("Repair the Main device").
+1. **Repair on Main** shows the room sensors found, each with its live reading, and what migrating
+   changes: "Wireless room sensor 5 moves off Heating to a device of its own. Its Insights history
+   stays behind. Flows that use it need the new device." No Flow scan: knowing their Flows is the
+   owner's job (maintainer, 2026-12-08). The owner ticks the sensors to migrate; Repair stores the
+   choice on Main.
+2. **Add device → Nibe Live** lists those sensors pre-checked and pre-named from the old capability
+   titles. When a sensor device exists for a slot, Heating drops that slot's capability at its next
+   `syncCapabilities()` (the override is stripped by `migrateSelection()`), and only then. Until the
+   device exists nothing is removed, so a half-finished migration loses nothing.
+
+Nothing is automatic. Owners who never open Repair keep their Heating capabilities working. Default
+device names can repeat ("Room sensor" twice); that is normal in Homey when units can't be told
+apart.
 
 ### Retiring the old capabilities
 
 - **Release A** (sensor devices ship): old capabilities keep working where they exist; not offered
   for new selection; Repair-on-Main migration available.
-- **Release B** (later, and only after checking analytics or the forum for owners still on them):
-  remove the per-slot registers from the table. `syncCapabilities()` drops them; changelog line says
-  so and that Flows still using them stop. The Repair impact screen stays useful right up to then.
+- **Release B** (removing the per-slot registers for good) is a future problem, not planned
+  (maintainer, 2026-12-08; noted in `tasks/todo.md`). Keeping 8 opt-in registers costs little;
+  removing them breaks Flows for owners who never migrated.
 
 Also:
 
@@ -194,16 +198,15 @@ Also:
    - Slot stability with the owner's two units: connect a second unit, restart the pump, remove a
      unit; check the first unit's slot each time.
    - Own pump 31 % vs myUplink 37 %: hand-warm test on 2820/3150.
-2. Verify whether a Repair session can create devices. Mocks for approval: the pairing section,
-   the Main Repair migration screen (with the Flow list), the sensor Repair screen, the icon.
+2. Mocks for approval: the pairing section, the Main Repair migration screen, the sensor Repair
+   screen, the icon.
    The sensor tile and Flow cards are Homey's own; review only their copy.
 3. Engine: profile config, sensor kind, connection subscription, unavailable reasons. Unit tests for
    the sync plan and pairing candidates; integration test with the fake pump (bounded address space
    gives empty slots for free).
 4. Pairing/repair views (`devices.js`, a sensor branch in `features.js`, the Main migration
-   screen and its Flow scan), six-language copy.
+   screen), six-language copy.
 5. Release A as a test release (jppun is the obvious tester: HTS 40 + RMU S40).
-6. Release B later.
 
 ## Open questions
 

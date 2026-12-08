@@ -164,3 +164,13 @@ failed retry). Tests added for backoff/quiet logging/single down, the connect ti
 trigger and window, candidate choice, the pump-wide settings move, relocation and BT50 ownership.
 Shipped as part of 1.3.6, combined with the F-series work: one changelog entry, one releases row. Not verified against a real pump changing address; the sweep is the pairing
 discovery code, which is.
+
+## Room sensor devices — decisions to remember (2026-12-08)
+
+Plan: [`docs/room-sensor-devices-plan.md`](../docs/room-sensor-devices-plan.md).
+
+- [ ] **Release B is a future problem, not planned.** Once sensor devices ship, Heating's per-slot
+  `measure_temperature.i28xx_wireless_n` capabilities stay in the table for owners who never
+  migrate. Removing them breaks those owners' Flows; revisit only with a reason to remove.
+- [ ] Gate before building: slot stability with two units (add, remove, pump restart).
+- [ ] Confirm on a pump without Modbus BT50 (5986 = 0) that no temperature-only slot appears.
