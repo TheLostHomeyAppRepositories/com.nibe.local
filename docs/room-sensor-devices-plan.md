@@ -72,14 +72,15 @@ register exports name the slot by the unit that sits in it (S1156 export: `2800 
 
 ## Device model
 
-- **One Homey device per unit**, with an id of its own (`<ip>#sensor-<random>`), never the slot:
-  Homey's `data` is fixed at creation, and Repair can move a device to another slot. The slot lives
-  in the store (`slot: 2808`); pairing filters out sensors by stored slot, not by id.
-- **Same `nibe_s` driver**, not a new driver. Reuses pairing discovery, the shared
-  `PumpConnection`, `movePump()`/`relocatePump()` (which iterate `driver.getDevices()`), the
-  address setting and Repair. A second driver would mean a second "Add device" entry and teaching
-  every per-pump loop about two drivers.
-- **Device class `sensor`** via `roleClass` (applied at init, so no new mechanism).
+- **One Homey device per unit**, id `<ip>#sensor-<slot>`. Safe only because a sensor device never
+  changes slot (no Repair; delete and re-add instead), and it lets the built-in `list_devices` hide
+  sensors already added. Homey's `data` is fixed at creation, so **if a slot-changing Repair is ever
+  added, switch to an id of its own with the slot in the store** (the critique's point 1).
+- **One sensor driver per pump series**, but any number of pumps: each sensor stores its pump's
+  address like the pump devices do.
+- **A second driver, `nibe_s_sensor`** (decided 2026-12-08 after comparing both against the code;
+  see "Engine changes"). Homey's "Add device → Nibe Live" then lists "Room sensor" next to the pump.
+- **Device class `sensor`**, set in the sensor driver's compose file.
 - **Capabilities, all official types:**
   - `measure_temperature` (bare) — what Homey's zone climate and the device tile read.
   - `measure_humidity` (bare) — added only if `slot + 330` returns a value at pairing/repair.
@@ -88,52 +89,68 @@ register exports name the slot by the unit that sits in it (S1156 export: `2800 
   above" work on official capabilities. Our generic register cards should *not* offer sensor
   devices (they have no register-table entries of their own).
 - **Model-agnostic:** a new `ModelProfile.roomSensors?: {base: 2800, slots: 40, humidityOffset:
-  330, scale: 10}`. Absent on F-series until someone measures it there; then no sensor devices
-  are offered.
+  330, scale: 10}`, and the device class in `lib/sensor-device.ts`. No `nibe_f_sensor` until someone
+  measures the slots on an F pump; then it is a 10-line subclass, like `nibe_s`.
 
-### Engine changes
+### Engine changes: a second driver, not a sensor kind in `nibe_s`
 
-- `Role` gets a non-function kind. Either extend the union with `"sensor"` and guard every
-  one-per-role assumption, or (cleaner) add `kind: "role" | "sensor"` and keep `Role` as is.
-  Places that assume one device per role (from the code map): `sibling(role)`,
-  `movedGroups`, connection lookups of `role === 'main'`, `pairingCandidates`,
-  install-profile analytics dedupe, `extraCapabilities` (non-main branch assumes a function role),
-  `capabilitySyncPlan`.
-- Sensor devices register their slot address(es) with the connection like any subscriber, so the
-  poll reads only occupied, paired slots. No register-table entries; the two registers are
-  synthesized from the profile config (same pattern as derived capabilities in `roles.ts`).
-- Empty slot at runtime (unit removed, slot moved): after a **grace period** (proposal: 10 minutes,
-  so a pump restart or a sensor waking late doesn't flap), the device goes **unavailable with a
-  reason** ("No room sensor in slot 11 any more. Repair to pick it again."), never shows 0.
-- **A different unit landing in the slot cannot be detected**: no register identifies a unit. If
-  slots move when units are added, removed or the pump restarts, a sensor device would quietly show
-  another room. That makes the slot-stability test the gate for the whole design, not just a step.
-- `lib/indoor-sensors.ts` already skips `com.nibe.local` devices when averaging Homey sensors into
-  BT50. Keep that: averaging a NIBE unit back into the pump is a loop.
+Compared against the code (2026-12-08). A "sensor" kind inside `nibe_s` breaks or touches ~30 sites
+that read `Role` as "a pump function": `capabilitySyncPlan`/`registersForRole` would strip
+`measure_temperature`/`measure_humidity` on every init (a sensor has no role registers);
+`collectInstallProfile` spreads `roleGroups[role]` and throws for a sensor; `onRepair`'s
+`groupInfo` indexes `roleGroups[role]`; `extraCapabilities` would add `meter_power.total`; every
+pump-setting mirror (tank, alarms, firmware, consent, debug logging, poll interval,
+`syncToSiblings`) would write to every sensor. And two things no guard fixes: Homey's settings form
+is per driver, so every sensor would show the pump's Energy, Hot water, Poll interval, Firmware and
+Privacy settings; and the generic Flow cards without a capability filter would list sensors.
 
-## Pairing UI (`pair/devices.html`)
+A second driver avoids all of it:
 
-After the six function devices, a **Room sensors** section, shown only when detection found any:
+- **`lib/sensor-device.ts`** (~80 lines): `PumpConnection.get(host, sProfile, transport)` (same
+  profile object, or `get()` throws), `attach(this)`, two synthetic registers named
+  `__sensor.<address>` (unique names: `unionRegisters()` keys by name, and a sensor register called
+  `measure_temperature` would overwrite Heating's), `onRegisterRaw` → `setCapabilityValue`, and an
+  empty slot noticed in `onPollComplete(readNames)` (a failed read never reaches `onRegisterRaw`),
+  unavailable after the grace period. Being a wanted register gives an empty slot the 5-minute
+  retry, not a permanent "absent".
+- **`PumpSubscriber.role`** becomes `Role | null`. The `role === 'main'` lookups and the energy
+  subscribers already skip a non-match. `desiredPollSeconds` must ignore sensors (without Main it
+  takes the lowest any subscriber asks for).
+- **`pumpDevices(host)`** collects from every driver, as `pairedAddresses()` already does. That alone
+  makes `movePump()`/`relocatePump()` reach sensors; the sensor gets a `reconnectTo()`.
+- **Transport** (port, unit id, address mode) is stored on the sensor at pairing: whichever device
+  starts first opens the connection. A later port/unit-id change on the pump's devices does not
+  reach sensors (`syncToSiblings` is per driver); have `movePump()` copy it, or accept it.
+- **Untouched:** `roles.ts`, `capabilitySyncPlan`, the energy allocator, Flow cards, analytics
+  dedupe, `checkConfig`, `displayOrder` and every settings mirror. `indoor-sensors.ts` already skips
+  every `com.nibe.local` driver.
+- Pairing cannot cross drivers: `Homey.createDevice` creates a device of the driver whose pair
+  session runs. So the pump's own pairing does **not** offer sensors; the owner adds them with
+  Add device → Nibe Live → Room sensor (same step migration needs anyway).
+- `lib/indoor-sensors.ts` keeps skipping `com.nibe.local` devices when averaging Homey sensors into
+  BT50: averaging a NIBE unit back into the pump is a loop.
 
-- One row per occupied slot: checkbox (pre-checked), name field defaulting to "Room sensor",
-  and the live reading **"21.4 °C · 41 %"** — the reading is how the owner tells units apart,
-  since slot numbers mean nothing to them. Slot number small and secondary.
-- Copy, one line: "Move each sensor to its room in Homey after adding it." (Homey puts every device
-  from one pairing in the same zone.)
-- Detection extends from 8 to 40 slots: 40 reads + one humidity read per occupied slot.
-- **Adding sensors later** is the same "Add device → Nibe Live" flow: pairing already filters out
-  paired slots, so it shows only sensors not yet added. Repair cannot create devices (SDK docs), so
-  the main device's Repair can only point there.
+## Pairing (the sensor driver)
+
+Homey's built-in `list_devices` → `add_devices` templates: no HTML or JS of our own.
+
+- For each paired pump (`getDriver('nibe_s').getDevices()`), read the 40 slots and their humidity
+  over the existing connection; offer every slot **with humidity** that isn't already a device.
+- The built-in list shows a name and an icon only, so the reading has to be in the offered name
+  ("Room sensor 21.4 °C · 41 %") for the owner to tell units apart. That name then sticks until
+  renamed; proposal: offer it that way and accept the rename, or use a custom list view later if
+  it reads badly. Decide at the mock.
+- Sensors chosen in Main's Repair (migration) come pre-selected, named after the old capability.
+- Copy, one line: "Move each sensor to its room in Homey after adding it."
 
 ## Repair on a sensor device
 
-One screen: the slots that read now, with their live readings, the current slot marked.
-"Pick the sensor this device should show." Same `detect` step first. This is the fix if a slot ever
-moves; nothing else to configure.
+None at first. If a slot moves, the owner deletes the sensor device and adds it again. Build a
+Repair screen only if that turns out to happen (the slot-stability test says how likely).
 
 ## Icon
 
-New `drivers/nibe_s/assets/sensor.svg` (and `nibe_f` copy if F gets the feature): a wall-mounted
+New `drivers/nibe_s_sensor/assets/icon.svg`: a wall-mounted
 room unit outline with a small thermometer/droplet, in the style of the existing role icons. Mock
 for approval before drawing the final.
 
@@ -141,8 +158,8 @@ for approval before drawing the final.
 
 Decided by the maintainer on 2026-12-08:
 
-- **New owners:** pairing shows room sensors as separate devices (section above). Heating's
-  per-slot wireless capabilities are no longer offered.
+- **New owners:** add room sensors as their own devices (Add device → Nibe Live → Room sensor).
+  Heating's per-slot wireless capabilities are no longer offered.
 - **Existing owners:** the **Repair of the main device** shows the room sensors it finds, what
   migrating to sensor devices changes, and **which Flows will be affected**, before anything changes.
 
@@ -198,19 +215,18 @@ Also:
    - Slot stability with the owner's two units: connect a second unit, restart the pump, remove a
      unit; check the first unit's slot each time.
    - Own pump 31 % vs myUplink 37 %: hand-warm test on 2820/3150.
-2. Mocks for approval: the pairing section, the Main Repair migration screen, the sensor Repair
-   screen, the icon.
+2. Mocks for approval: the Main Repair migration screen and the icon. The sensor pairing list,
+   tile and Flow cards are Homey's own; review only their copy.
    The sensor tile and Flow cards are Homey's own; review only their copy.
-3. Engine: profile config, sensor kind, connection subscription, unavailable reasons. Unit tests for
-   the sync plan and pairing candidates; integration test with the fake pump (bounded address space
-   gives empty slots for free).
-4. Pairing/repair views (`devices.js`, a sensor branch in `features.js`, the Main migration
-   screen), six-language copy.
+3. Engine: `lib/sensor-device.ts`, the `nibe_s_sensor` driver, `Role | null`, cross-driver
+   `pumpDevices`. Unit test for the slot probe and synthetic registers; integration test attaching a
+   sensor subscriber to the fake pump (bounded address space gives empty slots for free).
+4. The Main Repair migration screen, six-language copy.
 5. Release A as a test release (jppun is the obvious tester: HTS 40 + RMU S40).
 
 ## Open questions
 
 - Should Heating's indoor-temperature picker show the sensor devices' names instead of "Wireless
-  room sensor 5" once they exist? Nice, cheap (look up `#sensor-<address>`), can come after A.
+  room sensor 5" once they exist? Cheap (look up the sensor device by stored slot), can come after A.
 - Humidity setpoint (997) and HTS enable (998, 1981–1983): pump settings, belong on main if anywhere.
   Out of scope.
