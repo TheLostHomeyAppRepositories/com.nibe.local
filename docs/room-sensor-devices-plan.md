@@ -56,8 +56,8 @@ register exports name the slot by the unit that sits in it (S1156 export: `2800 
   between 2700 and 3800. Battery level stays in myUplink. No `measure_battery`, and no
   `alarm_battery` guessed from a stale reading either: a slot that stops updating goes unavailable
   with a reason instead.
-- **CDS 10 and SRV 10 are out of scope** (maintainer, 2026-12-08). A slot holding one still reads
-  temperature/humidity like any other unit; no CO2, no thermostat control.
+- **CDS 10 and SRV 10 are out of scope** (maintainer, 2026-12-08): no CO2, no thermostat control. If either fills a slot, it shows
+  up like any other unit, with whatever temperature and humidity it reports.
 
 ## Device model
 
