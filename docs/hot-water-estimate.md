@@ -158,6 +158,10 @@ So the volume is asked for, once, and never derived. No tank chosen means no est
   S300 in two of its own documents — a 21 % spread — because the second is measured at double the
   draw rate with the coil recharging throughout. Ours is the no-recharge, stored-heat figure, which
   is the conservative one.
+- **Benchmarked against a water meter (2026-12-08): once a draw crosses BT6 it over-reports by
+  about 70 L**, and then reads 25–65 L until the next run while the tank holds 80–170 L. A
+  sharp-border model cut both errors 3–5x on held-out days. Not wired in yet; see
+  [tasks/hotwater-estimate-bench.md](../tasks/hotwater-estimate-bench.md). The bullet below predates it.
 - **It still under-reports a draw in progress**, just far less than before. It cannot see the water
   above the upper sensor or below the lower one, so a real shower moves it about 6 L where ~50 L
   actually left the tank. It moves in the right direction continuously, which is what a gauge needs;
