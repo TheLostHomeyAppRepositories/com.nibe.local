@@ -185,6 +185,14 @@ test('picker Flow cards offer the capability\'s own values, translated, and writ
         mode: choices[3]});
     assert.deepEqual(writes, [['hotwater_demand_NIBE.h56_hotwater_demand_mode', '4']]);
     assert.equal((await get('action:curve_mode_NIBE.h26_heat_curve.enum').autocomplete('')).length, 16);
+    // Fan mode (104): Normal and Speed 1-4, written as the raw step.
+    const fan = get('action:fan_mode_NIBE.h104_fan_mode.enum');
+    const fanChoices = await fan.autocomplete('');
+    assert.deepEqual(fanChoices.map((c: any) => c.id), ['0', '1', '2', '3', '4']);
+    writes.length = 0;
+    await fan.run({device: {getName: () => 'Pump', writeRegister: async (r: Register, v: any) => { writes.push([r.name, v]); }},
+        mode: fanChoices[4]});
+    assert.deepEqual(writes, [['fan_mode_NIBE.h104_fan_mode', '4']]);
 });
 
 test('invalid values never reach the device write transport; confirmations use canonical values', async () => {

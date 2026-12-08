@@ -82,6 +82,7 @@
     "measure_temperature.i20_supply_air",
     "fan_speed.h109_returnair_normal",
     "measure_enum_NIBE.i1037_return_fan_step",
+    "fan_mode_NIBE.h104_fan_mode",
     "meter_kwh_NIBE.i1577_heating_produced",
     "measure_cop_NIBE.rolling",
     "onoff.h195_enable_hotwater",
@@ -244,6 +245,16 @@
         "nl": "Stand afvoerluchtventilator",
         "no": "Viftetrinn avtrekk",
         "da": "Ventilatortrin udsugning"
+      }
+    },
+    "fan_mode_NIBE.h104_fan_mode": {
+      "title": {
+        "en": "Fan mode",
+        "sv": "Fläktläge",
+        "nl": "Ventilatorstand",
+        "de": "Lüfterstufe",
+        "no": "Viftetrinn",
+        "da": "Ventilatortrin"
       }
     },
     "operating_mode_NIBE.h237_operating_mode": {

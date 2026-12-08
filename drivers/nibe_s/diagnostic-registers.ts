@@ -68,10 +68,9 @@ const humidityControl: Register[] = [
 
 // Sampled about once a minute for the capture's two hours, so a mode change shows as a delta.
 const ventilationWatch: Register[] = [
-    {address: 104, name: 'diagnostic_NIBE.h104_ventilation_mode', direction: Dir.Out, group: 'ventilation',
-     noAction: true, internal: true, info: info('Ventilation mode setting, 0..4', 'Ventilationsläge, 0..4')},
-    // 1037 is already in the table. Watching that same register, not a copy under a second name,
+    // 104 and 1037 are already in the table. Watching that same register, not a copy under a second name,
     // lets a normal poll's reading count as the minute's sample instead of logging it twice.
+    registers.find((r) => r.address === 104 && r.direction === Dir.Out)!,
     registers.find((r) => r.address === 1037 && r.direction === Dir.In)!,
     {address: 2251, name: 'diagnostic_NIBE.i2251_ers1_fan_gq2', direction: Dir.In, group: 'ventilation',
      noAction: true, internal: true, info: info('ERS 1 fan speed GQ2, %', 'ERS 1 fläkthastighet GQ2, %')},

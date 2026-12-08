@@ -290,5 +290,13 @@
     "de": "Tweaks: Mit eingeschalteter \"Debug-Protokollierung\" suchen Wärmepumpen der S-Serie jetzt auch nach der Raumfeuchte des Raumgeräts und zeichnen zwei Stunden lang die Funk-Raumfühler auf. An Ihren Geräten ändert sich nichts.",
     "no": "Tweaks: Med \"Feilsøkingslogg\" på leter varmepumper i S-serien nå også etter romenhetens fuktighet og registrerer de trådløse romfølerne i to timer. Ingenting endres på enhetene dine.",
     "da": "Tweaks: Med \"Fejlsøgningslog\" slået til leder varmepumper i S-serien nu også efter rumenhedens fugtighed og registrerer de trådløse rumfølere i to timer. Intet ændres på dine enheder."
+  },
+  "1.5.6": {
+    "en": "Features: S1155/S1255, S1156/S1256, S320/S325 and S735 heat pumps with ventilation get a \"Fan mode\" control and a \"Set fan mode\" Flow card for Normal or Speed 1–4. Speed 1–4 returns to Normal after the return time set on your heat pump.",
+    "sv": "Features: S1155/S1255, S1156/S1256, S320/S325 och S735 med ventilation får en \"Fläktläge\"-kontroll och ett Flow-kort \"Ställ in fläktläge\" för Normal eller Steg 1–4. Steg 1–4 går tillbaka till Normal efter återgångstiden som är inställd i din värmepump.",
+    "nl": "Features: S1155/S1255, S1156/S1256, S320/S325 en S735 met ventilatie krijgen een \"Ventilatorstand\"-bediening en een Flow-kaart \"Ventilatorstand instellen\" voor Normaal of Stand 1–4. Stand 1–4 gaat terug naar Normaal na de terugkeertijd die in je warmtepomp is ingesteld.",
+    "de": "Features: S1155/S1255, S1156/S1256, S320/S325 und S735 mit Lüftung erhalten eine Steuerung \"Lüfterstufe\" und eine Flow-Karte \"Lüfterstufe einstellen\" für Normal oder Stufe 1–4. Stufe 1–4 kehrt nach der in Ihrer Wärmepumpe eingestellten Rückkehrzeit zu Normal zurück.",
+    "no": "Features: S1155/S1255, S1156/S1256, S320/S325 og S735 med ventilasjon får en \"Viftetrinn\"-kontroll og et Flow-kort \"Still inn viftetrinn\" for Normal eller Trinn 1–4. Trinn 1–4 går tilbake til Normal etter returtiden som er stilt inn på varmepumpen din.",
+    "da": "Features: S1155/S1255, S1156/S1256, S320/S325 og S735 med ventilation får en \"Ventilatortrin\"-styring og et Flow-kort \"Indstil ventilatortrin\" til Normal eller Trin 1–4. Trin 1–4 vender tilbage til Normal efter returtiden, der er indstillet på din varmepumpe."
   }
 }

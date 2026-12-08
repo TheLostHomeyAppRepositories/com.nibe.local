@@ -224,6 +224,12 @@ export const registers: Register[] = [
      info: {en: "Normal speed of the exhaust air fan", sv: "Frånluftsfläktens normalhastighet"}},
     {address: 1037, name: "measure_enum_NIBE.i1037_return_fan_step",          direction: Dir.In,  group: "ventilation", enum: returnairMap, // Fläktläge 1 0-Normal Övrigt 1-4
      info: {en: "Currently active fan mode", sv: "Aktivt fläktläge"}},
+    // The setting behind 1037: NIBE's "Ventilation mode" (S1155/S1255, S1156/S1256, S320/S325, S735;
+    // not in the S2125 or S330/S332 CSVs). Measured 2026-12-07 on an S1155 with ERS S10: menu Speed 4
+    // set 104 to 4 and both ERS fans went 30 -> 100 %. Speed 1-4 fall back to Normal by themselves
+    // after "Return time fan 1-4" (115-118, 1-24 h, default 4) — the pump's clock, not ours.
+    {address:  104, name: "fan_mode_NIBE.h104_fan_mode",                       direction: Dir.Out, group: "ventilation", enum: returnairMap, picker: true, pickerValues: [0, 1, 2, 3, 4], // Ventilationsläge
+     info: {en: "Fan mode setting: normal or speed 1-4", sv: "Inställt fläktläge: normal eller steg 1-4"}},
     // Rad 12 Eltillsats
     // Nibe's title is "Operating mode internal add. heat" — a mode, not a step count. It was
     // mapped as "active steps", which was an invented meaning: the Swedish comment on this very

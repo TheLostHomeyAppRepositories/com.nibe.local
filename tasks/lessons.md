@@ -324,3 +324,13 @@ check every user-facing change appears in the changelog entry being shipped — 
 current version's. Test-only versions in between don't count as shipped. 1.4.0 already did this
 for 1.3.4–1.3.8; that row in `docs/releases.md` is the precedent. Upload only after that check:
 an uploaded version can't be corrected, only superseded.
+
+## Native Homey UI needs copy review, not a mock
+
+**2026-12-08.** Asked to add a writable fan mode for 1.5.6, I drew an HTML mock of the picker and
+the Flow cards. The user: "This is a homey app. The UI for the then cards are exactly what homey
+natively does." The mock invented a look Homey decides, and delayed a build that had a go-ahead.
+
+**Rule:** for capability pickers, tiles and Flow cards, show only the copy that ships (titles,
+titleFormatted, hints, values) as text. Render mocks only for views we draw ourselves: pairing and
+repair HTML, widgets, settings pages.

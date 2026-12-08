@@ -1446,6 +1446,48 @@
       ]
     },
     {
+      "id": "fan_mode_NIBE.h104_fan_mode.enum",
+      "title": {
+        "en": "Set fan mode",
+        "sv": "Ställ in fläktläge",
+        "nl": "Ventilatorstand instellen",
+        "de": "Lüfterstufe einstellen",
+        "no": "Still inn viftetrinn",
+        "da": "Indstil ventilatortrin"
+      },
+      "titleFormatted": {
+        "en": "Set fan mode to [[mode]]",
+        "sv": "Ställ in fläktläge till [[mode]]",
+        "nl": "Ventilatorstand instellen op [[mode]]",
+        "de": "Lüfterstufe auf [[mode]] einstellen",
+        "no": "Still inn viftetrinn til [[mode]]",
+        "da": "Indstil ventilatortrin til [[mode]]"
+      },
+      "hint": {
+        "en": "Speed 1–4 returns to Normal after the return time set on your heat pump, 4 hours by default.",
+        "sv": "Steg 1–4 går tillbaka till Normal efter återgångstiden som är inställd i din värmepump, som standard 4 timmar.",
+        "nl": "Stand 1–4 gaat terug naar Normaal na de terugkeertijd die in je warmtepomp is ingesteld, standaard 4 uur.",
+        "de": "Stufe 1–4 kehrt nach der in Ihrer Wärmepumpe eingestellten Rückkehrzeit zu Normal zurück, standardmäßig 4 Stunden.",
+        "no": "Trinn 1–4 går tilbake til Normal etter returtiden som er stilt inn på varmepumpen din, som standard 4 timer.",
+        "da": "Trin 1–4 vender tilbage til Normal efter returtiden, der er indstillet på din varmepumpe, som standard 4 timer."
+      },
+      "$filter": "capabilities=fan_mode_NIBE.h104_fan_mode",
+      "args": [
+        {
+          "type": "autocomplete",
+          "name": "mode",
+          "title": {
+            "en": "Mode",
+            "sv": "Läge",
+            "de": "Modus",
+            "nl": "Stand",
+            "no": "Modus",
+            "da": "Indstilling"
+          }
+        }
+      ]
+    },
+    {
       "id": "spa_heating_influence_NIBE.h845_spa_heating_influence.enum",
       "title": {
         "en": "Set price influence on heating",

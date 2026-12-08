@@ -1,0 +1,73 @@
+{
+  "type": "enum",
+  "title": {
+    "en": "Fan mode",
+    "sv": "Fläktläge",
+    "nl": "Ventilatorstand",
+    "de": "Lüfterstufe",
+    "no": "Viftetrinn",
+    "da": "Ventilatortrin"
+  },
+  "uiComponent": "picker",
+  "getable": true,
+  "setable": true,
+  "insights": true,
+  "values": [
+    {
+      "id": "0",
+      "title": {
+        "en": "Normal",
+        "sv": "Normal",
+        "nl": "Normaal",
+        "de": "Normal",
+        "no": "Normal",
+        "da": "Normal"
+      }
+    },
+    {
+      "id": "1",
+      "title": {
+        "en": "Speed 1",
+        "sv": "Steg 1",
+        "nl": "Stand 1",
+        "de": "Stufe 1",
+        "no": "Trinn 1",
+        "da": "Trin 1"
+      }
+    },
+    {
+      "id": "2",
+      "title": {
+        "en": "Speed 2",
+        "sv": "Steg 2",
+        "nl": "Stand 2",
+        "de": "Stufe 2",
+        "no": "Trinn 2",
+        "da": "Trin 2"
+      }
+    },
+    {
+      "id": "3",
+      "title": {
+        "en": "Speed 3",
+        "sv": "Steg 3",
+        "nl": "Stand 3",
+        "de": "Stufe 3",
+        "no": "Trinn 3",
+        "da": "Trin 3"
+      }
+    },
+    {
+      "id": "4",
+      "title": {
+        "en": "Speed 4",
+        "sv": "Steg 4",
+        "nl": "Stand 4",
+        "de": "Stufe 4",
+        "no": "Trinn 4",
+        "da": "Trin 4"
+      }
+    }
+  ],
+  "icon": "/assets/images/select.svg"
+}

@@ -94,9 +94,9 @@ test('S humidity and ERS candidates stay diagnostic: no capability, no Flow, nev
     const tableNames = new Set(sProfile.registers.map((r) => r.name));
     const tableAt = new Set(sProfile.registers.map((r) => `${r.direction}:${r.address}`));
     // The deliberate overlaps are the table's own registers, never a copy: the wireless slots
-    // (opt-in, so often unpolled) and 1037 (watched).
+    // (opt-in, so often unpolled), 104 and 1037 (watched).
     const shared = sweep.registers.filter((r) => tableNames.has(r.name));
-    assert.deepEqual(shared.map((r) => r.address), [2800, 2802, 2804, 2806, 2808, 2810, 2812, 2814, 1037]);
+    assert.deepEqual(shared.map((r) => r.address), [2800, 2802, 2804, 2806, 2808, 2810, 2812, 2814, 104, 1037]);
     for (const r of sweep.registers.filter((r) => !shared.includes(r))) {
         assert.ok(!tableAt.has(`${r.direction}:${r.address}`), `${r.name} does not duplicate a table address`);
         assert.ok(r.internal && r.noAction, `${r.name} is internal and not writable`);

@@ -1,7 +1,7 @@
 {
   "_comment": "This file is generated. Please edit .homeycompose/app.json instead.",
   "id": "com.nibe.local",
-  "version": "1.5.5",
+  "version": "1.5.6",
   "compatibility": ">=12.4.5",
   "sdk": 3,
   "platforms": [
@@ -3101,6 +3101,52 @@
         ]
       },
       {
+        "id": "fan_mode_NIBE.h104_fan_mode.enum",
+        "title": {
+          "en": "Set fan mode",
+          "sv": "Ställ in fläktläge",
+          "nl": "Ventilatorstand instellen",
+          "de": "Lüfterstufe einstellen",
+          "no": "Still inn viftetrinn",
+          "da": "Indstil ventilatortrin"
+        },
+        "titleFormatted": {
+          "en": "Set fan mode to [[mode]]",
+          "sv": "Ställ in fläktläge till [[mode]]",
+          "nl": "Ventilatorstand instellen op [[mode]]",
+          "de": "Lüfterstufe auf [[mode]] einstellen",
+          "no": "Still inn viftetrinn til [[mode]]",
+          "da": "Indstil ventilatortrin til [[mode]]"
+        },
+        "hint": {
+          "en": "Speed 1–4 returns to Normal after the return time set on your heat pump, 4 hours by default.",
+          "sv": "Steg 1–4 går tillbaka till Normal efter återgångstiden som är inställd i din värmepump, som standard 4 timmar.",
+          "nl": "Stand 1–4 gaat terug naar Normaal na de terugkeertijd die in je warmtepomp is ingesteld, standaard 4 uur.",
+          "de": "Stufe 1–4 kehrt nach der in Ihrer Wärmepumpe eingestellten Rückkehrzeit zu Normal zurück, standardmäßig 4 Stunden.",
+          "no": "Trinn 1–4 går tilbake til Normal etter returtiden som er stilt inn på varmepumpen din, som standard 4 timer.",
+          "da": "Trin 1–4 vender tilbage til Normal efter returtiden, der er indstillet på din varmepumpe, som standard 4 timer."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=nibe_s&capabilities=fan_mode_NIBE.h104_fan_mode"
+          },
+          {
+            "type": "autocomplete",
+            "name": "mode",
+            "title": {
+              "en": "Mode",
+              "sv": "Läge",
+              "de": "Modus",
+              "nl": "Stand",
+              "no": "Modus",
+              "da": "Indstilling"
+            }
+          }
+        ]
+      },
+      {
         "id": "spa_heating_influence_NIBE.h845_spa_heating_influence.enum",
         "title": {
           "en": "Set price influence on heating",
@@ -5951,6 +5997,7 @@
         "measure_temperature.i20_supply_air",
         "fan_speed.h109_returnair_normal",
         "measure_enum_NIBE.i1037_return_fan_step",
+        "fan_mode_NIBE.h104_fan_mode",
         "meter_kwh_NIBE.i1577_heating_produced",
         "measure_cop_NIBE.rolling",
         "onoff.h195_enable_hotwater",
@@ -6113,6 +6160,16 @@
             "nl": "Stand afvoerluchtventilator",
             "no": "Viftetrinn avtrekk",
             "da": "Ventilatortrin udsugning"
+          }
+        },
+        "fan_mode_NIBE.h104_fan_mode": {
+          "title": {
+            "en": "Fan mode",
+            "sv": "Fläktläge",
+            "nl": "Ventilatorstand",
+            "de": "Lüfterstufe",
+            "no": "Viftetrinn",
+            "da": "Ventilatortrin"
           }
         },
         "operating_mode_NIBE.h237_operating_mode": {
@@ -8137,6 +8194,79 @@
         }
       ],
       "icon": "/assets/images/water.svg"
+    },
+    "fan_mode_NIBE": {
+      "type": "enum",
+      "title": {
+        "en": "Fan mode",
+        "sv": "Fläktläge",
+        "nl": "Ventilatorstand",
+        "de": "Lüfterstufe",
+        "no": "Viftetrinn",
+        "da": "Ventilatortrin"
+      },
+      "uiComponent": "picker",
+      "getable": true,
+      "setable": true,
+      "insights": true,
+      "values": [
+        {
+          "id": "0",
+          "title": {
+            "en": "Normal",
+            "sv": "Normal",
+            "nl": "Normaal",
+            "de": "Normal",
+            "no": "Normal",
+            "da": "Normal"
+          }
+        },
+        {
+          "id": "1",
+          "title": {
+            "en": "Speed 1",
+            "sv": "Steg 1",
+            "nl": "Stand 1",
+            "de": "Stufe 1",
+            "no": "Trinn 1",
+            "da": "Trin 1"
+          }
+        },
+        {
+          "id": "2",
+          "title": {
+            "en": "Speed 2",
+            "sv": "Steg 2",
+            "nl": "Stand 2",
+            "de": "Stufe 2",
+            "no": "Trinn 2",
+            "da": "Trin 2"
+          }
+        },
+        {
+          "id": "3",
+          "title": {
+            "en": "Speed 3",
+            "sv": "Steg 3",
+            "nl": "Stand 3",
+            "de": "Stufe 3",
+            "no": "Trinn 3",
+            "da": "Trin 3"
+          }
+        },
+        {
+          "id": "4",
+          "title": {
+            "en": "Speed 4",
+            "sv": "Steg 4",
+            "nl": "Stand 4",
+            "de": "Stufe 4",
+            "no": "Trinn 4",
+            "da": "Trin 4"
+          }
+        }
+      ],
+      "icon": "/assets/images/select.svg"
     },
     "fuse_NIBE": {
       "type": "number",
