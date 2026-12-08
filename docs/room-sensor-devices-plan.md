@@ -1,6 +1,6 @@
 # Room sensors as their own devices: plan
 
-Status: proposal, 2026-12-08. Nothing built. Supersedes nothing; `docs/indoor-sensor-plan.md` (1.3.0)
+Status: proposal, 2026-12-08. Nothing built. Decided: a Room sensor driver with its own pairing view; migration happens only in its Add flow. Supersedes nothing; `docs/indoor-sensor-plan.md` (1.3.0)
 is about feeding Homey sensors *into* the pump and stays as it is.
 
 ## Why
@@ -12,6 +12,29 @@ pump tile that is wrong for the room the pump is in and useless for "bathroom hu
 
 As its own device in the right zone, a room unit feeds Homey's zone climate (temperature and
 humidity per room) and gets Homey's built-in Flow cards for free.
+
+## Options considered
+
+| Option | Verdict | Consequences |
+|---|---|---|
+| Room sensor driver with its own pairing view, migration in that Add flow | Chosen | One place for everyone. Reads the slots over the paired pump's connection: no pump search, no detection. Our view shows readings, an "On Heating" badge and what moving changes. Sensors get no pump settings and stay out of the generic Flow cards. Costs a new driver, one pairing view, cross-driver pump lookups and a "no heat pump yet" check. |
+| Room sensor driver with Homey's built-in list, migration chosen in Repair on Main | Rejected | Two places: Repair to choose, then Add to create (Repair cannot create devices). The built-in list shows only name and icon, so the reading must sit in the device name and stays there until renamed. It cannot explain the move. |
+| Sensor as a seventh device kind in the Nibe S-series driver | Rejected | Adding a sensor runs the pump's pairing: firmware check, subnet search, 30 s detection, unless that flow is changed for everyone. Sensors show the pump's settings (Energy, Hot water, Alarms, Privacy). About 8 generic Flow cards list sensors. About 70 places branch on the device kind. A sensor's Repair needs a "nothing here" screen. |
+| Sensor devices, and keep the capabilities on Heating too | Rejected | No migration code, but the same reading on two devices with two Insights logs. Messy (maintainer). |
+| Leave sensors on Heating, add humidity there | Rejected | No new devices, but readings stay in the pump's zone, so Homey's room climate and per-room Flows can't use them. |
+
+Smaller choices inside the chosen option:
+
+| Choice | Picked | Instead of | Why |
+|---|---|---|---|
+| Which slots become devices | Only slots whose humidity answers | Every answering slot | Slot 2832 is the Modbus BT50 listed as a slot; every unit in scope has humidity |
+| Battery | Not shown | Guess from a stale reading | Not readable over Modbus; stale sensor goes unavailable with a reason instead |
+| Unit type and name | "Room sensor", owner renames | Name per unit type | Type is not readable over Modbus |
+| Several pumps | One list with a heading per pump | A pick-the-pump step | One screen fewer; a pump that doesn't answer shows "Not responding" under its heading |
+| No pump paired | First screen says "Add your heat pump first" | Hiding the driver | Homey can't hide a driver from Add device |
+| Default selection | All found sensors checked | Only new ones checked | Matches the pump's device picker; unchecking keeps a sensor on Heating |
+| Removing old capabilities for good (Release B) | Not planned | Remove after a while | Breaks Flows of owners who never moved |
+| Repair on a sensor | None | Slot-changing Repair | Delete and add again; build only if slots turn out to move |
 
 ## What the pump gives us (measured, not assumed)
 
@@ -73,8 +96,8 @@ register exports name the slot by the unit that sits in it (S1156 export: `2800 
 ## Device model
 
 - **One Homey device per unit**, id `<ip>#sensor-<slot>`. Safe only because a sensor device never
-  changes slot (no Repair; delete and re-add instead), and it lets the built-in `list_devices` hide
-  sensors already added. Homey's `data` is fixed at creation, so **if a slot-changing Repair is ever
+  changes slot (no Repair; delete and re-add instead), and it lets the pairing screen skip sensors
+  already added. Homey's `data` is fixed at creation, so **if a slot-changing Repair is ever
   added, switch to an id of its own with the slot in the store** (the critique's point 1).
 - **One sensor driver per pump series**, but any number of pumps: each sensor stores its pump's
   address like the pump devices do.
@@ -132,16 +155,31 @@ A second driver avoids all of it:
 
 ## Pairing (the sensor driver)
 
-Homey's built-in `list_devices` → `add_devices` templates: no HTML or JS of our own.
+One custom view of our own, `drivers/nibe_s_sensor/pair/sensors.html`, built from `pair.css` and the
+card look of `devices.html`, creating devices with `Homey.createDevice()` from the view. Not Homey's
+built-in `list_devices`: that shows a name and an icon only, so the reading would have to live in the
+device name, and it cannot say what moving a sensor off Heating changes.
 
-- For each paired pump (`getDriver('nibe_s').getDevices()`), read the 40 slots and their humidity
-  over the existing connection; offer every slot **with humidity** that isn't already a device.
-- The built-in list shows a name and an icon only, so the reading has to be in the offered name
-  ("Room sensor 21.4 °C · 41 %") for the owner to tell units apart. That name then sticks until
-  renamed; proposal: offer it that way and accept the rename, or use a custom list view later if
-  it reads badly. Decide at the mock.
-- Sensors chosen in Main's Repair (migration) come pre-selected, named after the old capability.
-- Copy, one line: "Move each sensor to its room in Homey after adding it."
+No pump search, no detection: the pump is already paired and connected, so the view reads the 40
+slots and their humidity over that connection (a second or two). The first thing the view does is
+the check, because nothing stops an owner from choosing Room sensor before they have a heat pump:
+
+| State | What the view shows |
+|---|---|
+| No heat pump paired | "Add your heat pump first", one line on why (sensors are read through it) and where (Add device → Nibe Live → NIBE S-series). Only a Close button. |
+| Only pump not answering | "Your heat pump is not responding", with Try again. |
+| Several pumps | One list, a heading per pump (model and address), its sensors under it. No pick step; a pump that does not answer shows "Not responding" under its heading while the others list normally. |
+| No slot with humidity | "No room sensors found. Connect one in menu 5.4 on your heat pump." |
+| Sensors found | One card per slot with humidity that isn't a device yet: name, live reading, checkbox. |
+
+- Each sensor stores its own pump's address, and its id carries it (`<ip>#sensor-<slot>`), so slot 5
+  on two pumps are two devices; `movePump()` moves a pump's sensors with it.
+- New devices are named "Room sensor"; a sensor that is on Heating today keeps that capability's
+  title ("Wireless room sensor 5") and carries an "On Heating" badge.
+- All found sensors start checked, like detected devices in the pump's device picker.
+- One note under the list, shown only when a sensor on Heating is listed: what moving it changes
+  (see Migration).
+- Copy, one line under the title: "Move each sensor to its room in Homey after adding it."
 
 ## Repair on a sensor device
 
@@ -156,12 +194,10 @@ for approval before drawing the final.
 
 ## Migration (post-1.0, so it needs one)
 
-Decided by the maintainer on 2026-12-08:
-
-- **New owners:** add room sensors as their own devices (Add device → Nibe Live → Room sensor).
-  Heating's per-slot wireless capabilities are no longer offered.
-- **Existing owners:** the **Repair of the main device** shows the room sensors it finds, what
-  migrating to sensor devices changes, and **which Flows will be affected**, before anything changes.
+Decided by the maintainer on 2026-12-08: migration happens in one place, the sensor driver's Add
+flow. No Repair step on Main: a Repair that removes capabilities followed by a separate Add step is
+too messy, and Repair cannot create devices anyway ("when repairing the `Homey.createDevice()`
+method is not available", Apps SDK, Pairing → Repairing).
 
 What exists today on a Heating device:
 
@@ -175,29 +211,24 @@ What exists today on a Heating device:
 that list from 8 to 40 slots. "What the pump regulates on" and "the temperature in the bathroom"
 are different questions.
 
-### The Repair step on Main
+**(1) moves when the owner adds the sensor:**
 
-Homey's docs settle it: "when repairing the `Homey.createDevice()` method is not available"
-(Apps SDK, Pairing → Repairing). Repair cannot create devices, so migration is two steps:
+1. Add device → Nibe Live → Room sensor lists the slot with an "On Heating" badge and the note:
+   "Checked sensors move off Heating to their own device. Their Insights history stays on Heating,
+   and Flows that use them need the new device." No Flow scan: knowing their Flows is the owner's
+   job (maintainer, 2026-12-08).
+2. Once a sensor device exists for a slot, Heating drops that slot's capability at its next
+   `syncCapabilities()` (`migrateSelection()` strips the override). Not before, so nothing is lost
+   if the owner closes the flow. An unchecked sensor stays on Heating.
 
-1. **Repair on Main** shows the room sensors found, each with its live reading, and what migrating
-   changes: "Wireless room sensor 5 moves off Heating to a device of its own. Its Insights history
-   stays behind. Flows that use it need the new device." No Flow scan: knowing their Flows is the
-   owner's job (maintainer, 2026-12-08). The owner ticks the sensors to migrate; Repair stores the
-   choice on Main.
-2. **Add device → Nibe Live** lists those sensors pre-checked and pre-named from the old capability
-   titles. When a sensor device exists for a slot, Heating drops that slot's capability at its next
-   `syncCapabilities()` (the override is stripped by `migrateSelection()`), and only then. Until the
-   device exists nothing is removed, so a half-finished migration loses nothing.
-
-Nothing is automatic. Owners who never open Repair keep their Heating capabilities working. Default
-device names can repeat ("Room sensor" twice); that is normal in Homey when units can't be told
-apart.
+New owners never see the per-slot capabilities: Heating no longer offers them. Owners who never
+open the flow keep them working. Default names can repeat ("Room sensor" twice); that is normal in
+Homey when units can't be told apart.
 
 ### Retiring the old capabilities
 
 - **Release A** (sensor devices ship): old capabilities keep working where they exist; not offered
-  for new selection; Repair-on-Main migration available.
+  for new selection; adding the sensor device moves it.
 - **Release B** (removing the per-slot registers for good) is a future problem, not planned
   (maintainer, 2026-12-08; noted in `tasks/todo.md`). Keeping 8 opt-in registers costs little;
   removing them breaks Flows for owners who never migrated.
@@ -215,13 +246,12 @@ Also:
    - Slot stability with the owner's two units: connect a second unit, restart the pump, remove a
      unit; check the first unit's slot each time.
    - Own pump 31 % vs myUplink 37 %: hand-warm test on 2820/3150.
-2. Mocks for approval: the Main Repair migration screen and the icon. The sensor pairing list,
-   tile and Flow cards are Homey's own; review only their copy.
-   The sensor tile and Flow cards are Homey's own; review only their copy.
+2. Mocks for approval: the sensor pairing view (every state) and the icon. The sensor tile and Flow
+   cards are Homey's own; review only their copy.
 3. Engine: `lib/sensor-device.ts`, the `nibe_s_sensor` driver, `Role | null`, cross-driver
    `pumpDevices`. Unit test for the slot probe and synthetic registers; integration test attaching a
    sensor subscriber to the fake pump (bounded address space gives empty slots for free).
-4. The Main Repair migration screen, six-language copy.
+4. The pairing view, six-language copy.
 5. Release A as a test release (jppun is the obvious tester: HTS 40 + RMU S40).
 
 ## Open questions
