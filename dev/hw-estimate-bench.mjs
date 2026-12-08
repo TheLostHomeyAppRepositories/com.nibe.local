@@ -322,6 +322,16 @@ if (args.includes('--sanity')) {
     }
 }
 
+const refsCsv = opt('refs', null);
+if (refsCsv) {
+    // reference points: energy reference before each run, meter reference for each crossing draw
+    const lines = ['t_local,kind,litres,detail'];
+    for (const x of PRE) lines.push(`${rows[x.i].local},before run (energy),${f1(x.truth)},${f1(x.kwh)} kWh`);
+    for (const x of DRAWS) if (x.kind === 'crossing')
+        lines.push(`${rows[x.b].local},after draw (meter),${f1(series[Object.keys(series)[0]][x.a] - x.truthFall)},${x.d.litres} L metered`);
+    fs.writeFileSync(refsCsv, lines.join('\n'));
+}
+
 const csv = opt('series', null);
 if (csv) {
     const names = Object.keys(series);
