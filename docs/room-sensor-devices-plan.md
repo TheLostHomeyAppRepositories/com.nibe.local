@@ -42,8 +42,8 @@ register exports name the slot by the unit that sits in it (S1156 export: `2800 
 | THS 10 | temperature, humidity | yes (S1156 export) | battery, wireless |
 | RMU S40 | temperature, humidity; has a display | yes (S2125 export, jppun slot 5) | wireless, powered by the pump or USB; up to 32 per system |
 | HTS 40 | temperature, humidity | yes, as "HTS n" (jppun slot 1) | wired humidity sensor; HTS 1–4 enabled by 998/1981–1983 |
-| CDS 10 | CO2, temperature, humidity | temperature/humidity presumably | **no CO2 register in any S CSV**; needs a hunt with a CDS 10 owner |
-| SRV 10 | radiator thermostat | unknown | an actuator, not a sensor; out of scope for now |
+| CDS 10 | CO2, temperature, humidity | temperature/humidity presumably | out of scope for now (2026-12-08); no CO2 register in any S CSV |
+| SRV 10 | radiator thermostat | unknown | out of scope for now (2026-12-08) |
 | RPP 10 | Wi-Fi repeater plug | no | nothing to show |
 
 - **The unit type is not readable over Modbus**, as far as measured: the export labels come from the
@@ -56,8 +56,8 @@ register exports name the slot by the unit that sits in it (S1156 export: `2800 
   between 2700 and 3800. Battery level stays in myUplink. No `measure_battery`, and no
   `alarm_battery` guessed from a stale reading either: a slot that stops updating goes unavailable
   with a reason instead.
-- **CO2** becomes `measure_co2` on the device only if a CDS 10 owner's hunt finds it. Same method as
-  the RMU S40 humidity (1.5.5): read candidates near the slot blocks, breathe on it, watch.
+- **CDS 10 and SRV 10 are out of scope** (maintainer, 2026-12-08). A slot holding one still reads
+  temperature/humidity like any other unit; no CO2, no thermostat control.
 
 ## Device model
 
@@ -207,9 +207,6 @@ Also:
 
 ## Open questions
 
-- CO2 for the CDS 10: where is it, if anywhere? Needs a CDS 10 owner and a hunt build.
-- SRV 10 radiator thermostats: are they in the slot table at all? If so, a slot can hold a thermostat
-  reading, and naming it "Room sensor" would be wrong.
 - Should Heating's indoor-temperature picker show the sensor devices' names instead of "Wireless
   room sensor 5" once they exist? Nice, cheap (look up `#sensor-<address>`), can come after A.
 - Humidity setpoint (997) and HTS enable (998, 1981–1983): pump settings, belong on main if anywhere.
