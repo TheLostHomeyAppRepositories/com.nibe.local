@@ -160,7 +160,7 @@ So the volume is asked for, once, and never derived. No tank chosen means no est
   is the conservative one.
 - **Benchmarked against a water meter (2026-12-08): once a draw crosses BT6 it over-reports by
   about 70 L**, and then reads 25–65 L until the next run while the tank holds 80–170 L. A
-  sharp-border model cut both errors 3–5x on held-out days. Not wired in yet; see
+  one-value sharp-border model cut the errors 3–6x, each day scored on a value chosen from the other days. Not wired in yet; see
   [tasks/hotwater-estimate-bench.md](../tasks/hotwater-estimate-bench.md). The bullet below predates it.
 - **It still under-reports a draw in progress**, just far less than before. It cannot see the water
   above the upper sensor or below the lower one, so a real shower moves it about 6 L where ~50 L
