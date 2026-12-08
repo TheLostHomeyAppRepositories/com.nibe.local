@@ -24,11 +24,34 @@ humidity per room) and gets Homey's built-in Flow cards for free.
 | No sensor value | `0x8000` | treat as unavailable, not 0 |
 
 - Slots are not packed and their order follows neither zones (1.3.4) nor menu 5.4: the owner's
-  only unit is in slot 11. The wired RMU S40 shares the same slot table as the wireless units.
+  only unit is in slot 11. The RMU S40 uses the same slot table: it pairs wirelessly in menu 5.4 even when the pump powers it.
 - No battery, signal or unit serial register exists in any S CSV. A device cannot tell *which*
   physical unit is in a slot, only that one is.
 - Unresolved: own pump 3150 reads 31 % while myUplink shows 37 % for "Hela huset". Settle before
   shipping (hand-warm test).
+
+## Which units (menu 5.4, "Connect wireless units", up to 40 per system)
+
+NIBE's S-series room accessories all land in the same slot table. NIBE's own per-installation
+register exports name the slot by the unit that sits in it (S1156 export: `2800 Temperature: HTS 1`,
+`2802 Temperature: THS10 1`, `3132 Humidity: THS10 1`; S2125 export: `2800 Temperature: RMU S40`,
+`3130 Humidity: RMU S40`).
+
+| Unit | Measures | In the slot table | Notes |
+|---|---|---|---|
+| THS 10 | temperature, humidity | yes (S1156 export) | battery, wireless |
+| RMU S40 | temperature, humidity; has a display | yes (S2125 export, jppun slot 5) | wireless, powered by the pump or USB; up to 32 per system |
+| HTS 40 | temperature, humidity | yes, as "HTS n" (jppun slot 1) | wired humidity sensor; HTS 1–4 enabled by 998/1981–1983 |
+| CDS 10 | CO2, temperature, humidity | temperature/humidity presumably | **no CO2 register in any S CSV**; needs a hunt with a CDS 10 owner |
+| SRV 10 | radiator thermostat | unknown | an actuator, not a sensor; out of scope for now |
+| RPP 10 | Wi-Fi repeater plug | no | nothing to show |
+
+- **The unit type is not readable over Modbus**, as far as measured: the export labels come from the
+  installation, and holding 2780–2899 on the maintainer's S1155 (read 2026-12-08) are a value table
+  and settings, not per-slot type codes. So devices are named "Room sensor" and the owner renames.
+  If a type register turns up later, use it for the default name and icon.
+- **CO2** becomes `measure_co2` on the device only if a CDS 10 owner's hunt finds it. Same method as
+  the RMU S40 humidity (1.5.5): read candidates near the slot blocks, breathe on it, watch.
 
 ## Device model
 
@@ -178,8 +201,9 @@ Also:
 
 ## Open questions
 
-- Name: "Room sensor" for all, or detect HTS vs RMU vs wireless? Nothing in the registers tells
-  them apart; humidity present only says "has humidity". Proposal: "Room sensor" for all.
+- CO2 for the CDS 10: where is it, if anywhere? Needs a CDS 10 owner and a hunt build.
+- SRV 10 radiator thermostats: are they in the slot table at all? If so, a slot can hold a thermostat
+  reading, and naming it "Room sensor" would be wrong.
 - Should Heating's indoor-temperature picker show the sensor devices' names instead of "Wireless
   room sensor 5" once they exist? Nice, cheap (look up `#sensor-<address>`), can come after A.
 - Humidity setpoint (997) and HTS enable (998, 1981–1983): pump settings, belong on main if anywhere.
