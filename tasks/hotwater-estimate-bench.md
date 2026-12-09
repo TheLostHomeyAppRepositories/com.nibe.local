@@ -219,3 +219,19 @@ Before wiring it in:
   from 0.28 to 0.69 of the volume, and two sensors cannot tell where. Only BT5 (address 2014, absent
   on the S1155 probed) or a flow figure could do better.
 - **Counter gain 1.6.** Measured, not explained. It is only a calibration input here.
+
+## Calibrating other tanks
+
+The energy reference needs only the pump's own data, so any owner's runs can calibrate B for their
+tank. The app logs one line a day on the hot water device (`lib/hotwater-runs.ts`), for example:
+
+`Hot water day: tank vpb200 175 L, inlet 8.4 °C, shown 62–215 L, 1 complete run: 06:03 30 min,
+BT6/BT7 15.0/45.0 → 48.0/49.0, BT6 min 15.0, 4.2 kWh, showed 110 L`
+
+Each run gives the tank state just before and after it, the hot water counter's advance (register
+1575, which includes the immersion heater) and the litres the app showed when it started. A
+diagnostic report from an owner with another tank therefore carries a week or more of calibration
+points. Runs whose BT6 minimum dips well below the starting BT6 had water drawn during them and are
+left out, as the benchmark did with the meter. A run already going at an app restart is not logged.
+The line stays on the Homey; nothing is sent to analytics, because the consent text promises that
+readings are never included.
