@@ -686,10 +686,11 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
     private lastPublishedLitres: number | null = null;
     // Hot water runs and the day's range of the litres figure, for the daily log line that lets a
     // diagnostic report calibrate the estimate for another tank (lib/hotwater-runs.ts). Memory
-    // only: after a restart the first line covers only the hours since it.
+    // only: the day so far is logged when the app stops, and the first line after a start says it
+    // covers only the hours since.
     private hotwaterRuns = new HotwaterRunRecorder();
-    private hotwaterDay: {runs: HotwaterRun[]; shownMinL: number | null; shownMaxL: number | null} =
-        {runs: [], shownMinL: null, shownMaxL: null};
+    private hotwaterDay: {runs: HotwaterRun[]; shownMinL: number | null; shownMaxL: number | null;
+        sinceAt: number | null} = {runs: [], shownMinL: null, shownMaxL: null, sinceAt: Date.now()};
 
     // Range-checked here as well as in the driver's cleanSelection(), because the two arrive by
     // different routes: repair goes through the driver, but pairing writes the store value
@@ -1180,14 +1181,15 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
             this.hotwaterDay.runs.push(run);
     }
 
-    // Once a day, when the day turns (see noteColdWater). Silent on a pump with no tank set up.
-    private logHotwaterDay() {
+    // Once a day, when the day turns (see noteColdWater), and when the app stops, so a restart
+    // does not lose the day so far. Silent on a pump with no tank set up.
+    private logHotwaterDay(title?: string) {
         const day = this.hotwaterDay;
-        this.hotwaterDay = {runs: [], shownMinL: null, shownMaxL: null};
+        this.hotwaterDay = {runs: [], shownMinL: null, shownMaxL: null, sinceAt: null};
         const {tankId, litres, inletC} = this.tankConfig();
         if (litres === null)
             return;
-        this.log(formatHotwaterDay({tankId, litres, inletC, ...day}, this.homey.clock.getTimezone()));
+        this.log(formatHotwaterDay({tankId, litres, inletC, ...day}, this.homey.clock.getTimezone(), title));
     }
 
     private fireHotwaterDropped(previous: number, litres: number) {
@@ -1815,6 +1817,8 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
 
     async onUninit() {
         await this.stopIndoor();
+        if (this.role === 'hotwater')
+            this.logHotwaterDay('Hot water so far today (app stopping)');
         // Flush the debounced meter before going away, so an orderly restart or a repair keeps
         // the fraction of a kWh the 0.01 step was still holding.
         this.connection?.detach(this);

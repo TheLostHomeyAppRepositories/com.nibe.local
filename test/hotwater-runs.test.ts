@@ -99,3 +99,11 @@ test('the day line carries what calibration needs, in local time', () => {
     assert.match(formatHotwaterDay({tankId: 'none', litres: 175, inletC: 10, shownMinL: null,
         shownMaxL: null, runs: []}, 'UTC'), /shown none, 0 complete runs$/);
 });
+
+test('a line after an app start, or at a stop, says what it covers', () => {
+    const day = {tankId: 'vpb200', litres: 175, inletC: 8.4, shownMinL: null, shownMaxL: null, runs: []};
+    assert.match(formatHotwaterDay({...day, sinceAt: Date.UTC(2026, 11, 9, 13, 2)}, 'UTC'),
+        /^Hot water day \(since app start 13:02\): tank vpb200/);
+    assert.match(formatHotwaterDay(day, 'UTC', 'Hot water so far today (app stopping)'),
+        /^Hot water so far today \(app stopping\): tank/);
+});

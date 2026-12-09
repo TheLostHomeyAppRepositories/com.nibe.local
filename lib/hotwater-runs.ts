@@ -109,7 +109,9 @@ export function formatHotwaterDay(day: {
     shownMinL: number | null;
     shownMaxL: number | null;
     runs: HotwaterRun[];
-}, timeZone: string): string {
+    // When the app started, if that was after midnight: the line then covers only the hours since.
+    sinceAt?: number | null;
+}, timeZone: string, title = 'Hot water day'): string {
     const clock = (at: number) => new Date(at).toLocaleTimeString('sv-SE',
         {timeZone, hour: '2-digit', minute: '2-digit'});
     const t = (c: number) => c.toFixed(1);
@@ -120,7 +122,8 @@ export function formatHotwaterDay(day: {
         `${clock(r.startAt)} ${r.minutes} min, BT6/BT7 ${t(r.before.lowerC)}/${t(r.before.topC)}`
         + ` → ${t(r.after.lowerC)}/${t(r.after.topC)}, BT6 min ${t(r.lowerMinC)}, ${r.kwh.toFixed(1)} kWh,`
         + ` showed ${r.litresShown === null ? '?' : Math.round(r.litresShown)} L`);
-    return `Hot water day: tank ${day.tankId} ${Math.round(day.litres)} L, inlet ${day.inletC} °C, `
+    const since = day.sinceAt == null ? '' : ` (since app start ${clock(day.sinceAt)})`;
+    return `${title}${since}: tank ${day.tankId} ${Math.round(day.litres)} L, inlet ${day.inletC} °C, `
         + `shown ${shown}, ${day.runs.length} complete run${day.runs.length === 1 ? '' : 's'}`
         + (runs.length ? `: ${runs.join('; ')}` : '');
 }

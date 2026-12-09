@@ -232,6 +232,8 @@ Each run gives the tank state just before and after it, the hot water counter's 
 1575, which includes the immersion heater) and the litres the app showed when it started. A
 diagnostic report from an owner with another tank therefore carries a week or more of calibration
 points. Runs whose BT6 minimum dips well below the starting BT6 had water drawn during them and are
-left out, as the benchmark did with the meter. A run already going at an app restart is not logged.
+left out, as the benchmark did with the meter. A run already going at an app restart is not logged. When the app stops, the day so far is logged as
+"Hot water so far today (app stopping)", and the first line after a start reads "Hot water day
+(since app start HH:MM)", so a restart loses only a run that was going at that moment.
 The line stays on the Homey; nothing is sent to analytics, because the consent text promises that
 readings are never included.
