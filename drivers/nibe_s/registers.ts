@@ -120,10 +120,11 @@ export const registers: Register[] = [
          ...wirelessSlots.map((address) => ({address, label: {en: "Wireless room sensor", sv: "Trådlös rumsgivare"}}))
      ],
      info: {en: "Indoor temperature used to regulate climate system 1", sv: "Inomhustemperatur som reglerar klimatsystem 1"}},
-    // One wireless room sensor each, read-only. Opt-in: offered only where detection read a room
-    // temperature at that slot, so a pump without wireless sensors never gets eight empty rows.
+    // One wireless room sensor each, read-only. Retired: room sensors are their own devices now
+    // (lib/room-sensors.ts), so these stay only on Heating devices that already carry them, until
+    // the slot gets its sensor device.
     ...wirelessSlots.map((address, i): Register => ({address, name: `measure_temperature.i${address}_wireless_${i + 1}`,
-     direction: Dir.In, group: "heating", scale: 10, optIn: true, plausible: {min: 5, max: 40},
+     direction: Dir.In, group: "heating", scale: 10, optIn: true, retired: true, plausible: {min: 5, max: 40},
      info: {en: "The temperature at one wireless room sensor. NIBE's slot order follows neither the zones nor menu 5.4, so match it by its reading", sv: "Temperaturen vid en trådlös rumsgivare. NIBE:s ordning följer varken zonerna eller meny 5.4, så känn igen den på värdet"}})),
     // Rad 2 Framledning
     {address: 1017, name: "measure_temperature.i1017_calculated_supply", direction: Dir.In, group: "heating", scale:  10, // Beräknad framledning klimatsystem 1

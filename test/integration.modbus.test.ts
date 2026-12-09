@@ -1208,3 +1208,46 @@ test('a pump that answers late: the thermostat stays on its chosen zone and noth
         }
     });
 });
+
+// Room sensors: the pairing scan and a role-less subscriber reading one slot over the pump's
+// shared connection. The bounded address space stands in for slots past the pump's table.
+test('room sensors: pairing scan keeps slots whose humidity answers; a sensor subscriber reads its slot',
+    {timeout: 20000}, async () => {
+    const pump = await startPump(125);
+    try {
+        // Slot 0: a unit. Slot 1: temperature only (the pump's Modbus BT50 listed as a slot).
+        // Slot 2: both sentinels. Slot 3: humidity past the address space.
+        seed(pump.input, 100, 221); seed(pump.input, 120, 910);
+        seed(pump.input, 102, 214); seed(pump.input, 122, 0x8000);
+        seed(pump.input, 104, 0x8000); seed(pump.input, 124, 0x8000);
+        seed(pump.input, 106, 205);
+        const profile = makeProfile({
+            ...tinyProfile([]),
+            roomSensors: {base: 100, slots: 4, humidityOffset: 20, scale: 10}
+        });
+        const {slotRegisters} = await import('../lib/room-sensors');
+        const slot = slotRegisters(profile.roomSensors!, 0);
+        const raws: {name: string; raw: number}[] = [];
+        const polls: Set<string>[] = [];
+        const sensor: PumpSubscriber = {
+            role: null,
+            wantedRegisters: () => [slot.temperature, slot.humidity],
+            onRegisterRaw: (register, raw) => { raws.push({name: register.name, raw}); },
+            onConnectionUp: () => {},
+            onConnectionDown: () => {},
+            onPollComplete: (names) => { polls.push(names); },
+            pollSeconds: () => 60
+        };
+        await withConnection(profile, {port: pump.port, unitId: 1}, new FakeSub('main', []), async (c) => {
+            assert.deepEqual(await c.readRoomSensors(), [{slot: 0, temperature: 22.1, humidity: 91}]);
+            c.attach(sensor);
+            for (let i = 0; i < 50 && !polls.some((p) => p.has(slot.humidity.name)); i++)
+                await sleep(200);
+            assert.ok(raws.some((r) => r.name === slot.temperature.name && r.raw === 221));
+            assert.ok(raws.some((r) => r.name === slot.humidity.name && r.raw === 910));
+            c.detach(sensor);
+        });
+    } finally {
+        await pump.close();
+    }
+});

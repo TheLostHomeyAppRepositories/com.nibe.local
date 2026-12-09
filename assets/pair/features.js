@@ -164,6 +164,11 @@ function render() {
         details.className = 'registers';
         details.style.display = 'none';
         group.registers.forEach(function (register) {
+            // A retired register (Heating's old room sensor rows) is shown only while it is on,
+            // so it can be switched off; it is never offered again.
+            var overrides = context.selection && context.selection.overrides;
+            if (register.retired && !(overrides && overrides[register.name] === true))
+                return;
             var regLabel = document.createElement('label');
             regLabel.className = 'register-label';
             var regBox = document.createElement('input');

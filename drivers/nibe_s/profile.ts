@@ -11,6 +11,7 @@ import {actions, conditions, triggers} from './driver.flow.compose.json';
 export const sProfile = makeProfile({
     registers,
     indoorSensorFeed: true,
+    roomSensors: {base: 2800, slots: 40, humidityOffset: 330, scale: 10},
     // Humidity and ERS candidates, read only while debug logging is on. See diagnostic-registers.ts.
     diagnosticSweep,
 

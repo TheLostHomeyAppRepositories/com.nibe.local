@@ -1,6 +1,6 @@
 # Room sensors as their own devices: plan
 
-Status: proposal, 2026-12-08. Nothing built. Decided: a Room sensor driver with its own pairing view; migration happens only in its Add flow. Supersedes nothing; `docs/indoor-sensor-plan.md` (1.3.0)
+Status: built 2026-12-09 (not released; the hardware tests under "Order of work" are still open). Heating's indoor-temperature sources stay at 8 slots for now. Decided: a Room sensor driver with its own pairing view; migration happens only in its Add flow. Supersedes nothing; `docs/indoor-sensor-plan.md` (1.3.0)
 is about feeding Homey sensors *into* the pump and stays as it is.
 
 ## Why

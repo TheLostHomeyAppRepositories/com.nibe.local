@@ -199,6 +199,33 @@
       "f_body": "The steps differ between models — your heat pump's manual shows how.",
       "note": "Takes a few minutes. Your settings are kept.",
       "continue": "Continue"
+    },
+    "sensors": {
+      "title": "Room sensors",
+      "intro": "Choose the sensors to add.",
+      "default_name": "Room sensor",
+      "add": "Add selected sensors",
+      "moves_from_heating": "Moves from Heating",
+      "explainer_title": "Your sensors get their own devices",
+      "explainer_intro_one": "One of your room sensors shows on your Heating device. Adding it here gives it its own device.",
+      "explainer_intro_many": "__count__ of your room sensors show on your Heating device. Adding them here gives each its own device.",
+      "moves": "Readings move",
+      "moves_desc": "Heating stops showing them after the app restarts. Sensors you leave out stay.",
+      "history": "History stays on Heating",
+      "history_desc": "Insights up to today stay on the Heating device.",
+      "flows": "Flows need the new device",
+      "flows_desc": "Update Flows that use these readings on Heating.",
+      "no_pump_title": "Add your heat pump first",
+      "no_pump_intro": "Room sensors are read through your heat pump. Add it with Nibe S-Series, then add the sensors.",
+      "not_responding_title": "Your heat pump is not responding",
+      "not_responding_intro": "Check that it is on and connected to your network.",
+      "not_responding_short": "Not responding",
+      "none_title": "No room sensors found",
+      "none_intro": "Connect one in menu 5.4 on your heat pump.",
+      "none_short": "No room sensors found",
+      "all_added_title": "All room sensors are added",
+      "all_added_intro": "Every room sensor on your heat pump already has a device.",
+      "all_added_short": "All added"
     }
   },
   "groups": {
@@ -263,5 +290,9 @@
   "Overcapacity": "Overcapacity",
   "flow": {
     "whole_number": "Use a whole number from __min__ to __max__."
+  },
+  "sensor": {
+    "stale": "No reading from this sensor for 30 minutes. Check it in menu 5.4 on your heat pump.",
+    "invalid": "This sensor has no slot. Delete it and add it again."
   }
 }

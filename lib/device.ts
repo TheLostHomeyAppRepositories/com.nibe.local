@@ -7,6 +7,7 @@ import {
     Dir, Register, Selection, encodeRegisterValue, toNumericValue, enumLabel, isPollable, isUnavailableRaw, migrateSelection,
     resolvedAddress, signedValue, withResolvedAddresses
 } from './registers';
+import {dropMovedSensors} from './room-sensors';
 import {
     ACTIVE_POWER_CAPABILITY, ALARM_ACTIVE_CAPABILITY, ALARM_TEXT_CAPABILITY,
     FUNCTION_COP_CAPABILITY, HOTWATER_VOLUME_CAPABILITY, METER_CAPABILITY,
@@ -273,6 +274,31 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
                     await target.adoptMoved(move, this.getSelection()).catch(this.error);
             }
         }
+    }
+
+    // Heating's old per-slot room sensor capabilities go once the slot has a Room sensor device of
+    // its own. Runs at start only (the owner chose that over dropping them the moment the sensor
+    // is added), from this device's onInit and from each sensor's, whichever runs second, since
+    // drivers initialise their devices in no guaranteed order.
+    // From a sensor, only once this device has finished its own onInit: before that its onInit
+    // still runs the drop itself, and a write in the middle of its migrations could be overwritten.
+    async dropMovedRoomSensors(fromSensor = false) {
+        if (fromSensor && !this.capabilitiesSynced)
+            return;
+        const selection = this.getSelection();
+        const drivers = Object.values(this.homey.drivers.getDrivers()) as any[];
+        const slots = drivers.flatMap((driver) => driver.getDevices() as any[])
+            .filter((device) => device.getSettings?.().address === this.host()
+                && typeof device.getData?.().slot === 'number')
+            .map((device) => device.getData().slot as number);
+        const next = dropMovedSensors(this.profile, selection, slots);
+        if (next === selection)
+            return;
+        const dropped = Object.keys(selection!.overrides).filter((name) => !(name in next!.overrides));
+        this.log(`Room sensor devices now carry ${dropped.join(', ')}; dropping from Heating`);
+        await this.setStoreValue('selection', next);
+        if (this.capabilitiesSynced)
+            await this.syncCapabilities();
     }
 
     async adoptMoved(move: GroupMove, source: Selection | null | undefined) {
@@ -959,6 +985,8 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         // renamed, so an upgraded device keeps its overrides and its resolved addresses.
         await this.migrateRenamedRegisters();
         await this.migrateMovedGroups().catch(this.error);
+        if (this.role === 'heating')
+            await this.dropMovedRoomSensors().catch(this.error);
         this.debug(`Device init: role ${this.role}, host ${this.host()}, groups [${this.enabledGroupsSummary()}]`);
         this.logThermostatZone();
 

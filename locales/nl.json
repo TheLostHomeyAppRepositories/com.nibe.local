@@ -199,6 +199,33 @@
       "f_body": "De stappen verschillen per model – de handleiding van je warmtepomp laat zien hoe.",
       "note": "Duurt een paar minuten. Je instellingen blijven behouden.",
       "continue": "Doorgaan"
+    },
+    "sensors": {
+      "title": "Ruimtesensoren",
+      "intro": "Kies de sensoren die je wilt toevoegen.",
+      "default_name": "Ruimtesensor",
+      "add": "Gekozen sensoren toevoegen",
+      "moves_from_heating": "Gaat weg van Verwarming",
+      "explainer_title": "Je sensoren krijgen eigen apparaten",
+      "explainer_intro_one": "Een van je ruimtesensoren staat op je apparaat Verwarming. Voeg je hem hier toe, dan krijgt hij een eigen apparaat.",
+      "explainer_intro_many": "__count__ van je ruimtesensoren staan op je apparaat Verwarming. Voeg je ze hier toe, dan krijgt elk een eigen apparaat.",
+      "moves": "Metingen verhuizen",
+      "moves_desc": "Verwarming toont ze niet meer nadat de app opnieuw is gestart. Sensoren die je niet kiest, blijven staan.",
+      "history": "Geschiedenis blijft op Verwarming",
+      "history_desc": "Insights tot vandaag blijven op het apparaat Verwarming.",
+      "flows": "Flows hebben het nieuwe apparaat nodig",
+      "flows_desc": "Pas Flows aan die deze metingen van Verwarming gebruiken.",
+      "no_pump_title": "Voeg eerst je warmtepomp toe",
+      "no_pump_intro": "Ruimtesensoren worden via je warmtepomp gelezen. Voeg hem toe met Nibe S-Series en daarna de sensoren.",
+      "not_responding_title": "Je warmtepomp reageert niet",
+      "not_responding_intro": "Controleer of hij aanstaat en met je netwerk is verbonden.",
+      "not_responding_short": "Reageert niet",
+      "none_title": "Geen ruimtesensoren gevonden",
+      "none_intro": "Verbind er een in menu 5.4 op je warmtepomp.",
+      "none_short": "Geen ruimtesensoren gevonden",
+      "all_added_title": "Alle ruimtesensoren zijn toegevoegd",
+      "all_added_intro": "Elke ruimtesensor op je warmtepomp heeft al een apparaat.",
+      "all_added_short": "Allemaal toegevoegd"
     }
   },
   "groups": {
@@ -263,5 +290,9 @@
   "Overcapacity": "Overcapaciteit",
   "flow": {
     "whole_number": "Gebruik een heel getal van __min__ tot __max__."
+  },
+  "sensor": {
+    "stale": "Al 30 minuten geen meting van deze sensor. Controleer hem in menu 5.4 op je warmtepomp.",
+    "invalid": "Deze sensor heeft geen plaats. Verwijder hem en voeg hem opnieuw toe."
   }
 }

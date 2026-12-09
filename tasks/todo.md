@@ -4,6 +4,23 @@ Three things are live. Everything else that used to be here has shipped — the 
 commits and in the **Releases** table in [`README.md`](../README.md), the durable rules are in
 [`CLAUDE.md`](../CLAUDE.md), and the design write-ups are under [`docs/`](../docs).
 
+
+## Room sensor devices (build, 2026-12-09)
+
+Spec: `docs/room-sensor-devices-plan.md`. Hardware tests in its "Order of work" are still open.
+
+- [x] `ModelProfile.roomSensors` (S: base 2800, 40 slots, humidity +330, scale 10)
+- [x] `PumpSubscriber.role` may be `null`; poll interval ignores sensors
+- [x] `PumpConnection.readRoomSensors()` for pairing
+- [x] `lib/sensor-device.ts`, `lib/sensor-driver.ts`, `drivers/nibe_s_sensor/` (compose, icon, images)
+- [x] `movePump`/`relocatePump` reach sensors (devices of every driver at the address)
+- [x] Heating: drop a slot capability once its sensor device exists (at start); retire the 8 slot
+      registers for new selection (pairing never offers them, Repair only shows a ticked one)
+- [x] Pairing view `sensors.html` + `assets/pair/sensors.js`, six languages
+- [x] Tests: slot plan, Heating drop, retired registers, integration sensor against the fake pump
+- [x] typecheck, tests, `homey app validate --level publish`; code review
+- Not in this build: Heating's indoor-temperature sources stay at 8 slots (plan says 40)
+
 ## 0.9.15 — pre-1.0 audit, staged and not yet published
 
 A full audit of the codebase and architecture ahead of 1.0. Everything below is committed and

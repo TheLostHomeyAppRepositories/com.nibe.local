@@ -199,6 +199,33 @@
       "f_body": "Die Schritte unterscheiden sich je nach Modell – das Handbuch deiner Wärmepumpe zeigt, wie es geht.",
       "note": "Dauert ein paar Minuten. Deine Einstellungen bleiben erhalten.",
       "continue": "Weiter"
+    },
+    "sensors": {
+      "title": "Raumfühler",
+      "intro": "Wähle die Fühler aus, die du hinzufügen möchtest.",
+      "default_name": "Raumfühler",
+      "add": "Ausgewählte Fühler hinzufügen",
+      "moves_from_heating": "Wechselt von Heizung",
+      "explainer_title": "Deine Fühler bekommen eigene Geräte",
+      "explainer_intro_one": "Einer deiner Raumfühler wird auf deinem Heizungsgerät angezeigt. Fügst du ihn hier hinzu, bekommt er ein eigenes Gerät.",
+      "explainer_intro_many": "__count__ deiner Raumfühler werden auf deinem Heizungsgerät angezeigt. Fügst du sie hier hinzu, bekommt jeder ein eigenes Gerät.",
+      "moves": "Messwerte wechseln",
+      "moves_desc": "Die Heizung zeigt sie nach dem Neustart der App nicht mehr an. Fühler, die du nicht auswählst, bleiben.",
+      "history": "Verlauf bleibt bei der Heizung",
+      "history_desc": "Insights bis heute bleiben auf dem Heizungsgerät.",
+      "flows": "Flows brauchen das neue Gerät",
+      "flows_desc": "Passe Flows an, die diese Messwerte der Heizung verwenden.",
+      "no_pump_title": "Füge zuerst deine Wärmepumpe hinzu",
+      "no_pump_intro": "Raumfühler werden über deine Wärmepumpe gelesen. Füge sie mit Nibe S-Series hinzu, dann die Fühler.",
+      "not_responding_title": "Deine Wärmepumpe antwortet nicht",
+      "not_responding_intro": "Prüfe, ob sie eingeschaltet und mit deinem Netzwerk verbunden ist.",
+      "not_responding_short": "Antwortet nicht",
+      "none_title": "Keine Raumfühler gefunden",
+      "none_intro": "Verbinde einen in Menü 5.4 an deiner Wärmepumpe.",
+      "none_short": "Keine Raumfühler gefunden",
+      "all_added_title": "Alle Raumfühler sind hinzugefügt",
+      "all_added_intro": "Jeder Raumfühler deiner Wärmepumpe hat bereits ein Gerät.",
+      "all_added_short": "Alle hinzugefügt"
     }
   },
   "groups": {
@@ -263,5 +290,9 @@
   "Overcapacity": "Überkapazität",
   "flow": {
     "whole_number": "Geben Sie eine ganze Zahl von __min__ bis __max__ ein."
+  },
+  "sensor": {
+    "stale": "Seit 30 Minuten kein Messwert von diesem Fühler. Prüfe ihn in Menü 5.4 an deiner Wärmepumpe.",
+    "invalid": "Dieser Fühler hat keinen Platz. Lösche ihn und füge ihn erneut hinzu."
   }
 }

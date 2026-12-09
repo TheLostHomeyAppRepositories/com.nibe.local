@@ -86,6 +86,33 @@
       "f_body": "Stegen skiljer sig mellan modeller – värmepumpens manual visar hur.",
       "note": "Tar några minuter. Dina inställningar behålls.",
       "continue": "Fortsätt"
+    },
+    "sensors": {
+      "title": "Rumsgivare",
+      "intro": "Välj givarna som ska läggas till.",
+      "default_name": "Rumsgivare",
+      "add": "Lägg till valda givare",
+      "moves_from_heating": "Flyttas från Värme",
+      "explainer_title": "Dina givare får egna enheter",
+      "explainer_intro_one": "En av dina rumsgivare visas på enheten Värme. Lägger du till den här får den en egen enhet.",
+      "explainer_intro_many": "__count__ av dina rumsgivare visas på enheten Värme. Lägger du till dem här får var och en en egen enhet.",
+      "moves": "Värdena flyttar",
+      "moves_desc": "Värme slutar visa dem när appen startar om. Givare du inte väljer blir kvar.",
+      "history": "Historiken stannar på Värme",
+      "history_desc": "Insights fram till i dag stannar på enheten Värme.",
+      "flows": "Flows behöver den nya enheten",
+      "flows_desc": "Uppdatera Flows som använder de här värdena på Värme.",
+      "no_pump_title": "Lägg till värmepumpen först",
+      "no_pump_intro": "Rumsgivarna läses via din värmepump. Lägg till den med Nibe S-Series och lägg sedan till givarna.",
+      "not_responding_title": "Din värmepump svarar inte",
+      "not_responding_intro": "Kontrollera att den är på och ansluten till nätverket.",
+      "not_responding_short": "Svarar inte",
+      "none_title": "Inga rumsgivare hittades",
+      "none_intro": "Anslut en i meny 5.4 på din värmepump.",
+      "none_short": "Inga rumsgivare hittades",
+      "all_added_title": "Alla rumsgivare är tillagda",
+      "all_added_intro": "Varje rumsgivare på din värmepump har redan en enhet.",
+      "all_added_short": "Alla tillagda"
     }
   },
   "groups": {
@@ -165,5 +192,9 @@
   },
   "flow": {
     "whole_number": "Ange ett heltal från __min__ till __max__."
+  },
+  "sensor": {
+    "stale": "Inget värde från givaren på 30 minuter. Kontrollera den i meny 5.4 på din värmepump.",
+    "invalid": "Givaren saknar plats. Ta bort den och lägg till den igen."
   }
 }

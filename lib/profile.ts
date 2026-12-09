@@ -193,6 +193,11 @@ export interface ModelProfile {
     roomThermostat?: {sensor: string; enabled: string; target: string};
     writeRequirements?: Record<string, {register: string; values: number[]; message: LocalizedText}>;
     indoorSensorFeed?: boolean;
+    // NIBE wireless and wired room units (THS 10, RMU S40, HTS 40) in the pump's slot table, read
+    // as their own Room sensor devices: temperature at `base + 2n`, humidity `humidityOffset`
+    // further on, both scaled by `scale`. A slot only counts as a unit when its humidity answers
+    // (see docs/room-sensor-devices-plan.md). Undefined: the model has no sensor driver.
+    roomSensors?: {base: number; slots: number; humidityOffset: number; scale: number};
     pollDeadlineMs?: number;
     // Opt-in for gateways whose non-broadcast parameters take seconds apiece.
     // At most one background parameter is requested after publishing a frequent poll.

@@ -567,6 +567,7 @@ export abstract class NibePumpDriver extends Driver {
                     title: title(register.name),
                     adjustable: isAdjustable(register),
                     optIn: !!register.optIn,
+                    retired: !!register.retired,
                     description: (register.info as any)[language] || register.info.en
                 }));
             // Derived, so it is in no register group — listed here so Repair can switch it off
@@ -578,6 +579,7 @@ export abstract class NibePumpDriver extends Driver {
                     title: this.extraDisplayTitle(role, HOTWATER_VOLUME_CAPABILITY, lang),
                     adjustable: false,
                     optIn: false,
+                    retired: false,
                     description: lang === 'sv'
                         ? 'Liter 40-gradigt varmvatten kvar. Kräver vald beredare nedan.'
                         : 'Litres of 40 °C water left. Needs the tank you pick below.'
@@ -806,7 +808,7 @@ export abstract class NibePumpDriver extends Driver {
             selection.addresses = addresses;
         for (const register of roleRegisters(this.profile, role)) {
             if (register.optIn) {
-                if (samples[register.name]?.read)
+                if (samples[register.name]?.read && !register.retired)
                     selection.overrides[register.name] = true;
                 continue;
             }
@@ -953,6 +955,7 @@ export abstract class NibePumpDriver extends Driver {
             const caps = this.profile.registers
                 .filter((register) => register.group === id
                     && (!register.role || register.role === role)
+                    && !register.retired
                     && isSelectableRegister(register, this.profile.pickerPrimary))
                 .sort((a, b) => rank(a.name) - rank(b.name))
                 .map((register) => ({
@@ -1054,9 +1057,12 @@ export abstract class NibePumpDriver extends Driver {
         };
     }
 
-    // The devices of one pump: everything of this driver paired at that address.
+    // The devices of one pump: everything paired at that address, by any of this app's drivers,
+    // so a pump's Room sensors move with it.
     private pumpDevices(host: string): any[] {
-        return (this.getDevices() as any[]).filter((device) => device.getSettings?.().address === host);
+        const drivers = Object.values(this.homey.drivers.getDrivers()) as Driver[];
+        return drivers.flatMap((driver) => driver.getDevices() as any[])
+            .filter((device) => device.getSettings?.().address === host);
     }
 
     // Every address any of this app's drivers has a device at — a pump the user paired under the

@@ -199,6 +199,33 @@
       "f_body": "Trinnene er forskellige fra model til model – varmepumpens manual viser hvordan.",
       "note": "Tager et par minutter. Dine indstillinger bevares.",
       "continue": "Fortsæt"
+    },
+    "sensors": {
+      "title": "Rumfølere",
+      "intro": "Vælg de følere, du vil tilføje.",
+      "default_name": "Rumføler",
+      "add": "Tilføj valgte følere",
+      "moves_from_heating": "Flyttes fra Varme",
+      "explainer_title": "Dine følere får egne enheder",
+      "explainer_intro_one": "En af dine rumfølere vises på enheden Varme. Tilføjer du den her, får den sin egen enhed.",
+      "explainer_intro_many": "__count__ af dine rumfølere vises på enheden Varme. Tilføjer du dem her, får hver sin egen enhed.",
+      "moves": "Værdierne flytter",
+      "moves_desc": "Varme holder op med at vise dem, når appen genstarter. Følere, du ikke vælger, bliver.",
+      "history": "Historikken bliver på Varme",
+      "history_desc": "Insights frem til i dag bliver på enheden Varme.",
+      "flows": "Flows skal bruge den nye enhed",
+      "flows_desc": "Opdater Flows, der bruger disse værdier på Varme.",
+      "no_pump_title": "Tilføj din varmepumpe først",
+      "no_pump_intro": "Rumfølerne læses via din varmepumpe. Tilføj den med Nibe S-Series, og tilføj derefter følerne.",
+      "not_responding_title": "Din varmepumpe svarer ikke",
+      "not_responding_intro": "Tjek, at den er tændt og forbundet til dit netværk.",
+      "not_responding_short": "Svarer ikke",
+      "none_title": "Ingen rumfølere fundet",
+      "none_intro": "Forbind en i menu 5.4 på din varmepumpe.",
+      "none_short": "Ingen rumfølere fundet",
+      "all_added_title": "Alle rumfølere er tilføjet",
+      "all_added_intro": "Hver rumføler på din varmepumpe har allerede en enhed.",
+      "all_added_short": "Alle tilføjet"
     }
   },
   "groups": {
@@ -263,5 +290,9 @@
   "Overcapacity": "Overkapacitet",
   "flow": {
     "whole_number": "Brug et heltal fra __min__ til __max__."
+  },
+  "sensor": {
+    "stale": "Ingen værdi fra denne føler i 30 minutter. Tjek den i menu 5.4 på din varmepumpe.",
+    "invalid": "Denne føler har ingen plads. Slet den, og tilføj den igen."
   }
 }

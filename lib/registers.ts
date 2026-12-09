@@ -153,6 +153,10 @@ export interface Register  {
     // register. For a family of slots most pumps don't fill (wireless room sensors), so a device
     // that never ran detection, or predates the register, doesn't sprout a row per empty slot.
     optIn?: boolean;
+    // Kept working on devices that carry it, never offered for a new selection: pairing leaves it
+    // out and Repair shows it only while it is ticked. Heating's per-slot room sensor rows, which
+    // moved to Room sensor devices (see room-sensors.ts).
+    retired?: boolean;
     min?: number;
     max?: number;
 }

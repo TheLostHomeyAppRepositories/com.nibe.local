@@ -1,0 +1,53 @@
+{
+  "name": {
+    "en": "Room sensor",
+    "sv": "Rumsgivare",
+    "de": "Raumfühler",
+    "nl": "Ruimtesensor",
+    "no": "Romføler",
+    "da": "Rumføler"
+  },
+  "class": "sensor",
+  "capabilities": [
+    "measure_temperature",
+    "measure_humidity"
+  ],
+  "images": {
+    "small": "/drivers/nibe_s_sensor/assets/images/small.png",
+    "large": "/drivers/nibe_s_sensor/assets/images/large.png",
+    "xlarge": "/drivers/nibe_s_sensor/assets/images/xlarge.png"
+  },
+  "pair": [
+    {
+      "id": "sensors"
+    }
+  ],
+  "settings": [
+    {
+      "type": "group",
+      "label": {
+        "en": "Heat pump",
+        "sv": "Värmepump",
+        "de": "Wärmepumpe",
+        "nl": "Warmtepomp",
+        "no": "Varmepumpe",
+        "da": "Varmepumpe"
+      },
+      "children": [
+        {
+          "id": "address",
+          "type": "label",
+          "label": {
+            "en": "IP address",
+            "sv": "IP-adress",
+            "de": "IP-Adresse",
+            "nl": "IP-adres",
+            "no": "IP-adresse",
+            "da": "IP-adresse"
+          },
+          "value": ""
+        }
+      ]
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import {ModbusTCPClient} from 'jsmodbus';
 import {
     Dir, Register, combineRaw, isAllOnesResponse, isPollable, isUnavailableRaw, signedValue, toNumericValue
 } from './registers';
+import {slotRegisters, slotValue} from './room-sensors';
 import {Role, functionRoles} from './roles';
 import type {LocalizedText, ModelProfile, ReasonState} from './profile';
 import {DetectionResult, RawAnswers, buildDetectionResult, sampleRegisters} from './detection';
@@ -83,7 +84,9 @@ export function inLanguage(text: LocalizedText | undefined, language: string): s
 
 // A device subscribing to a pump connection. Homey's Device already provides log/error.
 export interface PumpSubscriber {
-    role: Role;
+    // null for a device that is no pump function: a Room sensor reads its slot over this
+    // connection and takes no part in energy, poll-interval or pump-search decisions.
+    role: Role | null;
     onDiagnosticSummary?(summary: CaptureSummary): void;
     wantedRegisters(): Register[];
     onRegisterRaw(register: Register, raw: number): void;
@@ -647,7 +650,8 @@ export class PumpConnection {
         const main = [...this.subscribers].find((subscriber) => subscriber.role === 'main');
         if (main)
             return clampPollSeconds(main.pollSeconds());
-        const asked = [...this.subscribers].map((subscriber) => clampPollSeconds(subscriber.pollSeconds()));
+        const asked = [...this.subscribers].filter((subscriber) => subscriber.role !== null)
+            .map((subscriber) => clampPollSeconds(subscriber.pollSeconds()));
         return asked.length ? Math.min(...asked) : POLL_SECONDS_DEFAULT;
     }
 
@@ -1288,7 +1292,7 @@ export class PumpConnection {
                 perRole.set(entry.role, slot);
             }
             for (const subscriber of this.subscribers) {
-                const slot = perRole.get(subscriber.role);
+                const slot = subscriber.role ? perRole.get(subscriber.role) : undefined;
                 if (slot)
                     subscriber.onEnergyLogHour?.(slot.used, slot.produced);
             }
@@ -1306,7 +1310,7 @@ export class PumpConnection {
 
     private energySubscribers(): PumpSubscriber[] {
         return [...this.subscribers].filter((subscriber) =>
-            functionRoles.includes(subscriber.role) || subscriber.role === 'main');
+            (subscriber.role !== null && functionRoles.includes(subscriber.role)) || subscriber.role === 'main');
     }
 
     private deviceForRole(role: Role): PumpSubscriber | undefined {
@@ -1603,6 +1607,34 @@ export class PumpConnection {
 
     isConnected(): boolean {
         return this.connected;
+    }
+
+    // The room units in the pump's slot table, for the Room sensor pairing view: every slot whose
+    // temperature and humidity both answer. Untracked reads, so an empty slot (exception 1) is
+    // not learned as absent and Heating's own reads of these addresses are unaffected.
+    async readRoomSensors(): Promise<{slot: number; temperature?: number; humidity: number}[]> {
+        const config = this.profile.roomSensors;
+        if (!config)
+            return [];
+        // Every register answering 0xFFFF reads as a plausible -0.1 in every slot.
+        if (!this.connected || this.problem === 'no_data')
+            throw new Error('not connected');
+        const found: {slot: number; temperature?: number; humidity: number}[] = [];
+        for (let slot = 0; slot < config.slots; slot++) {
+            const {temperature, humidity} = slotRegisters(config, slot);
+            const rawTemperature = await this.readRegisterRaw(temperature, false);
+            if (rawTemperature === undefined)
+                continue;
+            const value = slotValue(humidity, await this.readRegisterRaw(humidity, false));
+            const degrees = slotValue(temperature, rawTemperature);
+            if (value === undefined || value < 0 || value > 100
+                || (degrees !== undefined && (degrees < -40 || degrees > 60)))
+                continue;
+            found.push({slot, temperature: degrees, humidity: value});
+        }
+        if (!this.connected)
+            throw new Error('not connected');
+        return found;
     }
 
     private isSelectedCapability(name: string): boolean {
