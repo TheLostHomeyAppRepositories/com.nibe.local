@@ -162,7 +162,11 @@ screens are: `pair.css` plus the shared `NibeSetup` pieces in `assets/pair/setup
 from the Homey web app on 2026-12-09: tiles with the device icon, the name at the bottom, a round
 blue check and a blue border when selected, grey section labels per pump and Continue pinned at the
 bottom. Each tile adds the unit's reading under the name. The explainer reuses Heating Setup's
-review list (`.setup-review-list`). Devices are created with `Homey.createDevice()` from the view. Not Homey's
+review list (`.setup-review-list`), with a line icon per row. The explainer and every state
+screen below are laid out like the firmware step: "Room sensors" in Homey's header, then art, the
+screen's own bold title and a dark intro line at the top of the page. The art reuses the firmware
+step's heat pump and badge (`.firmware-art`); a blue check badge means "has a device", as the
+picker's check does, and the NIBE red badge (! or +) asks the owner to act. Devices are created with `Homey.createDevice()` from the view. Not Homey's
 built-in `list_devices`: that shows a name and an icon only, so the reading would have to live in the
 device name, and it cannot say what moving a sensor off Heating changes.
 
@@ -172,10 +176,10 @@ the check, because nothing stops an owner from choosing Room sensor before they 
 
 | State | What the view shows |
 |---|---|
-| No heat pump paired | "Add your heat pump first", one line on why (sensors are read through it) and where ("Add it with Nibe S-Series", the driver's name as Homey shows it). No button: Homey's ✕ closes, as in the other views. |
-| Only pump not answering | "Your heat pump is not responding", with Retry pinned at the bottom (`pair.detect.retry`). |
+| No heat pump paired | A faded, dashed heat pump (no badge: there is nothing to tap). "Add your heat pump first", one line on why (sensors are read through it) and where ("Add it with Nibe S-Series", the driver's name as Homey shows it). No button: Homey's ✕ closes, as in the other views. |
+| Only pump not answering | The heat pump with a red ! badge. "Your heat pump is not responding", with Retry pinned at the bottom (`pair.detect.retry`). |
 | Several pumps | One list, a heading per pump (model and address), its sensors under it. No pick step; a pump that does not answer shows "Not responding" under its heading while the others list normally. |
-| No slot with humidity | "No room sensors found. Connect one in menu 5.4 on your heat pump." No button. |
+| No slot with humidity | A dashed sensor with a red + badge. "No room sensors found. Connect one in menu 5.4 on your heat pump." No button. |
 | Sensors on Heating today | An explainer screen first, before the list (below). Skipped when no listed sensor is on Heating. |
 | Sensors found | One card per slot with humidity that isn't a device yet: name, live reading, checkbox. |
 

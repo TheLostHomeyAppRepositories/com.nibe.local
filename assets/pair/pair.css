@@ -677,3 +677,23 @@ body {
 #nibe-pair-sensors > form { display: flex; flex: 1; flex-direction: column; }
 #nibe-pair-sensors .setup-shell { display: flex; flex: 1; flex-direction: column; }
 #nibe-pair-sensors .sensor-footer { margin-top: auto; }
+
+/* ---- room sensor scenes ---- */
+#nibe-pair-sensors .pair-hero-icon:not(:empty) { display: block; font-size: 1em; margin: 0 0 .4em; }
+#nibe-pair-sensors .pair-hero-icon svg { width: 7em; height: auto; opacity: 1; stroke-width: 3.5; }
+#nibe-pair-sensors .sensor-art-wide svg { width: 13.4em; }
+#nibe-pair-sensors .pair-hero-title:not(:empty) { display: block; }
+#nibe-pair-sensors.has-art .pair-hero { padding: 1.1em 0 .3em; }
+#nibe-pair-sensors.has-art .pair-hero-sub { color: inherit; }
+.sensor-art-icon { fill: none; stroke: currentColor; stroke-width: 7; }
+.sensor-art-icon .sensor-art-fill { fill: currentColor; stroke: none; }
+.sensor-art-blue { fill: var(--homey-color-blue, #0082fa); stroke: none; }
+.firmware-art .sensor-art-ghost .fw-body { stroke-dasharray: 6 6; }
+.sensor-art-ghost { opacity: .45; }
+.sensor-art-move { fill: none; stroke: currentColor; stroke-width: 3.5; opacity: .45; }
+@media (prefers-reduced-motion: no-preference) {
+    .sensor-art-move { animation: sensor-move 2.4s ease-in-out infinite; }
+    @keyframes sensor-move { 0%, 100% { transform: translateX(-2px); } 50% { transform: translateX(3px); } }
+}
+.sensor-row-glyph { flex: 0 0 auto; font-size: 1.6em; opacity: .85; margin-top: .05em; }
+#nibe-pair-sensors .setup-review-row { justify-content: flex-start; }
