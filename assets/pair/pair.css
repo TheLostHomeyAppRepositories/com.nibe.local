@@ -684,7 +684,9 @@ body {
 #nibe-pair-sensors .sensor-art-wide svg { width: 13.4em; }
 #nibe-pair-sensors .pair-hero-title:not(:empty) { display: block; }
 #nibe-pair-sensors.has-art .pair-hero { padding: 1.1em 0 .3em; }
-#nibe-pair-sensors.has-art .pair-hero-sub { color: inherit; }
+/* Centred like the firmware step, whatever Heating Setup does with the .setup-hero it shares. */
+#nibe-pair-sensors .pair-hero { text-align: center; }
+#nibe-pair-sensors.has-art .pair-hero-sub { color: inherit; margin: 0; font-size: 1em; opacity: 1; }
 .sensor-art-icon { fill: none; stroke: currentColor; stroke-width: 7; }
 .sensor-art-icon .sensor-art-fill { fill: currentColor; stroke: none; }
 .sensor-art-blue { fill: var(--homey-color-blue, #0082fa); stroke: none; }
