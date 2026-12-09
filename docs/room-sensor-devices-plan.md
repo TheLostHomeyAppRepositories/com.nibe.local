@@ -166,10 +166,10 @@ the check, because nothing stops an owner from choosing Room sensor before they 
 
 | State | What the view shows |
 |---|---|
-| No heat pump paired | "Add your heat pump first", one line on why (sensors are read through it) and where (Add device → Nibe Live → NIBE S-series). Only a Close button. |
-| Only pump not answering | "Your heat pump is not responding", with Try again. |
+| No heat pump paired | "Add your heat pump first", one line on why (sensors are read through it) and where ("Add it with Nibe S-Series", the driver's name as Homey shows it). No button: Homey's ✕ closes, as in the other views. |
+| Only pump not answering | "Your heat pump is not responding", with the detect view's Retry link (`pair.detect.retry`, `.detect-actions`). |
 | Several pumps | One list, a heading per pump (model and address), its sensors under it. No pick step; a pump that does not answer shows "Not responding" under its heading while the others list normally. |
-| No slot with humidity | "No room sensors found. Connect one in menu 5.4 on your heat pump." |
+| No slot with humidity | "No room sensors found. Connect one in menu 5.4 on your heat pump." No button. |
 | Sensors on Heating today | An explainer screen first, before the list (below). Skipped when no listed sensor is on Heating. |
 | Sensors found | One card per slot with humidity that isn't a device yet: name, live reading, checkbox. |
 
@@ -181,8 +181,9 @@ rooms or tell the owner to move devices.
 
 - Title "Your sensors get their own devices", one line: "Two of your room sensors show on your
   Heating device. Adding them here gives each its own device."
-- Three rows: Readings move (Heating stops showing the sensors you add; sensors you leave out
-  stay), History stays on Heating (Insights up to today), Flows need the new device (update Flows
+- Three rows: Readings move ("Heating stops showing them after the app restarts. Sensors you
+  leave out stay." Heating drops them at its next `syncCapabilities()`, which runs at start;
+  maintainer chose that over an immediate sync, 2026-12-09), History stays on Heating (Insights up to today), Flows need the new device (update Flows
   that use these readings on Heating).
 - Continue (the existing `pair.setup.next` label) goes to the list. Replaces the old "On Heating" badge and the note under the list,
   which said too little (maintainer, 2026-12-09).
@@ -190,7 +191,10 @@ rooms or tell the owner to move devices.
 - Each sensor stores its own pump's address, and its id carries it (`<ip>#sensor-<slot>`), so slot 5
   on two pumps are two devices; `movePump()` moves a pump's sensors with it.
 - New devices are named "Room sensor"; a sensor that is on Heating today keeps that capability's
-  title ("Wireless room sensor 5") and shows "Moves from Heating" after its reading.
+  title ("Wireless room sensor 5") and carries a "Moves from Heating" badge (`badge-insight`) in
+  the devices view's badge column (`.feature-row` grid). New sensors carry no badge.
+- Add with nothing checked shows the existing "Select at least one device to add."
+  (`pair.devices.select_one`).
 - All found sensors start checked, like detected devices in the pump's device picker.
 - Copy, one line under the title: "Choose the sensors to add."
 
@@ -244,7 +248,7 @@ are different questions.
 **(1) moves when the owner adds the sensor:**
 
 1. Add device → Nibe Live → Room sensor opens with the explainer screen (see Pairing), then lists
-   the slot checked, with "Moves from Heating" after its reading. No Flow scan: knowing their
+   the slot checked, with a "Moves from Heating" badge. No Flow scan: knowing their
    Flows is the owner's job (maintainer, 2026-12-08).
 2. Once a sensor device exists for a slot, Heating drops that slot's capability at its next
    `syncCapabilities()` (`migrateSelection()` strips the override). Not before, so nothing is lost
