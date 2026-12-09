@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'fs';
 import path from 'path';
 import {sProfile} from '../drivers/nibe_s/profile';
-import {Selection} from '../lib/registers';
+import {Selection, isRegisterEnabled} from '../lib/registers';
 import {SENSOR_CAPABILITIES, dropMovedSensors, heatingSlotCapabilities, sensorDeviceId, slotRegisters, slotValue, validSlot} from '../lib/room-sensors';
 
 const root = path.join(__dirname, '..');
@@ -78,6 +78,17 @@ test('dropMovedSensors: switches off only the slots that got a device', () => {
     assert.equal(selection.overrides['measure_temperature.i2810_wireless_6'], true);
     assert.equal(dropMovedSensors(sProfile, selection, [3, 20]), selection);
     assert.equal(dropMovedSensors(sProfile, null, [0]), null);
+});
+
+test("dropMovedSensors: the Heating thermostat keeps its temperature source, even a moved slot", () => {
+    // An owner who chose wireless slot 6 (2810) as the thermostat's source in Heating Setup also
+    // shows that slot on its own; moving the slot to a sensor device drops only the latter.
+    const selection: Selection = {groups: {heating: true}, addresses: {measure_temperature: 2810},
+        overrides: {'measure_temperature.i2810_wireless_6': true}};
+    const next = dropMovedSensors(sProfile, selection, [5]);
+    assert.deepEqual(next!.addresses, {measure_temperature: 2810});
+    assert.deepEqual(next!.overrides, {});
+    assert.ok(isRegisterEnabled(sProfile.registerByName.measure_temperature, next, sProfile.pickerPrimary));
 });
 
 test('the Room sensor driver declares exactly the capabilities a sensor gets', () => {
