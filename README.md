@@ -74,9 +74,13 @@ Repair saves directly with **Save changes**.
 ### Wireless room sensors and zones
 
 With NIBE wireless room sensors, the Heating thermostat can show one sensor's temperature instead of
-the pump's average, and each sensor can have its own temperature on the Heating device. The pump
-doesn't name its sensors, so Heating Setup lists each one with its current reading: pick the one that
-matches the room.
+the pump's average. The pump doesn't name its sensors, so Heating Setup lists each one with its
+current reading: pick the one that matches the room.
+
+Room units and wireless room sensors can also be added as their own devices, with temperature and
+humidity, in the room they are in: **Add device → Nibe Live → Room sensor**, once your heat pump is
+added. A sensor that shows on your Heating device today moves to its new device when the app
+restarts.
 
 On a pump with more than one zone, Heating Setup first asks which zone the thermostat sets. Pick the
 zone whose room sensor controls the heating (menu 1.3.3). Run **Repair** on the Heating device to set

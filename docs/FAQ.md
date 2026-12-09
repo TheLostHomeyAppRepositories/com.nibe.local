@@ -89,7 +89,16 @@ The app checks that external BT50 is disabled before stopping its feed.
 Yes, since 1.5.0 on S-series. Open **Heating → Repair → Heating Setup** and keep the pump's native
 sensor: each wireless sensor is listed with its current reading, next to the pump's average. The pump
 gives the sensors no names, and its order matches neither the zone list nor menu 5.4, so the reading
-is how you tell them apart. Each sensor can also have its own temperature on the Heating device.
+is how you tell them apart. To give a sensor its own device, with humidity, see the next question.
+
+### Can a room sensor be its own device, in the room where it is?
+
+Yes, since 1.5.7 on S-series: **Add device → Nibe Live → Room sensor**, after your heat pump is
+added. Each room unit or wireless room sensor that reports humidity is listed with its reading, and
+each becomes a device with temperature and humidity that you place in its room. Sensors you picked to
+show on the Heating device move to their new devices when the app restarts. Their history up to then
+stays on Heating, and Flows that used them need the new device. The thermostat's own temperature on
+Heating does not change.
 
 ### Where are the external supply and return temperatures (BT25, BT71)?
 
