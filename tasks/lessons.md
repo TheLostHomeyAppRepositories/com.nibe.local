@@ -347,3 +347,14 @@ today (hero, feature-group cards, badges, `homey-button-primary-full`, existing 
 view hands over (`Homey.createDevice()`, `Homey.done()`), say so in one line of text and stop.
 The rule above (native UI gets copy review, not a mock) already covered this; reread it before any
 mock.
+
+## Build new views from the existing view code
+
+**2026-12-09.** For the room sensor view I copied CSS by hand and invented card markup and a
+phone frame. The user: "I'm pretty sure you don't have to do this custom, just look at how the
+other pairing screens are implemented." `assets/pair/setup.js` already has the pieces (title via
+`Homey.setTitle`, `.setup-hero`, `.setup-shell`, `.setup-sensor` rows, `.setup-review-list`), and
+Homey serves its own stylesheets at `/css/homey.css` and `/css/homey.drivers.css` on the Homey.
+
+**Rule:** before drawing a pairing or repair screen, read the existing views' JS for a component
+that already does it, and render mocks with Homey's real CSS plus `pair.css`, not a copy.

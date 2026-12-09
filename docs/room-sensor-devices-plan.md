@@ -155,8 +155,12 @@ A second driver avoids all of it:
 
 ## Pairing (the sensor driver)
 
-One custom view of our own, `drivers/nibe_s_sensor/pair/sensors.html`, built from `pair.css` and the
-card look of `devices.html`, creating devices with `Homey.createDevice()` from the view. Not Homey's
+One custom view of our own, `drivers/nibe_s_sensor/pair/sensors.html`, built the way the existing
+screens are: `pair.css` plus the shared `NibeSetup` pieces in `assets/pair/setup.js` (title through
+`Homey.setTitle`, intro line in `.pair-hero.setup-hero`, content in `.setup-shell`, `Back` in
+`.setup-navigation`). The sensor list reuses Heating Setup's picker rows (`label.setup-sensor`:
+checkbox, name with a `<small>` line, reading on the right, `<h3>` headings); the explainer reuses
+its review list (`.setup-review-list`). Devices are created with `Homey.createDevice()` from the view. Not Homey's
 built-in `list_devices`: that shows a name and an icon only, so the reading would have to live in the
 device name, and it cannot say what moving a sensor off Heating changes.
 
@@ -167,7 +171,7 @@ the check, because nothing stops an owner from choosing Room sensor before they 
 | State | What the view shows |
 |---|---|
 | No heat pump paired | "Add your heat pump first", one line on why (sensors are read through it) and where ("Add it with Nibe S-Series", the driver's name as Homey shows it). No button: Homey's ✕ closes, as in the other views. |
-| Only pump not answering | "Your heat pump is not responding", with the detect view's Retry link (`pair.detect.retry`, `.detect-actions`). |
+| Only pump not answering | "Your heat pump is not responding", with a secondary Retry button (`pair.detect.retry`). |
 | Several pumps | One list, a heading per pump (model and address), its sensors under it. No pick step; a pump that does not answer shows "Not responding" under its heading while the others list normally. |
 | No slot with humidity | "No room sensors found. Connect one in menu 5.4 on your heat pump." No button. |
 | Sensors on Heating today | An explainer screen first, before the list (below). Skipped when no listed sensor is on Heating. |
@@ -191,8 +195,8 @@ rooms or tell the owner to move devices.
 - Each sensor stores its own pump's address, and its id carries it (`<ip>#sensor-<slot>`), so slot 5
   on two pumps are two devices; `movePump()` moves a pump's sensors with it.
 - New devices are named "Room sensor"; a sensor that is on Heating today keeps that capability's
-  title ("Wireless room sensor 5") and carries a "Moves from Heating" badge (`badge-insight`) in
-  the devices view's badge column (`.feature-row` grid). New sensors carry no badge.
+  title ("Wireless room sensor 5") and shows "Moves from Heating" as the row's `<small>` line.
+  New sensors have no small line.
 - Add with nothing checked shows the existing "Select at least one device to add."
   (`pair.devices.select_one`).
 - All found sensors start checked, like detected devices in the pump's device picker.
@@ -248,7 +252,7 @@ are different questions.
 **(1) moves when the owner adds the sensor:**
 
 1. Add device → Nibe Live → Room sensor opens with the explainer screen (see Pairing), then lists
-   the slot checked, with a "Moves from Heating" badge. No Flow scan: knowing their
+   the slot checked, with "Moves from Heating" under its name. No Flow scan: knowing their
    Flows is the owner's job (maintainer, 2026-12-08).
 2. Once a sensor device exists for a slot, Heating drops that slot's capability at its next
    `syncCapabilities()` (`migrateSelection()` strips the override). Not before, so nothing is lost
