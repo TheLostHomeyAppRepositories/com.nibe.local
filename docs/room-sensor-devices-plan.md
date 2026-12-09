@@ -17,7 +17,7 @@ humidity per room) and gets Homey's built-in Flow cards for free.
 
 | Option | Verdict | Consequences |
 |---|---|---|
-| Room sensor driver with its own pairing view, migration in that Add flow | Chosen | One place for everyone. Reads the slots over the paired pump's connection: no pump search, no detection. Our view shows readings, an "On Heating" badge and what moving changes. Sensors get no pump settings and stay out of the generic Flow cards. Costs a new driver, one pairing view, cross-driver pump lookups and a "no heat pump yet" check. |
+| Room sensor driver with its own pairing view, migration in that Add flow | Chosen | One place for everyone. Reads the slots over the paired pump's connection: no pump search, no detection. Our view explains the move first (only to owners with sensors on Heating), then shows readings. Sensors get no pump settings and stay out of the generic Flow cards. Costs a new driver, one pairing view, cross-driver pump lookups and a "no heat pump yet" check. |
 | Room sensor driver with Homey's built-in list, migration chosen in Repair on Main | Rejected | Two places: Repair to choose, then Add to create (Repair cannot create devices). The built-in list shows only name and icon, so the reading must sit in the device name and stays there until renamed. It cannot explain the move. |
 | Sensor as a seventh device kind in the Nibe S-series driver | Rejected | Adding a sensor runs the pump's pairing: firmware check, subnet search, 30 s detection, unless that flow is changed for everyone. Sensors show the pump's settings (Energy, Hot water, Alarms, Privacy). About 8 generic Flow cards list sensors. About 70 places branch on the device kind. A sensor's Repair needs a "nothing here" screen. |
 | Sensor devices, and keep the capabilities on Heating too | Rejected | No migration code, but the same reading on two devices with two Insights logs. Messy (maintainer). |
@@ -170,16 +170,34 @@ the check, because nothing stops an owner from choosing Room sensor before they 
 | Only pump not answering | "Your heat pump is not responding", with Try again. |
 | Several pumps | One list, a heading per pump (model and address), its sensors under it. No pick step; a pump that does not answer shows "Not responding" under its heading while the others list normally. |
 | No slot with humidity | "No room sensors found. Connect one in menu 5.4 on your heat pump." |
+| Sensors on Heating today | An explainer screen first, before the list (below). Skipped when no listed sensor is on Heating. |
 | Sensors found | One card per slot with humidity that isn't a device yet: name, live reading, checkbox. |
+
+Where the view sits in Homey's own flow (Athom's Homey Pro Z-Wave manual 1.5: "some additional
+steps are shown after adding in which the device can be configured (name, zone etc)"):
+
+1. Homey: Add device → Nibe Live → Room sensor, then the driver's picture and Connect.
+2. Our view: the check, the explainer if any, the list, Add (`Homey.createDevice()` per sensor).
+3. Homey: name and zone for the new devices. Room mapping happens here, so our view does not ask
+   for rooms or tell the owner to move devices. Whether Homey shows one screen per device or one
+   for all is not documented: check on a real pairing before the copy is final.
+
+**Explainer screen**, shown only when at least one listed sensor is on Heating today:
+
+- Title "Your sensors get their own devices", one line: "Two of your room sensors show on your
+  Heating device. Adding them here gives each its own device, in its own room."
+- Three rows: Readings move (Heating stops showing the sensors you add; sensors you leave out
+  stay), History stays on Heating (Insights up to today), Flows need the new device (update Flows
+  that use these readings on Heating).
+- Continue goes to the list. Replaces the old "On Heating" badge and the note under the list,
+  which said too little (maintainer, 2026-12-09).
 
 - Each sensor stores its own pump's address, and its id carries it (`<ip>#sensor-<slot>`), so slot 5
   on two pumps are two devices; `movePump()` moves a pump's sensors with it.
 - New devices are named "Room sensor"; a sensor that is on Heating today keeps that capability's
-  title ("Wireless room sensor 5") and carries an "On Heating" badge.
+  title ("Wireless room sensor 5") and shows "Moves from Heating" after its reading.
 - All found sensors start checked, like detected devices in the pump's device picker.
-- One note under the list, shown only when a sensor on Heating is listed: what moving it changes
-  (see Migration).
-- Copy, one line under the title: "Move each sensor to its room in Homey after adding it."
+- Copy, one line under the title: "Choose the sensors to add."
 
 ## Repair on a sensor device
 
@@ -230,10 +248,9 @@ are different questions.
 
 **(1) moves when the owner adds the sensor:**
 
-1. Add device → Nibe Live → Room sensor lists the slot with an "On Heating" badge and the note:
-   "Checked sensors move off Heating to their own device. Their Insights history stays on Heating,
-   and Flows that use them need the new device." No Flow scan: knowing their Flows is the owner's
-   job (maintainer, 2026-12-08).
+1. Add device → Nibe Live → Room sensor opens with the explainer screen (see Pairing), then lists
+   the slot checked, with "Moves from Heating" after its reading. No Flow scan: knowing their
+   Flows is the owner's job (maintainer, 2026-12-08).
 2. Once a sensor device exists for a slot, Heating drops that slot's capability at its next
    `syncCapabilities()` (`migrateSelection()` strips the override). Not before, so nothing is lost
    if the owner closes the flow. An unchecked sensor stays on Heating.
