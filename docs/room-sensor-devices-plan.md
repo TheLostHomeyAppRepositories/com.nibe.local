@@ -188,9 +188,26 @@ Repair screen only if that turns out to happen (the slot-stability test says how
 
 ## Icon
 
-New `drivers/nibe_s_sensor/assets/icon.svg`: a wall-mounted
-room unit outline with a small thermometer/droplet, in the style of the existing role icons. Mock
-for approval before drawing the final.
+New `drivers/nibe_s_sensor/assets/icon.svg`, approved by the maintainer on 2026-12-09: Cooling's
+thermometer with an outlined drop for humidity in place of the snowflake.
+
+```svg
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <path d="M28 34 a8 8 0 0 1 16 0 v30 a14 14 0 1 1 -16 0 Z" fill="none" stroke="#111111" stroke-width="5" stroke-linejoin="round"/>
+    <circle cx="36" cy="76" r="9.5" fill="#111111"/>
+    <rect x="32" y="62" width="8" height="14" fill="#111111"/>
+    <path d="M72 18 C80 32 84 39 84 44 A12 12 0 0 1 60 44 C60 39 64 32 72 18 Z" fill="none" stroke="#111111" stroke-width="4.5" stroke-linejoin="round"/>
+</svg>
+```
+
+Why this one:
+
+- The function icons show what a device is for (thermometer, drop, sun), not the hardware. Only
+  Main shows the machine.
+- The pump can't tell which unit sits in a slot (THS 10, RMU S40 or HTS 40), so an icon drawn
+  from one product would be wrong for owners of the others. Drafts of all three were rejected
+  for that reason.
+- The drop is outlined so it isn't read as Hot water's solid drop.
 
 ## Migration (post-1.0, so it needs one)
 
