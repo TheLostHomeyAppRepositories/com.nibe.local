@@ -173,23 +173,18 @@ the check, because nothing stops an owner from choosing Room sensor before they 
 | Sensors on Heating today | An explainer screen first, before the list (below). Skipped when no listed sensor is on Heating. |
 | Sensors found | One card per slot with humidity that isn't a device yet: name, live reading, checkbox. |
 
-Where the view sits in Homey's own flow (Athom's Homey Pro Z-Wave manual 1.5: "some additional
-steps are shown after adding in which the device can be configured (name, zone etc)"):
-
-1. Homey: Add device → Nibe Live → Room sensor, then the driver's picture and Connect.
-2. Our view: the check, the explainer if any, the list, Add (`Homey.createDevice()` per sensor).
-3. Homey: name and zone for the new devices. Room mapping happens here, so our view does not ask
-   for rooms or tell the owner to move devices. Whether Homey shows one screen per device or one
-   for all is not documented: check on a real pairing before the copy is final.
+Add works as `devices.html` does today: `Homey.createDevice()` per checked sensor, then
+`Homey.done()`. What Homey shows after that is Homey's flow, not ours, so the view does not ask for
+rooms or tell the owner to move devices.
 
 **Explainer screen**, shown only when at least one listed sensor is on Heating today:
 
 - Title "Your sensors get their own devices", one line: "Two of your room sensors show on your
-  Heating device. Adding them here gives each its own device, in its own room."
+  Heating device. Adding them here gives each its own device."
 - Three rows: Readings move (Heating stops showing the sensors you add; sensors you leave out
   stay), History stays on Heating (Insights up to today), Flows need the new device (update Flows
   that use these readings on Heating).
-- Continue goes to the list. Replaces the old "On Heating" badge and the note under the list,
+- Continue (the existing `pair.setup.next` label) goes to the list. Replaces the old "On Heating" badge and the note under the list,
   which said too little (maintainer, 2026-12-09).
 
 - Each sensor stores its own pump's address, and its id carries it (`<ip>#sensor-<slot>`), so slot 5
