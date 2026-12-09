@@ -204,7 +204,6 @@
       "title": "Rumsgivare",
       "intro": "Välj givarna som ska läggas till.",
       "default_name": "Rumsgivare",
-      "add": "Lägg till valda givare",
       "moves_from_heating": "Flyttas från Värme",
       "explainer_title": "Dina givare får egna enheter",
       "explainer_intro_one": "En av dina rumsgivare visas på enheten Värme. Lägger du till den här får den en egen enhet.",

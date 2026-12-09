@@ -91,7 +91,6 @@
       "title": "Rumfølere",
       "intro": "Vælg de følere, du vil tilføje.",
       "default_name": "Rumføler",
-      "add": "Tilføj valgte følere",
       "moves_from_heating": "Flyttes fra Varme",
       "explainer_title": "Dine følere får egne enheder",
       "explainer_intro_one": "En af dine rumfølere vises på enheden Varme. Tilføjer du den her, får den sin egen enhed.",

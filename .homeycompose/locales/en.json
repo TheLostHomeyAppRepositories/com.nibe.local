@@ -91,7 +91,6 @@
       "title": "Room sensors",
       "intro": "Choose the sensors to add.",
       "default_name": "Room sensor",
-      "add": "Add selected sensors",
       "moves_from_heating": "Moves from Heating",
       "explainer_title": "Your sensors get their own devices",
       "explainer_intro_one": "One of your room sensors shows on your Heating device. Adding it here gives it its own device.",

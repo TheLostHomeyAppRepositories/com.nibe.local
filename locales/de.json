@@ -204,7 +204,6 @@
       "title": "Raumfühler",
       "intro": "Wähle die Fühler aus, die du hinzufügen möchtest.",
       "default_name": "Raumfühler",
-      "add": "Ausgewählte Fühler hinzufügen",
       "moves_from_heating": "Wechselt von Heizung",
       "explainer_title": "Deine Fühler bekommen eigene Geräte",
       "explainer_intro_one": "Einer deiner Raumfühler wird auf deinem Heizungsgerät angezeigt. Fügst du ihn hier hinzu, bekommt er ein eigenes Gerät.",

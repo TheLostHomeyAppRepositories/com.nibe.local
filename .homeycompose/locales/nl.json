@@ -91,7 +91,6 @@
       "title": "Ruimtesensoren",
       "intro": "Kies de sensoren die je wilt toevoegen.",
       "default_name": "Ruimtesensor",
-      "add": "Gekozen sensoren toevoegen",
       "moves_from_heating": "Gaat weg van Verwarming",
       "explainer_title": "Je sensoren krijgen eigen apparaten",
       "explainer_intro_one": "Een van je ruimtesensoren staat op je apparaat Verwarming. Voeg je hem hier toe, dan krijgt hij een eigen apparaat.",

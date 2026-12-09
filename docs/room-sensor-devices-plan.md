@@ -158,9 +158,11 @@ A second driver avoids all of it:
 One custom view of our own, `drivers/nibe_s_sensor/pair/sensors.html`, built the way the existing
 screens are: `pair.css` plus the shared `NibeSetup` pieces in `assets/pair/setup.js` (title through
 `Homey.setTitle`, intro line in `.pair-hero.setup-hero`, content in `.setup-shell`, `Back` in
-`.setup-navigation`). The sensor list reuses Heating Setup's picker rows (`label.setup-sensor`:
-checkbox, name with a `<small>` line, reading on the right, `<h3>` headings); the explainer reuses
-its review list (`.setup-review-list`). Devices are created with `Homey.createDevice()` from the view. Not Homey's
+`.setup-navigation`). The sensor list copies the look of Homey's own `list_devices` screen, read
+from the Homey web app on 2026-12-09: tiles with the device icon, the name at the bottom, a round
+blue check and a blue border when selected, grey section labels per pump and Continue pinned at the
+bottom. Each tile adds the unit's reading under the name. The explainer reuses Heating Setup's
+review list (`.setup-review-list`). Devices are created with `Homey.createDevice()` from the view. Not Homey's
 built-in `list_devices`: that shows a name and an icon only, so the reading would have to live in the
 device name, and it cannot say what moving a sensor off Heating changes.
 
@@ -171,7 +173,7 @@ the check, because nothing stops an owner from choosing Room sensor before they 
 | State | What the view shows |
 |---|---|
 | No heat pump paired | "Add your heat pump first", one line on why (sensors are read through it) and where ("Add it with Nibe S-Series", the driver's name as Homey shows it). No button: Homey's ✕ closes, as in the other views. |
-| Only pump not answering | "Your heat pump is not responding", with a secondary Retry button (`pair.detect.retry`). |
+| Only pump not answering | "Your heat pump is not responding", with Retry pinned at the bottom (`pair.detect.retry`). |
 | Several pumps | One list, a heading per pump (model and address), its sensors under it. No pick step; a pump that does not answer shows "Not responding" under its heading while the others list normally. |
 | No slot with humidity | "No room sensors found. Connect one in menu 5.4 on your heat pump." No button. |
 | Sensors on Heating today | An explainer screen first, before the list (below). Skipped when no listed sensor is on Heating. |
