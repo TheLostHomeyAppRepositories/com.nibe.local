@@ -220,6 +220,35 @@ Before wiring it in:
   on the S1155 probed) or a flow figure could do better.
 - **Counter gain 1.6.** Measured, not explained. It is only a calibration input here.
 
+## Pass 3: 10 Dec, trace to 10 Dec 11:07
+
+Same script, 13.5 days (18,850 rows, 34 runs, 6 crossing draws, 15 before-run points). (B) scores
+13.9 L across draws and 21.8 L before runs, against 15 L on the shorter trace. Today's model:
+72.5 and 64.6.
+
+**Where the before-run error comes from.** Every large miss is a run that started with BT6 cold,
+where the border the energy reference implies ranges 0.28 to 0.69. Four of the five runs added since
+2 Dec imply 0.28–0.37, so (B) reads them 17–36 L low; 30 Nov 18:30 (0.69) reads 52 L high. The
+misses go both ways and do not follow BT6's settled temperature.
+
+Variants tested, all leave-one-day-out:
+
+| Variant | Across draws | Before runs | Step to empty | Verdict |
+|---|---|---|---|---|
+| (B) one value, 0.45 | 13.9 | 21.8 | 37.1 | kept |
+| (F) BT6 height and hidden border fitted apart, border allowed below BT6 | 16.5 | 21.4 | 37.1 | no gain |
+| (G) hidden border learned from the house's own runs, no lower clamp | 13.6 | 22.2 | 29.7 | no gain |
+| (c) gradual border placed by BT6's settled value | 14.5 | 24.9 | 38.4 | worse, as on the short trace |
+| (H) no BT7-fall term | 16.0 | 19.8 | 101.2 | the litres no longer reach zero gradually |
+| (I) (B) plus a hold: litres never fall during a run | 13.9 | 21.8 | 37.1 | removes the 17 L drop at a run start |
+
+So the before-run error is the limit of two sensors, not a wrong value: with BT6 cold nothing in the
+readings says how far past it the last draws went, and no fixed or learned border does better. The
+37 L step to empty is still the one 2 Dec bath seen at 1-minute resolution (see above).
+
+The hold in (I) needs only the pump's own data. Its cost is not scored: a draw during a run shows
+only when the run ends, because the meter cannot split hot from cold water there.
+
 ## Calibrating other tanks
 
 The energy reference needs only the pump's own data, so any owner's runs can calibrate B for their

@@ -140,7 +140,7 @@ function linear() {
 //   p ~ 0 jumps straight to bh (plain sharp border); p > 0 lets BT6's settled value place the border.
 //   BT7 falling off its plateau with BT6 cold: the border reaches the top, ending at 0 at BT7 = 40.
 //   bh may be a function (learned per house).
-function sharp({h6, bh, p = 0.001, ratchet = false, d0: d0Max = 0.5}) {
+function sharp({h6, bh, p = 0.001, ratchet = false, d0: d0Max = 0.5, noDrop = false}) {
     let top = NaN, held = Infinity, wasCharging = false;
     return (r, i) => {
         const tin = r.tin, charging = inCharge[i] === 1;
@@ -154,7 +154,7 @@ function sharp({h6, bh, p = 0.001, ratchet = false, d0: d0Max = 0.5}) {
         let b = th6 >= 0.5 ? 2 * h6 * (1 - th6) : h6 + (bHidden - h6) * Math.pow((0.5 - th6) / 0.5, p);
         // margin before a BT7 fall counts, halved for a tank topped barely above 40 so it cannot jump
         const d0 = Math.min(d0Max, Math.max(0, (top - MIX) / 2));
-        const drop = th6 < 0.5 && top - MIX - d0 > 0
+        const drop = !noDrop && th6 < 0.5 && top - MIX - d0 > 0
             ? Math.min(1, Math.max(0, (top - r.bt7 - d0) / (top - MIX - d0))) : 0;
         b = b + (1 - b) * drop;
         let v = V * ((1 - b) * f40(hotT, tin) + (th6 >= 0.5 ? 0 : b * f40(r.bt6, tin)));
@@ -250,7 +250,35 @@ for (let B = 0.30; B <= 0.651; B += 0.025) gridB.push({B: +B.toFixed(3)});
 const gridE = [];
 for (let h6 = 0.20; h6 <= 0.551; h6 += 0.025) gridE.push({h6: +h6.toFixed(3)});
 
-const FAM = {
+const gridF = [];
+for (let h6 = 0.20; h6 <= 0.551; h6 += 0.025)
+    for (let bh = 0.20; bh <= 0.801; bh += 0.025) gridF.push({h6: +h6.toFixed(3), bh: +bh.toFixed(3)});
+function learnedFree(start, minRuns = 3) {
+    const at = new Float64Array(N).fill(start); const seen = []; let p = 0;
+    const sorted = PRE.slice().sort((x, y) => x.i - y.i);
+    for (let i = 0; i < N; i++) {
+        while (p < sorted.length && charges[sorted[p].ci].end + 3 <= i) {
+            const x = sorted[p++]; const r = rows[x.i];
+            if (!x.empty && x.th6 < 0.5) { const b = 1 - x.ref / (V * f40(r.bt7, r.tin)); if (Number.isFinite(b)) seen.push(b); }
+        }
+        if (seen.length >= minRuns) { const s = seen.slice().sort((a, b) => a - b); at[i] = Math.min(0.9, Math.max(0.2, s[Math.floor(s.length / 2)])); }
+    }
+    return (i) => at[i];
+}
+function holdUp(inner) {
+    // During a run the shown litres never go down: the tank is being heated. Pump data only.
+    let last = NaN;
+    return (r, i) => {
+        let v = inner(r, i);
+        if (inCharge[i] && Number.isFinite(last)) v = Math.max(v, last);
+        last = v; return v;
+    };
+}
+const FAM = { // F, G, H, I: pass 3 (10 Dec), see the doc
+    'I one value + run hold': family(gridB, (prm) => holdUp(sharp({h6: prm.B, bh: prm.B}))),
+    'H one value, no BT7 fall': family(gridB, (prm) => sharp({h6: prm.B, bh: prm.B, noDrop: true})),
+    'F h6 + bh free': family(gridF, (prm) => sharp(prm)),
+    'G bh learned free': family(gridE, (prm) => sharp({h6: prm.h6, bh: learnedFree(0.45)})),
     'a linear (today)': family([{}], () => linear()),
     'B sharp, one value': family(gridB, (prm) => sharp({h6: prm.B, bh: prm.B})),
     'b sharp, h6 + border': family(grid, (prm) => sharp(prm)),
