@@ -3,6 +3,7 @@
 //
 //   node dev/hw-estimate-bench.mjs <trace.jsonl> [--tank 175] [--mix 39] [--gain 1.6] [--front 33]
 //        [--events] [--hold] [--series out.csv] [--refs out.csv] [--falls out.csv] [--pre out.csv] [--scores out.csv]
+//        [--variants out.csv]
 //
 // The trace is the 1-minute logger format: {t, bt6, bt7, heat, prio, hz, litres, water, flow}, t in UTC.
 // The meter (water) counts ALL house water, hot and cold, and the heat counter is the pump's own.
@@ -413,6 +414,26 @@ if (scoresCsv) {
         lines.push([label, f1(mae(h.cross.map((x) => x.model - x.truth))), f1(mae(h.pre.map((x) => x.model - x.truth)))].join(','));
     }
     fs.writeFileSync(scoresCsv, lines.join('\n'));
+}
+const variantsCsv = opt('variants', null);
+if (variantsCsv) {
+    // held-out scores of every variant, with the verdict the doc gives it (pass 3)
+    const rowsOut = [
+        ['Today (linear)', 'a linear (today)', 'the app today'],
+        ['Sharp border (B)', 'B sharp, one value', 'kept'],
+        ['(F) BT6 height and hidden border apart', 'F h6 + bh free', 'no gain'],
+        ['(G) hidden border learned per house', 'G bh learned free', 'no gain'],
+        ['(c) gradual border from BT6', 'c sharp + BT6 settle', 'worse before a run'],
+        ['(H) no BT7-fall part', 'H one value, no BT7 fall', 'no gradual empty'],
+        ['(I) hold during runs', 'I one value + run hold', 'hides showers during runs'],
+    ];
+    const lines = ['model,crossing_fall_mae,pre_run_mae,empty_step,verdict'];
+    for (const [label, key, verdict] of rowsOut) {
+        const {h, member} = RESULT[key];
+        lines.push([label, f1(mae(h.cross.map((x) => x.model - x.truth))), f1(mae(h.pre.map((x) => x.model - x.truth))),
+            f1(sanity(member.series).emptyJump), verdict].join(','));
+    }
+    fs.writeFileSync(variantsCsv, lines.join('\n'));
 }
 const preCsv = opt('pre', null);
 if (preCsv) {
