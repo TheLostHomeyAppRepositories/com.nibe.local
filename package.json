@@ -1,6 +1,6 @@
 {
   "name": "com.nibe.local",
-  "version": "1.5.8",
+  "version": "1.5.9",
   "main": "app.ts",
   "scripts": {
     "build": "tsc",

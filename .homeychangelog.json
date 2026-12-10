@@ -314,5 +314,13 @@
     "de": "Tweaks: Verbesserte Schätzung von \"Verfügbares Warmwasser\" (Liter).",
     "no": "Tweaks: Forbedret estimat for \"Tilgjengelig varmtvann\" (liter).",
     "da": "Tweaks: Forbedret estimat for \"Tilgængeligt varmt vand\" (liter)."
+  },
+  "1.5.9": {
+    "en": "Tweaks: Room sensors show temperature with one decimal, like the readings on your heat pump.",
+    "sv": "Tweaks: Rumsgivare visar temperaturen med en decimal, som värdena i din värmepump.",
+    "nl": "Tweaks: Ruimtesensoren tonen de temperatuur met één decimaal, net als de waarden in je warmtepomp.",
+    "de": "Tweaks: Raumfühler zeigen die Temperatur mit einer Nachkommastelle, wie die Werte in deiner Wärmepumpe.",
+    "no": "Tweaks: Romfølere viser temperaturen med én desimal, som verdiene i varmepumpen din.",
+    "da": "Tweaks: Rumfølere viser temperaturen med én decimal, som værdierne i din varmepumpe."
   }
 }
