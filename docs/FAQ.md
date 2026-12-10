@@ -300,9 +300,10 @@ measured 436 L. A charge only stops when the bottom sensor reaches its target, s
 *during* the charge just makes it run longer — and that extra heat is indistinguishable from a
 bigger tank. Charges usually start because someone is using hot water, so this is the normal case.
 
-**Treat it as a good guide, not a gauge.** Two sensors is not many for a whole tank: the app cannot
-see the water above the top sensor or below the bottom one, so it under-reports a shower while it is
-happening. It moves in the right direction continuously, which is what matters for a Flow.
+**Treat it as a good guide, not a gauge.** Two sensors is not many for a whole tank. Once a shower
+has cooled the bottom sensor, the app cannot see exactly how much hot water is left above it, so the
+figure can be 20 L or so out until your heat pump next heats hot water. Since 1.5.9 it is three to five
+times closer to what a water meter measured than before.
 
 ### It went to zero but the tank is not empty.
 

@@ -4,7 +4,7 @@
 any release that touches the formula, the calibration, the tank catalogue or the sensor mapping.
 [docs/FAQ.md](FAQ.md) carries the user-facing version and links here.
 
-Last verified against the code: **1.1.2** (unreleased).
+Last verified against the code: **1.5.9**.
 
 ## The problem
 
@@ -66,23 +66,45 @@ unit label. So it is measured.
 **A third sensor, BT5 (address 2014), is listed for this family and does not answer on an S1155.**
 It was probed directly. If a model does have it, the same maths extends to three layers.
 
-## The model: interpolate the thermocline
+## The model: a sharp border (since 1.5.9)
 
 ```
-hot  = max(BT7, BT6)      cold = min(BT7, BT6)
-
-hot <= 40           ->  0
-cold >= 40          ->  litres x (mean(hot, cold) - inlet) / (40 - inlet)
-otherwise           ->  litres x (hot - 40)/(hot - cold) x ((hot + 40)/2 - inlet) / (40 - inlet)
+θ6     = (BT6 − inlet) / (BT7 − inlet), clamped 0..1      how hot the lower sensor is
+border = θ6 ≥ 0.5 ? 2·B·(1 − θ6) : B                       cold share of the volume, B = 0.45
+         then, with θ6 < 0.5, BT7's fall from its plateau pushes the border to the top
+litres = V × [(1 − border)·f40(max(BT7, BT6)) + (θ6 < 0.5 ? border·f40(BT6) : 0)]
+f40(t) = t > 40 ? (t − inlet) / (40 − inlet) : 0
 ```
 
-The middle case is a fully hot tank. The last is the normal one: the front lies between the two
-sensors, a linear profile puts it at `(hot − 40)/(hot − cold)` of the way up, and the water above it
-averages `(hot + 40)/2`.
+Hot water sits above a border, cold below, and they barely mix. While the border rises from the
+bottom to the lower sensor, BT6 sees it coming. Once it has passed BT6 the two sensors cannot tell
+where it is, so it is held at **B = 0.45** of the volume, the value a water meter put it at on a VPB
+200 (`BORDER_SHARE` in `lib/hotwater.ts`). The **plateau** is BT7 since the last hot water run,
+falling no faster than an idle tank cools (0.4 K/h). With BT6 cold, BT7 dropping below it means the
+border has reached the top, and the figure ramps to zero as BT7 falls to 40 °C. The first 0.5 K of
+that fall (half the headroom on a tank barely above 40) is treated as cooling. After an app restart
+the plateau starts from the current BT7, which can only delay the ramp.
 
-**Parameter-free.** There is nothing to tune, which is the point.
+**One parameter, B,** the same for every tank until another tank is measured. Each run's implied B is
+in the daily log line (since 1.5.8), so a diagnostic report from another tank can calibrate it; see
+[tasks/hotwater-estimate-bench.md](../tasks/hotwater-estimate-bench.md), "Calibrating other tanks".
 
-### What it replaced, and why
+**Measured against a water meter**, 13.5 days on a VPB 200 (each day scored with B fitted on the
+other days):
+
+| | Interpolated (1.1 – 1.5.8) | Sharp border (1.5.9) |
+|---|---|---|
+| Error across a draw that passes BT6 | 72.5 L | **13.9 L** |
+| Error just before a hot water run | 64.6 L | **21.8 L** |
+| VPB 200 uniform at 50 °C | 229.3 L | 229.3 L ✓ |
+
+### What the interpolated model got wrong
+
+From 1.1 to 1.5.8 the front was interpolated linearly between the two sensors. That counted the
+water between them as lukewarm, so a draw barely moved the figure until BT6 had gone cold, and then
+it read 25–65 L until the next run while the tank still held 80–170 L of hot water.
+
+### What came before that
 
 The first version lumped each sensor into a fixed share of the tank — the upper sensor "speaking
 for" 35 %. Two live failures killed it:
@@ -158,16 +180,15 @@ So the volume is asked for, once, and never derived. No tank chosen means no est
   S300 in two of its own documents — a 21 % spread — because the second is measured at double the
   draw rate with the coil recharging throughout. Ours is the no-recharge, stored-heat figure, which
   is the conservative one.
-- **Benchmarked against a water meter (2026-12-08): once a draw crosses BT6 it over-reports by
-  about 70 L**, and then reads 25–65 L until the next run while the tank holds 80–170 L. A
-  one-value sharp-border model cut the errors 3–6x, each day scored on a value chosen from the other days. Not wired in yet; see
-  [tasks/hotwater-estimate-bench.md](../tasks/hotwater-estimate-bench.md). The bullet below predates it.
-- **It still under-reports a draw in progress**, just far less than before. It cannot see the water
-  above the upper sensor or below the lower one, so a real shower moves it about 6 L where ~50 L
-  actually left the tank. It moves in the right direction continuously, which is what a gauge needs;
-  it is not a flow meter.
-- **Two sensors is not many for a whole tank.** Where the front actually sits between them is
-  interpolated, not measured. A third sensor would help — BT5 at address 2014 is listed for this
+- **Once the border has passed BT6 it is a guess.** On the meter it sat anywhere from 0.28 to 0.69
+  of the volume before a run; B = 0.45 is right on average and 17–52 L out on a given day. A shower
+  while BT6 is already cold moves the figure only through BT7, so it shows late. Two sensors cannot
+  do better.
+- **B is measured on one tank.** NIBE's drawings put BT6 at about the same height on the VPB 300,
+  VPBS 300 and VVM S320, so 0.45 should hold there. On the VPB 500 BT6 sits higher, and its B is
+  likely nearer 0.59.
+- **Two sensors is not many for a whole tank.** Where the border sits past BT6 is assumed, not
+  measured. A third sensor would help — BT5 at address 2014 is listed for this
   family and was probed on a live S1155-16, where it does not answer.
 
 ## The cold-water inlet, learned

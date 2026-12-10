@@ -1,6 +1,6 @@
 # Hot water estimate: benchmark against a water meter
 
-Date: 2026-12-08 (v2). Status: **benchmark done, nothing wired into the app.** Reproduce with
+Date: 2026-12-08 (v2). Status: **(B) wired into the app in 1.5.9** (`usableLitres()`, `TopPlateau`). Reproduce with
 `node dev/hw-estimate-bench.mjs <trace.jsonl> --events`. Options: `--tank 175`, `--mix 39`,
 `--gain 1.6`, `--front 33`, and CSV exports `--series`, `--refs`, `--falls`, `--pre`, `--scores`.
 The trace is not in the repo. A copy is in the side-session notes folder as

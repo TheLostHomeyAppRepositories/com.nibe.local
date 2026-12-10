@@ -353,7 +353,7 @@ test('hot water derives once per snapshot and discards missing sensor readings',
     d.noteTankReading(register('top'), 55);
     d.noteTankReading(register('lower'), 45);
     complete();
-    assert.equal(caps.get(HOTWATER_VOLUME_CAPABILITY), 233.3);
+    assert.equal(caps.get(HOTWATER_VOLUME_CAPABILITY), 210);
     d.noteTankReading(register('top'), 54);
     d.noteTankReading(register('lower'), 46);
     complete();

@@ -4,7 +4,7 @@ import {readFileSync, readdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {
     DEFAULT_INLET_C, MAX_TANK_LITRES, MIN_TANK_LITRES, MIX_C,
-    cleanTankChoice, dayNumber, learnedInletC, usableLitres
+    BORDER_SHARE, TOP_COOLING_K_PER_H, TopPlateau, cleanTankChoice, dayNumber, learnedInletC, usableLitres
 } from '../lib/hotwater';
 import {sProfile} from '../drivers/nibe_s/profile';
 import {
@@ -58,44 +58,60 @@ test('an inlet at or above the mix point is refused rather than dividing by zero
 });
 
 // ---------------------------------------------------------------------------------------
-// The thermocline — why this model replaced a two-layer one
+// The border between hot and cold — measured against a water meter, tasks/hotwater-estimate-bench.md
 // ---------------------------------------------------------------------------------------
 
-// Readings from a real shower on an S1155-16 (2026-08-31 19:35 → 19:41, ~50 L drawn). The lumped
-// model moved 1.0 L across this because the lower sensor was already below the mix point and
-// contributed nothing, so it was out by a factor of ~48. Interpolating the front makes the draw
-// visible while it happens.
-test('a draw in progress is visible, because both sensors count', () => {
-    const V = 175, inlet = 16.6;
-    const start = usableLitres(V, 43.5, 26.5, inlet)!;
-    const end = usableLitres(V, 43.1, 25.2, inlet)!;
-    assert.ok(start - end > 5,
-        `a shower should move the estimate several litres, moved ${(start - end).toFixed(1)}`);
-    // The lower sensor alone must move it, which is precisely what the lumped model could not do.
-    assert.ok(usableLitres(V, 43.5, 26.5, inlet)! > usableLitres(V, 43.5, 22.0, inlet)!,
-        'a colder tank bottom must mean less hot water, even with the top unchanged');
-});
-
-// The lumped model held a fixed share of the tank at the top sensor's temperature, so that share
-// vanished in ONE STEP as the sensor crossed 40 °C — 61.5 L to zero, which drew on the owner's
-// Insights chart as a vertical drop and read as the app breaking.
-test('the estimate decays to zero smoothly as the tank passes the mix point', () => {
-    const V = 175, inlet = 16.6, bottom = 20.2;
-    const path = [41.0, 40.6, 40.3, 40.1, 40.0].map((t) => usableLitres(V, t, bottom, inlet)!);
+// A draw pushes the border up from the bottom. While it is below BT6 the lower sensor sees it
+// coming, and the figure falls with BT6; once past, the border is held at BORDER_SHARE.
+test('a draw is visible while the border rises to the lower sensor', () => {
+    const V = 175, inlet = 10;
+    const path = [50, 45, 40, 35, 30].map((bt6) => usableLitres(V, 50, bt6, inlet)!);
     for (let i = 1; i < path.length; i++)
-        assert.ok(path[i] <= path[i - 1], 'must fall monotonically toward the mix point');
-    assert.ok(path[path.length - 2] < 2,
-        `just above 40 °C only a sliver should remain, got ${path[path.length - 2].toFixed(1)}`);
-    assert.equal(usableLitres(V, 40.0, bottom, inlet), 0);
-    // Reaching zero is correct: below 40 °C there is no 40 °C shower left in the tank.
-    assert.equal(usableLitres(V, 39.7, bottom, inlet), 0);
+        assert.ok(path[i] < path[i - 1], `BT6 falling must mean less hot water: ${path.map((x) => x.toFixed(0))}`);
+    near(path[0], V * 40 / 30, 0.1, 'a uniform tank counts whole');
+    // Past BT6 (θ6 < 0.5) the border sits at BORDER_SHARE: the top part at BT7's temperature.
+    near(usableLitres(V, 50, 20, inlet)!, V * (1 - BORDER_SHARE) * 40 / 30, 0.1, 'border held');
 });
 
-test('a fully hot tank uses its mean temperature, not just the top', () => {
-    // Both sensors above the mix point: the whole tank counts.
-    const even = usableLitres(175, 55, 55, 10)!;
-    const skewed = usableLitres(175, 58, 52, 10)!;
-    near(skewed, even, 0.01, 'the mean of 58 and 52 is 55');
+// The straight line between the sensors that this replaced counted water between them as
+// lukewarm, so on the meter it read a draw late and then fell to near zero with half the tank
+// still hot. A cooler bottom must not shave the top: water above the border is at BT7.
+test('water above the border counts at the top temperature, water below 40 °C not at all', () => {
+    const V = 175, inlet = 10;
+    near(usableLitres(V, 55, 20, inlet)!, V * (1 - BORDER_SHARE) * 45 / 30, 0.1, 'top part at BT7');
+    near(usableLitres(V, 55, 14, inlet)!, usableLitres(V, 55, 20, inlet)!, 0.01,
+        'once the border is past BT6, BT6 settling lower changes nothing');
+});
+
+// With BT6 cold, BT7 falling off the temperature it held after the last run means the border has
+// reached the top. The figure ramps to zero as BT7 falls to 40, rather than dropping in one step,
+// which on the owner's Insights chart reads as the app breaking.
+test('the estimate ramps to zero as the top falls from its plateau to 40 °C', () => {
+    const V = 175, inlet = 16.6, bottom = 20.2, plateau = 50;
+    const path = [50, 48, 45, 42, 41, 40.5, 40.1, 40.0].map((t) => usableLitres(V, t, bottom, inlet, plateau)!);
+    for (let i = 1; i < path.length; i++)
+        assert.ok(path[i] < path[i - 1], `must fall toward the mix point: ${path.map((x) => x.toFixed(1))}`);
+    const fine = Array.from({length: 101}, (_, k) => usableLitres(V, 50 - k * 0.1, bottom, inlet, plateau)!);
+    for (let i = 1; i < fine.length; i++)
+        assert.ok(fine[i - 1] - fine[i] < 5, `no step at ${(50 - i * 0.1).toFixed(1)} °C`);
+    assert.equal(usableLitres(V, 39.7, bottom, inlet, plateau), 0, 'below 40 °C there is no shower left');
+    // The first half kelvin of a fall is ordinary cooling, not the border.
+    near(usableLitres(V, 49.6, bottom, inlet, plateau)!, usableLitres(V, 49.6, bottom, inlet)!, 0.01, 'margin');
+    // A tank topped barely above 40 keeps half its headroom as the margin, so it ramps too.
+    const low = Array.from({length: 11}, (_, k) => usableLitres(V, 41 - k * 0.1, bottom, inlet, 41)!);
+    for (let i = 1; i < low.length; i++)
+        assert.ok(low[i - 1] - low[i] < 25, `a low tank ramps too: ${low.map((x) => x.toFixed(1))}`);
+});
+
+test('the plateau resets while heating, and falls no faster than an idle tank cools', () => {
+    const H = 3_600_000, p = new TopPlateau();
+    assert.equal(p.feed(0, 52, true), 52);
+    assert.equal(p.feed(H, 51.5, false), 52 - TOP_COOLING_K_PER_H, 'ordinary cooling tracks the decay');
+    assert.equal(p.feed(H + 60_000, 45, false), 52 - TOP_COOLING_K_PER_H * (H + 60_000) / H,
+        'a draw leaves the plateau where it was, so the fall shows');
+    assert.equal(p.feed(2 * H, 55, false), 55, 'the top never sits above its plateau');
+    assert.equal(p.feed(2 * H + 1, null, false), 55, 'a missed read changes nothing');
+    assert.equal(p.feed(3 * H, 50, true), 50, 'a run starts it again');
 });
 
 // ---------------------------------------------------------------------------------------
@@ -199,7 +215,7 @@ test('days outside the window stop counting, so a warmer supply can push it back
 // numerator and the estimate goes UP. The observed minimum is at or above the true inlet, so the
 // bias is optimistic — which is why the upper clamp is load-bearing, not a sanity check.
 test('over-estimating the inlet inflates the answer, so the clamp matters', () => {
-    assert.ok(usableLitres(175, 56, 38, 12)! > usableLitres(175, 56, 38, 8)!);
+    assert.ok(usableLitres(175, 56, 56, 12)! > usableLitres(175, 56, 56, 8)!);
     assert.equal(learnedInletC([{day: 1, minC: 22}], 1), null,
         'a tank that is never drawn down is not reporting the mains');
     assert.equal(learnedInletC([{day: 1, minC: 19}], 1), 19, 'a plausible mains figure is kept');

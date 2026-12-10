@@ -19,7 +19,7 @@ import {
 import {ALARM_SOURCE_URL, alarmAdvice, alarmDescription} from './alarms';
 import {
     ColdSample, COLD_WINDOW_DAYS, DEFAULT_INLET_C, MAX_TANK_LITRES, MIN_TANK_LITRES, MIX_C,
-    dayNumber, learnedInletC, usableLitres
+    TopPlateau, dayNumber, learnedInletC, usableLitres
 } from './hotwater';
 import {HotwaterRun, HotwaterRunRecorder, formatHotwaterDay} from './hotwater-runs';
 import type {LocalizedText, ModelProfile} from './profile';
@@ -703,12 +703,15 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
 
     // --- Hot water available, in litres -------------------------------------------------
     //
-    // Two cached sensor readings and the tank the user picked. That is the entire state: an earlier
+    // Two cached sensor readings, the top sensor's plateau since the last run, and the tank the
+    // user picked. That is the entire state: an earlier
     // design also watched the pump's delivered-energy counter across charge cycles to measure the
     // tank and how it divides between the sensors, and neither survived contact with hardware — see
     // lib/hotwater.ts and docs/hot-water-estimate.md.
     private tankTopC: number | null = null;
     private tankLowerC: number | null = null;
+    // BT7 since the last hot water run, for the ramp to empty (lib/hotwater.ts).
+    private topPlateau = new TopPlateau();
     private lastPublishedLitres: number | null = null;
     // Hot water runs and the day's range of the litres figure, for the daily log line that lets a
     // diagnostic report calibrate the estimate for another tank (lib/hotwater-runs.ts). Memory
@@ -813,7 +816,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
             this.setCapabilityValue(HOTWATER_VOLUME_CAPABILITY, null).catch(this.error);
             return;
         }
-        const available = usableLitres(litres, this.tankTopC, this.tankLowerC, inletC);
+        const available = usableLitres(litres, this.tankTopC, this.tankLowerC, inletC, this.topPlateau.get());
         if (available === null)
             return;
         const rounded = Math.round(available * 10) / 10;
@@ -1187,10 +1190,15 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
 
     // One poll into the run recorder. Skipped when the priority did not read: without it a pause
     // in the readings would look like the end of a run.
-    private recordHotwaterRun(readNames: Set<string>) {
+    private hotwaterHeating(readNames: Set<string>): boolean | undefined {
         const priority = this.profile.role.priorityRegisterName;
         const raw = priority && readNames.has(priority) ? this.connection?.lastRawFor(priority) : undefined;
-        if (raw === undefined)
+        return raw === undefined ? undefined : this.profile.role.priorityToRole[raw] === 'hotwater';
+    }
+
+    private recordHotwaterRun(readNames: Set<string>) {
+        const running = this.hotwaterHeating(readNames);
+        if (running === undefined)
             return;
         const counterName = this.profile.role.producedRegisterForRole.hotwater;
         const counterRaw = counterName && readNames.has(counterName)
@@ -1199,7 +1207,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
             ? undefined : toNumericValue(this.profile.registerByName[counterName!], counterRaw);
         const run = this.hotwaterRuns.feed({
             at: Date.now(),
-            running: this.profile.role.priorityToRole[raw] === 'hotwater',
+            running,
             topC: this.tankTopC,
             lowerC: this.tankLowerC,
             counterKwh: counterKwh ?? null,
@@ -1558,6 +1566,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         if (tank && this.role === 'hotwater') {
             if (!readNames.has(tank.topRegister)) this.tankTopC = null;
             if (!readNames.has(tank.lowerRegister)) this.tankLowerC = null;
+            this.topPlateau.feed(Date.now(), this.tankTopC, this.hotwaterHeating(readNames) ?? false);
             this.updateHotwaterVolume();
             this.recordHotwaterRun(readNames);
         }

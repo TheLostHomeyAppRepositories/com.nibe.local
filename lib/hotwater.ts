@@ -32,29 +32,29 @@ export const MAX_TANK_LITRES = 1000;
 
 // Litres of 40 °C water available, from the tank's size and its two temperature sensors.
 //
-// THE THERMOCLINE IS INTERPOLATED BETWEEN THE SENSORS rather than each sensor being lumped into a
-// fixed share of the tank. That distinction is the whole model, and it was arrived at by watching
-// the lumped version fail on live hardware in two ways:
+// A SHARP BORDER between hot water above and cold below, which is what a stratified tank is: hot
+// leaves from the top, cold enters at the bottom, and the two barely mix. Measured against a water
+// meter on a VPB 200 (tasks/hotwater-estimate-bench.md) it is out by about 14 L across a draw and
+// 22 L before a run, where the earlier model, a straight line between the two sensors, was out by
+// 72 and 65 L: that line put lukewarm water between the sensors, so a shower barely moved it until
+// the lower sensor had already gone cold, and then it fell to near zero with half a tank still hot.
 //
-//   - It could not see a draw. Hot water leaves from the TOP and cold enters the BOTTOM, so the
-//     lower sensor collapses while the upper one stays hot until the front reaches it. With the
-//     lower sensor already below the mix point and contributing nothing, a real shower moved the
-//     estimate 1.0 L while roughly 50 L left the tank — out by a factor of 48.
-//   - It was DISCONTINUOUS at the mix point. Holding a fixed share of the tank at the upper
-//     sensor's temperature means that share vanishes in one step as that sensor crosses 40 °C:
-//     61.5 L at BT7 40.1, zero at BT7 40.0. On the owner's Insights chart that drew as a vertical
-//     drop to zero, which reads as the app breaking.
-//
-// Interpolating fixes both, and needs no parameter: as the upper sensor approaches 40 °C the
-// fraction of the tank above 40 shrinks toward nothing, so the figure decays to zero smoothly, and
-// it responds to BOTH sensors continuously so a draw is visible while it happens. It also drops the
-// guessed upper-share constant the lumped model needed, which was the single largest source of
-// error in the whole estimate (moving it 0.25 -> 0.45 swung the answer ~57 %).
-//
-// Reaching zero is correct, not a failure: once the hottest water in the tank is below 40 °C there
-// is genuinely no 40 °C shower left in it. What was wrong before was arriving there in one jump.
+// θ6 = how hot the lower sensor (BT6) is, from 0 at the inlet to 1 at the top sensor (BT7):
+//   - θ6 ≥ 0.5: the border is still below BT6 and rising toward it as water is drawn, at
+//     b = 2·B·(1 − θ6) of the volume from the bottom (0 with BT6 as hot as BT7, B as it reaches it).
+//   - θ6 < 0.5: the border has passed BT6, and two sensors cannot see where it went. It is held at
+//     B, which is where the meter put it on average. This is the estimate's one parameter.
+//   - Then, with BT6 cold, BT7 falling off the temperature it held after the last run means the
+//     border has reached the top: the figure ramps to zero as BT7 falls toward 40 °C. A tank only
+//     just above 40 keeps a margin of half its headroom (at most 0.5 K) so the ramp cannot jump.
+//     That needs the top temperature since the last run, `plateauC` (TopPlateau below); without it
+//     the ramp starts from the current BT7, which only delays it.
+// Everything above the border counts at BT7's temperature, everything below at BT6's, and water
+// below 40 °C counts nothing. Once the hottest water is below 40 °C there is no 40 °C shower left.
+export const BORDER_SHARE = 0.45;
+
 export function usableLitres(
-    litres: number, topC: number, lowerC: number, inletC = DEFAULT_INLET_C
+    litres: number, topC: number, lowerC: number, inletC = DEFAULT_INLET_C, plateauC?: number | null
 ): number | null {
     const span = MIX_C - inletC;
     // An inlet at or above the mix point makes the ratio meaningless (and divides by zero).
@@ -62,16 +62,44 @@ export function usableLitres(
         || !Number.isFinite(topC) || !Number.isFinite(lowerC))
         return null;
     const hot = Math.max(topC, lowerC);
-    const cold = Math.min(topC, lowerC);
     if (hot <= MIX_C)
         return 0;
-    // Above the mix point everywhere: the whole tank counts, at its mean temperature. Otherwise the
-    // front lies between the sensors, and a linear profile puts it here — which is the honest use
-    // of two data points, and far closer to a real moving thermocline than two isothermal lumps.
-    const wholeTankIsHot = cold >= MIX_C;
-    const above = wholeTankIsHot ? 1 : (hot - MIX_C) / (hot - cold);
-    const mean = wholeTankIsHot ? (hot + cold) / 2 : (hot + MIX_C) / 2;
-    return litres * above * (mean - inletC) / span;
+    const f40 = (t: number) => (t > MIX_C ? (t - inletC) / span : 0);
+    const theta6 = Math.min(1, Math.max(0, (lowerC - inletC) / (topC - inletC)));
+    let border = theta6 >= 0.5 ? 2 * BORDER_SHARE * (1 - theta6) : BORDER_SHARE;
+    const top = Math.max(topC, Number.isFinite(plateauC) ? plateauC! : topC);
+    const margin = Math.min(0.5, Math.max(0, (top - MIX_C) / 2));
+    if (theta6 < 0.5 && top - MIX_C - margin > 0) {
+        const fallen = Math.min(1, Math.max(0, (top - topC - margin) / (top - MIX_C - margin)));
+        border += (1 - border) * fallen;
+    }
+    return litres * ((1 - border) * f40(hot) + (theta6 >= 0.5 ? 0 : border * f40(lowerC)));
+}
+
+// The top sensor's temperature since the last hot water run: reset to BT7 while the pump heats hot
+// water, then allowed to fall no faster than an idle tank cools (0.25-0.5 K/h measured, median
+// 0.34). A faster fall is hot water leaving, which is what usableLitres needs to tell apart. After
+// an app restart it starts again from the current BT7, which can only delay the ramp to empty.
+export const TOP_COOLING_K_PER_H = 0.4;
+
+export class TopPlateau {
+    private plateauC: number | null = null;
+    private at = 0;
+
+    feed(at: number, topC: number | null, heating: boolean): number | null {
+        if (topC === null || !Number.isFinite(topC))
+            return this.plateauC;
+        if (heating || this.plateauC === null)
+            this.plateauC = topC;
+        else
+            this.plateauC = Math.max(topC, this.plateauC - TOP_COOLING_K_PER_H * Math.max(0, at - this.at) / 3_600_000);
+        this.at = at;
+        return this.plateauC;
+    }
+
+    get(): number | null {
+        return this.plateauC;
+    }
 }
 
 // --- The tank the user picked -----------------------------------------------------------
