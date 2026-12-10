@@ -4,7 +4,7 @@
 any release that touches the formula, the calibration, the tank catalogue or the sensor mapping.
 [docs/FAQ.md](FAQ.md) carries the user-facing version and links here.
 
-Last verified against the code: **1.5.9**.
+Last verified against the code: **1.5.8**.
 
 ## The problem
 
@@ -66,7 +66,7 @@ unit label. So it is measured.
 **A third sensor, BT5 (address 2014), is listed for this family and does not answer on an S1155.**
 It was probed directly. If a model does have it, the same maths extends to three layers.
 
-## The model: a sharp border (since 1.5.9)
+## The model: a sharp border (since 1.5.8)
 
 ```
 θ6     = (BT6 − inlet) / (BT7 − inlet), clamped 0..1      how hot the lower sensor is
@@ -92,7 +92,7 @@ in the daily log line (since 1.5.8), so a diagnostic report from another tank ca
 **Measured against a water meter**, 13.5 days on a VPB 200 (each day scored with B fitted on the
 other days):
 
-| | Interpolated (1.1 – 1.5.8) | Sharp border (1.5.9) |
+| | Interpolated (1.1 – 1.5.7) | Sharp border (1.5.8) |
 |---|---|---|
 | Error across a draw that passes BT6 | 72.5 L | **13.9 L** |
 | Error just before a hot water run | 64.6 L | **21.8 L** |
