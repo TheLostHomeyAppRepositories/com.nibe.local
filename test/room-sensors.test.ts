@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import {sProfile} from '../drivers/nibe_s/profile';
 import {Selection, isRegisterEnabled} from '../lib/registers';
-import {SENSOR_CAPABILITIES, dropMovedSensors, heatingSlotCapabilities, sensorDeviceId, slotRegisters, slotValue, validSlot} from '../lib/room-sensors';
+import {SENSOR_CAPABILITIES, SENSOR_CAPABILITY_OPTIONS, dropMovedSensors, heatingSlotCapabilities, sensorDeviceId, slotRegisters, slotValue, validSlot} from '../lib/room-sensors';
 
 const root = path.join(__dirname, '..');
 const config = sProfile.roomSensors!;
@@ -118,4 +118,12 @@ test('room sensor copy exists in all six languages, in both locale layers', () =
     }
     for (const key of used)
         assert.ok(expected.includes(key), key);
+});
+
+test('sensor devices show one decimal, in pairing and in the compose file alike', () => {
+    const compose = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'drivers', 'nibe_s_sensor', 'driver.compose.json'), 'utf8'));
+    for (const name of SENSOR_CAPABILITIES) {
+        assert.deepEqual(SENSOR_CAPABILITY_OPTIONS[name], {decimals: 1}, name);
+        assert.deepEqual(compose.capabilitiesOptions?.[name], SENSOR_CAPABILITY_OPTIONS[name], name);
+    }
 });

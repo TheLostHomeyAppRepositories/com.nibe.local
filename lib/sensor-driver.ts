@@ -5,7 +5,7 @@ import {Driver} from 'homey';
 import PairSession from 'homey/lib/PairSession';
 import {existingConnection} from './connection';
 import {ModelProfile} from './profile';
-import {SENSOR_CAPABILITIES, heatingSlotCapabilities, sensorDeviceId} from './room-sensors';
+import {SENSOR_CAPABILITIES, SENSOR_CAPABILITY_OPTIONS, heatingSlotCapabilities, sensorDeviceId} from './room-sensors';
 import {roleOf} from './roles';
 
 export interface PairingSensor {
@@ -99,7 +99,8 @@ export abstract class NibeSensorDriver extends Driver {
                     data: {id, slot},
                     settings: {address: host},
                     store: {transport: {port: store.port, unitId: store.unitId, addressMode: store.addressMode}},
-                    capabilities: SENSOR_CAPABILITIES
+                    capabilities: SENSOR_CAPABILITIES,
+                    capabilitiesOptions: SENSOR_CAPABILITY_OPTIONS
                 }});
             }
             this.log(`Room sensors on ${host}: ${found.length} found, ${pump.sensors.length} not added yet`
