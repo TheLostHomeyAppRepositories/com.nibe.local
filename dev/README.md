@@ -20,6 +20,7 @@ its connection while a probe runs** and reconnects by itself afterwards.
 | `probe-power-split.mjs` | should per-function energy integrate 2166 or 2305 |
 | `probe-energylog.mjs` | what the energy-log block (2283-2305) means, and can it replace the allocator |
 | `analyse-energylog.mjs` | hour by hour, does the pump's own per-function split add up to its own total (reads a `homey app run` log, not the pump) |
+| `hw-estimate-bench.mjs` | which hot water (V40) model matches a house water meter and run energy (reads a 1-minute tank trace, not the pump); see `tasks/hotwater-estimate-bench.md` |
 
 **Why these are probes and not registers.** A probe reads things the app has no reason to poll —
 configuration, permits, ladders, alternate addresses. Adding a register to answer a one-off
