@@ -306,5 +306,13 @@
     "de": "Features: Raumeinheiten und Funk-Raumfühler von Wärmepumpen der S-Serie kannst du als eigene Geräte hinzufügen, mit Temperatur und Luftfeuchtigkeit, in dem Raum, in dem sie hängen. Füge sie unter Gerät hinzufügen → Nibe Live → Raumfühler hinzu. Ein Fühler, der auf deinem Heizungsgerät angezeigt wird, wechselt beim Neustart der App zu seinem neuen Gerät.",
     "no": "Features: Romenheter og trådløse romfølere på varmepumper i S-serien kan legges til som egne enheter, med temperatur og luftfuktighet, i rommet der de henger. Legg dem til under Legg til enhet → Nibe Live → Romføler. En føler som vises på Varme-enheten din, flyttes til sin nye enhet når appen starter på nytt.",
     "da": "Features: Rumenheder og trådløse rumfølere på varmepumper i S-serien kan tilføjes som egne enheder, med temperatur og luftfugtighed, i det rum, hvor de hænger. Tilføj dem under Tilføj enhed → Nibe Live → Rumføler. En føler, der vises på din Varme-enhed, flytter til sin nye enhed, når appen genstarter."
+  },
+  "1.5.8": {
+    "en": "Tweaks: Diagnostic reports now list each time your heat pump heated hot water that day. This helps tune the hot water estimate for other tank models. Nothing changes on your devices.",
+    "sv": "Tweaks: Diagnostikrapporter listar nu varje gång värmepumpen värmt varmvatten under dagen. Det hjälper till att anpassa varmvattenuppskattningen för andra tankmodeller. Inget ändras på dina enheter.",
+    "nl": "Tweaks: Diagnoserapporten tonen nu elke keer dat je warmtepomp die dag warm water heeft verwarmd. Zo kan de warmwaterschatting worden afgestemd op andere boilermodellen. Er verandert niets aan je apparaten.",
+    "de": "Tweaks: Diagnoseberichte listen jetzt jedes Aufheizen des Warmwassers durch deine Wärmepumpe an diesem Tag auf. Das hilft, die Warmwasserschätzung für andere Speichermodelle abzustimmen. An deinen Geräten ändert sich nichts.",
+    "no": "Tweaks: Diagnoserapporter viser nå hver gang varmepumpen har varmet varmtvann i løpet av dagen. Det hjelper med å tilpasse varmtvannsestimatet til andre tankmodeller. Ingenting endres på enhetene dine.",
+    "da": "Tweaks: Diagnoserapporter viser nu hver gang varmepumpen har opvarmet varmt vand i løbet af dagen. Det hjælper med at tilpasse varmtvandsestimatet til andre tankmodeller. Intet ændres på dine enheder."
   }
 }
