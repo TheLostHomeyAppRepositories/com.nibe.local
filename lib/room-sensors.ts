@@ -7,6 +7,12 @@ import {Dir, Register, Selection, toNumericValue} from './registers';
 // What every Room sensor device carries: official types, so Homey's zone climate and its own
 // Flow cards see them.
 export const SENSOR_CAPABILITIES = ['measure_temperature', 'measure_humidity'];
+// The pump reports both in tenths, as Heating's old slot capabilities showed them. Without this,
+// Homey shows a whole-degree temperature as "21 °C" (jppun, 1.5.7).
+export const SENSOR_CAPABILITY_OPTIONS: Record<string, {decimals: number}> = {
+    measure_temperature: {decimals: 1},
+    measure_humidity: {decimals: 1}
+};
 
 export type RoomSensorConfig = NonNullable<ModelProfile['roomSensors']>;
 

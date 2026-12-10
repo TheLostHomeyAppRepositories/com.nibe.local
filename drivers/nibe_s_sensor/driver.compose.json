@@ -12,6 +12,14 @@
     "measure_temperature",
     "measure_humidity"
   ],
+  "capabilitiesOptions": {
+    "measure_temperature": {
+      "decimals": 1
+    },
+    "measure_humidity": {
+      "decimals": 1
+    }
+  },
   "images": {
     "small": "/drivers/nibe_s_sensor/assets/images/small.png",
     "large": "/drivers/nibe_s_sensor/assets/images/large.png",

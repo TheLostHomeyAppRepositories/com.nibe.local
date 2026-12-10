@@ -5,7 +5,7 @@ import Homey from 'homey';
 import {ConnectionProblem, POLL_SECONDS_DEFAULT, PumpConnection, PumpSubscriber, Transport} from './connection';
 import {ModelProfile} from './profile';
 import {Register} from './registers';
-import {SENSOR_CAPABILITIES, SlotRegisters, slotRegisters, slotValue, validSlot} from './room-sensors';
+import {SENSOR_CAPABILITIES, SENSOR_CAPABILITY_OPTIONS, SlotRegisters, slotRegisters, slotValue, validSlot} from './room-sensors';
 
 // A unit whose temperature has not answered for this long is shown unavailable. The pump keeps
 // answering for a unit that stopped reporting, as far as measured, so this only catches a slot
@@ -42,9 +42,11 @@ export abstract class NibeSensorDevice extends Homey.Device implements PumpSubsc
             return;
         }
         this.slot = slotRegisters(config, slot);
-        for (const name of SENSOR_CAPABILITIES)
+        for (const name of SENSOR_CAPABILITIES) {
             if (!this.hasCapability(name))
                 await this.addCapability(name).catch(this.error);
+            await this.ensureOptions(name);
+        }
         this.log(`Room sensor: slot ${slot + 1} (registers ${this.slot.temperature.address}/`
             + `${this.slot.humidity.address}) on ${this.host()}`);
         this.connection = PumpConnection.get(this.host(), this.profile, this.transport());
@@ -58,6 +60,23 @@ export abstract class NibeSensorDevice extends Homey.Device implements PumpSubsc
         } else {
             await this.setStoreValue('started', true).catch(this.error);
         }
+    }
+
+    // Devices paired on 1.5.7 have no options stored; set them once. getCapabilityOptions()
+    // throws for an instance without options, which also means "set them".
+    private async ensureOptions(name: string) {
+        const wanted = SENSOR_CAPABILITY_OPTIONS[name];
+        if (!wanted || !this.hasCapability(name))
+            return;
+        let current: Record<string, unknown> | null = null;
+        try {
+            current = this.getCapabilityOptions(name) ?? {};
+        } catch {
+            current = null;
+        }
+        if (current && current.decimals === wanted.decimals)
+            return;
+        await this.setCapabilityOptions(name, wanted).catch(this.error);
     }
 
     private heatingDevices(): any[] {
