@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert';
-import {HotwaterRunRecorder, RUN_END_GAP_MS, RunSample, formatHotwaterDay} from '../lib/hotwater-runs';
+import {HotwaterRun, HotwaterRunRecorder, RUN_END_GAP_MS, RunSample, formatHotwaterDay, runCalibration} from '../lib/hotwater-runs';
 
 const MIN = 60_000;
 const T0 = Date.UTC(2026, 11, 9, 5, 0);
@@ -95,7 +95,7 @@ test('the day line carries what calibration needs, in local time', () => {
     const line = formatHotwaterDay({tankId: 'vpb200', litres: 175, inletC: 8.4,
         shownMinL: 62.3, shownMaxL: 215.4, runs: [run]}, 'Europe/Stockholm');
     assert.strictEqual(line, 'Hot water day: tank vpb200 175 L, inlet 8.4 °C, shown 62–215 L, '
-        + '1 complete run: 06:03 30 min, BT6/BT7 15.0/45.0 → 48.0/49.0, BT6 min 15.0, 4.2 kWh, showed 110 L');
+        + '1 complete run: 06:03 30 min, BT6/BT7 15.0/45.0 → 48.0/49.0, BT6 min 15.0, 4.2 kWh, showed 110 L, implies B 0.33');
     assert.match(formatHotwaterDay({tankId: 'none', litres: 175, inletC: 10, shownMinL: null,
         shownMaxL: null, runs: []}, 'UTC'), /shown none, 0 complete runs$/);
 });
@@ -106,4 +106,38 @@ test('a line after an app start, or at a stop, says what it covers', () => {
         /^Hot water day \(since app start 13:02\): tank vpb200/);
     assert.match(formatHotwaterDay(day, 'UTC', 'Hot water so far today (app stopping)'),
         /^Hot water so far today \(app stopping\): tank/);
+});
+
+const run = (over: Partial<HotwaterRun>): HotwaterRun => ({startAt: T0, minutes: 30,
+    before: {topC: 45, lowerC: 15}, after: {topC: 49, lowerC: 48}, lowerMinC: 15, kwh: 4.2, litresShown: 110, ...over});
+
+test('a run from a hot top and a cold lower sensor implies where the border was', () => {
+    // 175 L, inlet 8.4: 222 L after, 71 L missing at ratio 1.6, a 14 L front -> 136 of 203 L
+    assert.deepStrictEqual(runCalibration(run({}), 175, 8.4), {impliedB: 0.33});
+    // a higher counter ratio means less was missing, so the border sat lower
+    assert.ok(runCalibration(run({}), 175, 8.4, 2).impliedB! < 0.33);
+});
+
+test('a run from an empty tank measures the counter ratio instead', () => {
+    // means 14.5 -> 48.5 °C on 175 L: the tank took 6.9 kWh
+    assert.deepStrictEqual(runCalibration(run({before: {topC: 20, lowerC: 9}, lowerMinC: 9, kwh: 11.1}), 175, 8.4),
+        {counterRatio: 1.6});
+});
+
+test('a run with a draw during it, or a warm lower sensor, gives nothing', () => {
+    assert.deepStrictEqual(runCalibration(run({lowerMinC: 12}), 175, 8.4), {});
+    assert.deepStrictEqual(runCalibration(run({before: {topC: 45, lowerC: 30}}), 175, 8.4), {});
+});
+
+test('"after" is read about 3 minutes after the run, not at its first idle sample or after a later draw', () => {
+    const rec = new HotwaterRunRecorder();
+    const s = (at: number, running: boolean, lowerC: number, topC: number): RunSample =>
+        ({at, running, topC, lowerC, counterKwh: 1000 + (running ? 1 : 4), litresShown: 100});
+    let out = rec.feed(s(T0, false, 15, 45));
+    for (let m = 1; m <= 20; m++) out = rec.feed(s(T0 + m * MIN, true, 40, 48)) ?? out;
+    const tail: [number, number][] = [[47, 48.5], [47.5, 49], [48, 49.5], [48.2, 49.6], [30, 49.6], [25, 49.6]];
+    let done: HotwaterRun | null = null;
+    tail.forEach(([lo, top], k) => { done = rec.feed(s(T0 + (21 + k) * MIN, false, lo, top)) ?? done; });
+    assert.ok(done);
+    assert.deepStrictEqual((done as HotwaterRun).after, {topC: 49.6, lowerC: 48.2});
 });
