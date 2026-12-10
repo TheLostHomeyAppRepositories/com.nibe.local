@@ -2,7 +2,7 @@
 // Benchmark hot water (V40 litres) estimate models against a house water meter and run energy.
 //
 //   node dev/hw-estimate-bench.mjs <trace.jsonl> [--tank 175] [--mix 39] [--gain 1.6] [--front 33]
-//        [--events] [--series out.csv] [--refs out.csv] [--falls out.csv] [--pre out.csv] [--scores out.csv]
+//        [--events] [--hold] [--series out.csv] [--refs out.csv] [--falls out.csv] [--pre out.csv] [--scores out.csv]
 //
 // The trace is the 1-minute logger format: {t, bt6, bt7, heat, prio, hz, litres, water, flow}, t in UTC.
 // The meter (water) counts ALL house water, hot and cold, and the heat counter is the pump's own.
@@ -274,7 +274,7 @@ function holdUp(inner) {
         last = v; return v;
     };
 }
-const FAM = { // F, G, H, I: pass 3 (10 Dec), see the doc
+const FAM = { // F, G, H, I: pass 3 (10 Dec), all rejected, see the doc
     'I one value + run hold': family(gridB, (prm) => holdUp(sharp({h6: prm.B, bh: prm.B}))),
     'H one value, no BT7 fall': family(gridB, (prm) => sharp({h6: prm.B, bh: prm.B, noDrop: true})),
     'F h6 + bh free': family(gridF, (prm) => sharp(prm)),
@@ -324,6 +324,46 @@ for (const [name, fam] of Object.entries(FAM)) {
     console.log(name.padEnd(24) + `${f1(mae(ce))} / ${f1(mean(ce))}`.padEnd(16) + f1(fl.slope).padEnd(7) + fl.r.toFixed(2).padEnd(6) +
         `${f1(mae(pe))} / ${f1(mean(pe))}`.padEnd(18) + f1(mae(h.empty.map((x) => x.model - x.truth))).padEnd(11) +
         f1(s.chargeDrop).padEnd(13) + f1(s.emptyJump).padEnd(12) + f1(s.idleRise).padEnd(13) + spread);
+}
+
+if (args.includes('--hold')) {
+    // What the run hold (I) costs: per run, the metered water used during it, the most the held
+    // litres stood above the unheld (B), how long they stood more than 10 L above, and whether
+    // they agree again once the run ends.
+    const b = RESULT['B sharp, one value'].member.series, h = RESULT['I one value + run hold'].member.series;
+    console.log('\n== run hold vs none, per run (local). over = held minus unheld litres');
+    console.log('start             min  water L  max over  min >10 L over  over 3 min after  dip unheld');
+    let n = 0, hidden = 0;
+    const dips = [];
+    for (const c of charges) {
+        const water = rows[c.end].water - rows[c.start].water;
+        let maxOver = 0, minutes = 0;
+        for (let i = c.start; i <= c.end; i++) {
+            const over = h[i] - b[i];
+            maxOver = Math.max(maxOver, over);
+            if (over > 10) minutes++;
+        }
+        const after = Math.min(N - 1, c.end + 3);
+        n++; if (maxOver > 10) hidden++;
+        // the dip the hold removes: how far the unheld litres fell below the run's start, no water used
+        const start = b[Math.max(0, c.start - 1)];
+        let dip = 0;
+        for (let i = c.start; i <= c.end; i++) dip = Math.max(dip, start - b[i]);
+        if (water <= 5) dips.push(dip);
+        console.log(`${rows[c.start].local}  ${String(c.end - c.start + 1).padStart(3)}  ${String(water).padStart(7)}  ${f1(maxOver).padStart(8)}  ${String(minutes).padStart(14)}  ${f1(h[after] - b[after]).padStart(16)}  ${water <= 5 ? f1(dip).padStart(10) : '         -'}`);
+    }
+    const d = dips.slice().sort((x, y) => x - y);
+    console.log(`runs with no water used: ${d.length}; unheld dip median ${f1(d[Math.floor(d.length / 2)])} L, ${d.filter((x) => x > 5).length} over 5 L, max ${f1(d[d.length - 1])} L`);
+    let worst = {fall: 0};
+    for (const c of charges) for (let i = c.start + 1; i <= c.end; i++)
+        if (rows[i].water === rows[Math.max(0, i - 5)].water && b[i - 1] - b[i] > worst.fall)
+            worst = {fall: b[i - 1] - b[i], i, c};
+    if (worst.i) {
+        const c = worst.c;
+        console.log(`largest one-step fall in a run with the meter still 5 min (the "charge drop" column): ${f1(worst.fall)} L at ${rows[worst.i].local}, `
+            + `run ${rows[c.start].local}, water in the run ${rows[c.end].water - rows[c.start].water} L, in the 15 min before this step ${rows[worst.i].water - rows[Math.max(0, worst.i - 15)].water} L`);
+    }
+    console.log(`${hidden} of ${n} runs held the litres more than 10 L above the unheld value at some point`);
 }
 
 if (args.includes('--events')) {

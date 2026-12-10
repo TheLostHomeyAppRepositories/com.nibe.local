@@ -150,7 +150,9 @@ Notes:
   which is what (c) tried, and (c) lost.
 - **Draws that never reach BT6** are invisible to any two-sensor model until they do. Not scored:
   the meter cannot separate their hot and cold water.
-- **Drop during a run.** BT6 dips as the coil starts. (B) drops 17 L there, today's model 33 L.
+- **Drop during a run.** The column is the largest one-minute fall during a run while the meter
+  stood still for 5 min. For (B) that 17 L is a shower: 30 L were metered in the 15 min before, and
+  the meter had stalled. On runs with no water used, (B) never dips more than 4 L (pass 3).
 - **Last step to zero (37 L)** is an artifact of the 1-minute trace: one case, a 19 L/min bath on
   2 Dec 17:43 took BT7 from 41.6 to 38.3 °C in one sample. The model is continuous in BT7, and the
   app polls every 10 s, so the step it shows is about a sixth of that.
@@ -240,14 +242,17 @@ Variants tested, all leave-one-day-out:
 | (G) hidden border learned from the house's own runs, no lower clamp | 13.6 | 22.2 | 29.7 | no gain |
 | (c) gradual border placed by BT6's settled value | 14.5 | 24.9 | 38.4 | worse, as on the short trace |
 | (H) no BT7-fall term | 16.0 | 19.8 | 101.2 | the litres no longer reach zero gradually |
-| (I) (B) plus a hold: litres never fall during a run | 13.9 | 21.8 | 37.1 | removes the 17 L drop at a run start |
+| (I) (B) plus a hold: litres never fall during a run | 13.9 | 21.8 | 37.1 | removes nothing real, hides showers during runs (below) |
 
 So the before-run error is the limit of two sensors, not a wrong value: with BT6 cold nothing in the
 readings says how far past it the last draws went, and no fixed or learned border does better. The
 37 L step to empty is still the one 2 Dec bath seen at 1-minute resolution (see above).
 
-The hold in (I) needs only the pump's own data. Its cost is not scored: a draw during a run shows
-only when the run ends, because the meter cannot split hot from cold water there.
+**The hold in (I) is rejected** (`--hold` prints the per-run table). The 17 L drop it removes was a
+shower, not the coil: 30 L were metered in the 15 min before that step, and the meter had stalled
+for the last 5. On the 18 runs with no water used, (B) never dips more than 4 L (median 0). What
+the hold does do: on 4 of 34 runs, all with 87–112 L of water used, it kept the litres 37–69 L too
+high for 15–36 minutes, until the run ended.
 
 ## Calibrating other tanks
 
