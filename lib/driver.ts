@@ -937,7 +937,12 @@ export abstract class NibePumpDriver extends Driver {
             .join(', ');
     }
 
-    private candidateGroups(role: Role, recommendations: Recommendations, samples: Record<string, RegisterSample>) {
+    // `samples` is undefined when detection was skipped. Nothing is known about the pump then, so
+    // every capability counts as detected, except an opt-in register, which stays off until
+    // something has read it. The view stores a capability that is not detected as switched off,
+    // so an empty sample map here created devices with almost nothing on them.
+    private candidateGroups(role: Role, recommendations: Recommendations,
+                            samples: Record<string, RegisterSample> | undefined) {
         const lang = this.homey.i18n.getLanguage() as 'en' | 'sv';
         // The pairing picker rebuilds `device.capabilities` from these lists, so this — not
         // deviceTemplate — is what decides the order a paired device ends up storing, and a
@@ -961,7 +966,7 @@ export abstract class NibePumpDriver extends Driver {
                 .map((register) => ({
                     name: register.name,
                     title: this.regToAutofill(register).name,
-                    detected: samples[register.name]?.read ?? false
+                    detected: samples ? (samples[register.name]?.read ?? false) : !register.optIn
                 }));
             // The litres estimate is derived, so it is in no register group and the filter above
             // cannot find it — but the picker REBUILDS device.capabilities from these lists, so a
@@ -972,8 +977,10 @@ export abstract class NibePumpDriver extends Driver {
                 caps.push({
                     name: HOTWATER_VOLUME_CAPABILITY,
                     title: this.extraDisplayTitle(role, HOTWATER_VOLUME_CAPABILITY, lang),
-                    detected: extraCapabilitySupport(
-                        this.profile, role, (name) => samples[name])[HOTWATER_VOLUME_CAPABILITY]
+                    detected: samples
+                        ? extraCapabilitySupport(
+                            this.profile, role, (name) => samples[name])[HOTWATER_VOLUME_CAPABILITY]
+                        : true
                 });
             return caps;
         };
@@ -1011,7 +1018,7 @@ export abstract class NibePumpDriver extends Driver {
 
     private pairingCandidates(ip: string, detection: DetectionResult | null, transport?: PairTransport) {
         const recommendations = detection?.recommendations ?? {};
-        const samples = detection?.samples ?? {};
+        const samples = detection?.samples;
         const paired = new Set(this.getDevices().map((device) => String(device.getData().id)));
         return allRoles
             .filter((role) => !paired.has(`${ip}#${role}`))
@@ -1024,7 +1031,7 @@ export abstract class NibePumpDriver extends Driver {
                     : (roleGroups[role] as GroupId[])
                         .some((group) => group !== 'core' && group !== 'energy'
                             && recommendations[group]?.recommended),
-                device: this.deviceTemplate(ip, role, recommendations, samples, transport,
+                device: this.deviceTemplate(ip, role, recommendations, samples ?? {}, transport,
                                             detection?.addresses ?? {}),
                 groups: this.candidateGroups(role, recommendations, samples),
                 // Only the choices for registers this role owns — the heating device asks which

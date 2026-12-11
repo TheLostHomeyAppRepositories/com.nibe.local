@@ -57,6 +57,7 @@ test('frequent values and allocation are published before a slow background repl
     Object.assign(c, {profile: fProfile, connected: true, polling: false, generation: 1,
         pollDeadlineMs: 1000, priorityRegister: at(43086), powerRegisters: [at(43375), at(43084)],
         unsupportedUntil: new Map(), knownAbsent: new Set(), backgroundAttempted: new Map(), lastRaw: new Map(),
+        writeSeq: 0, writtenAtSeq: new Map(),
         unionRegisters: () => chosen,
         readRegisterRaw: async (r: any) => r.address === 47011
             ? await new Promise<number>((resolve) => { release = resolve; }) : 1,
@@ -96,7 +97,7 @@ test('F single-word controls use FC16 with every address convention', async () =
     for (const base of [0, 40001, 40000]) {
         const c: any = Object.create(PumpConnection.prototype);
         const writes: any[] = [];
-        Object.assign(c, {profile: fProfile, transport: {addressBase: base},
+        Object.assign(c, {profile: fProfile, transport: {addressBase: base}, writeSeq: 0, writtenAtSeq: new Map(),
             withWireAccess: (fn: any) => fn(),
             client: {writeMultipleRegisters: async (...args: any[]) => writes.push(args)}});
         await c.writeRegisterValue(at(47011), 65535);
@@ -295,6 +296,7 @@ test('bounded diagnostic probes follow normal publication and never enter alloca
         diagnosticCapture: capture, readDiagnostics: new Map(),
         pollDeadlineMs: 1000, priorityRegister: at(43086), powerRegisters: [at(43375), at(43084)],
         unsupportedUntil: new Map(), knownAbsent: new Set(), backgroundAttempted: new Map(), lastRaw: new Map(),
+        writeSeq: 0, writtenAtSeq: new Map(),
         unionRegisters: () => [at(43086), at(43375), at(43084)],
         readRegisterRaw: async (r: any, track = true) => {
             if (r === probe) { assert.equal(track, false); events.push('probe'); }
@@ -328,6 +330,7 @@ test('a slow diagnostic probe cannot trip the poll deadline once normal values a
         diagnosticCapture: capture, readDiagnostics: new Map(),
         pollDeadlineMs: 20, priorityRegister: at(43086), powerRegisters: [at(43375), at(43084)],
         unsupportedUntil: new Map(), knownAbsent: new Set(), backgroundAttempted: new Map(), lastRaw: new Map(),
+        writeSeq: 0, writtenAtSeq: new Map(),
         unionRegisters: () => [at(43086), at(43375), at(43084)],
         // The probe answers only after the deadline would have fired, like a candidate that times out.
         readRegisterRaw: async (r: any) => r === probe

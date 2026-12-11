@@ -18,7 +18,7 @@ import {
 } from './roles';
 import {ALARM_SOURCE_URL, alarmAdvice, alarmDescription} from './alarms';
 import {
-    ColdSample, COLD_WINDOW_DAYS, DEFAULT_INLET_C, MAX_TANK_LITRES, MIN_TANK_LITRES, MIX_C,
+    ColdSample, COLD_WINDOW_DAYS, DEFAULT_INLET_C, MAX_TANK_LITRES, MIN_TANK_LITRES, MIX_C, cleanTankChoice,
     TopPlateau, dayNumber, learnedInletC, usableLitres
 } from './hotwater';
 import {HotwaterRun, HotwaterRunRecorder, formatHotwaterDay} from './hotwater-runs';
@@ -249,6 +249,25 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
             + Object.entries(this.profile.renamedRegisters ?? {})
                 .map(([from, to]) => `${from} -> ${to}`).join(', '));
         await this.setStoreValue('selection', migrated).catch(this.error);
+    }
+
+    // Pairing stores the tank choice as the view sent it, and for a catalogue tank that is the id
+    // with no volume: only the driver knows the catalogue. Repair passes through the driver's
+    // validator and pairing does not, so the same validator runs here, where both routes end up.
+    // Without it a catalogue tank picked at pairing had no volume and gave no estimate until a
+    // Repair. Only a choice with no volume is touched: one that has a volume already works, and
+    // must not change because the catalogue did.
+    private async fillTankVolume() {
+        const catalogue = this.profile.hotwaterTank;
+        const selection = this.getSelection();
+        const stored = selection?.hotwater;
+        if (this.role !== 'hotwater' || !catalogue || !stored || typeof stored.litres === 'number')
+            return;
+        const cleaned = cleanTankChoice(stored, catalogue.tanks);
+        if (!cleaned || cleaned.litres === null)
+            return;
+        this.log(`Tank ${cleaned.tankId} chosen at pairing: volume ${cleaned.litres} L`);
+        await this.setStoreValue('selection', {...selection, hotwater: cleaned}).catch(this.error);
     }
 
     // Hand a moved feature group's selection from the device it left to the device it joined
@@ -999,6 +1018,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         // Before anything reads the selection: carry it across any register this model has
         // renamed, so an upgraded device keeps its overrides and its resolved addresses.
         await this.migrateRenamedRegisters();
+        await this.fillTankVolume();
         await this.migrateMovedGroups().catch(this.error);
         if (this.role === 'heating')
             await this.dropMovedRoomSensors().catch(this.error);

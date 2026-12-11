@@ -2,6 +2,7 @@ import {CaptureSummary, DiagnosticCapture} from './diagnostic-capture';
 import {ReadDiagnostic, formatReadDiagnostic} from './read-diagnostics';
 import {frequentRegisterNames, planPoll} from './poll-plan';
 import net from 'net';
+import {performance} from 'perf_hooks';
 import {ModbusTCPClient} from 'jsmodbus';
 import {
     Dir, Register, combineRaw, isAllOnesResponse, isPollable, isUnavailableRaw, signedValue, toNumericValue
@@ -262,6 +263,21 @@ export class PumpConnection {
     private wireLow: WireJob[] = [];
     private wireRunning = false;
 
+    // The other side of the write lane. A poll queues all its reads at once and publishes them
+    // together when the last one answers, so a write that jumped the queue lands between a
+    // register's read and its publication, and the poll then published the value the write had
+    // just replaced: the capability flipped back and forward again, and Flow triggers fired for a
+    // change that never happened. Every write takes the next number here when it is queued; a
+    // poll notes the number when it queues its reads and does not publish a register written since.
+    // A poll that starts after a write was queued reads after it on the wire, so its value is new.
+    private writeSeq = 0;
+    private writtenAtSeq = new Map<number, number>();
+
+    private noteWrite(address: number) {
+        this.writeSeq += 1;
+        this.writtenAtSeq.set(address, this.writeSeq);
+    }
+
     private withWireAccess<T>(fn: () => Promise<T>, lane: WireLane = 'read'): Promise<T> {
         if (!this.connected || this.destroyed)
             return Promise.reject(new Error('Not connected to the heat pump'));
@@ -319,10 +335,15 @@ export class PumpConnection {
         this.backgroundAttempted.clear();
     }
 
-    // Energy integrator state. lastPowerReading is null right after every (re)connect so a
-    // connection gap isn't counted as continuous runtime at whatever power the first poll reads.
+    // Energy integrator state. lastPowerReading is null right after every (re)connect, and while
+    // the address answers only 0xFFFF, so a gap isn't counted as continuous runtime at whatever
+    // power the first poll reads.
+    //
+    // lastPollTime is on the monotonic clock, not Date.now(): the integrator needs elapsed time,
+    // and the wall clock steps when Homey syncs it. A three hour step forward booked 6 kWh at
+    // 2 kW in one poll, and a step back booked negative energy.
     private lastPowerReading: number | null = null;
-    private lastPollTime = Date.now();
+    private lastPollTime = performance.now();
     private loggedUnknownPriority = new Set<number>();
     // Diagnostic: last raw priority we logged a transition for, so the log shows every
     // change (not just idle<->active flips) with its mapped role and the live draw —
@@ -685,7 +706,7 @@ export class PumpConnection {
         this.outageError = undefined;
         this.lastPowerReading = null;
         this.lastPriority = undefined;
-        this.lastPollTime = Date.now();
+        this.lastPollTime = performance.now();
         this.polling = false;
         this.deadPolls = 0;
         this.subscribers.forEach((subscriber) => subscriber.onConnectionUp());
@@ -999,6 +1020,7 @@ export class PumpConnection {
     async writeSingleRegister(address: number, raw: number): Promise<void> {
         if (this.profile.readOnly) throw new Error("This driver is currently read-only.");
         const pdu = address - (this.transport.addressBase ?? this.profile.addressBase ?? 0);
+        this.noteWrite(address);
         try {
             await this.withWireAccess(() => this.client.writeSingleRegister(pdu, raw), 'write');
         } catch (reason: any) {
@@ -1018,6 +1040,7 @@ export class PumpConnection {
     async writeMultipleRegisters(address: number, values: number[]): Promise<void> {
         if (this.profile.readOnly) throw new Error("This driver is currently read-only.");
         const pdu = address - (this.transport.addressBase ?? this.profile.addressBase ?? 0);
+        this.noteWrite(address);
         try {
             await this.withWireAccess(() => this.client.writeMultipleRegisters(pdu, values), 'write');
         } catch (reason: any) {
@@ -1052,6 +1075,7 @@ export class PumpConnection {
             .filter((r) => critical.has(r.name) || !this.onCooldown(r.name))
             .sort((a, b) => Number(critical.has(b.name)) - Number(critical.has(a.name)));
         const {frequent: toPoll, background} = planPoll(this.profile, eligible, this.backgroundAttempted, Date.now());
+        const writeMark = this.writeSeq;
         Promise.all(toPoll.map((register) => this.readRegisterRaw(register))).then(async (raws) => {
             if (generation !== this.generation || !this.connected) return;
             const rawByName = new Map<string, number>();
@@ -1073,6 +1097,9 @@ export class PumpConnection {
                         + 'address is not serving heat pump data. Not publishing values.');
                     this.diagnoseNoData();
                 }
+                // Nothing is measured while this lasts, so the first real power reading must
+                // start a new integration, as it does after a reconnect.
+                this.lastPowerReading = null;
                 this.notifyDown('no_data');
                 return;
             }
@@ -1081,9 +1108,6 @@ export class PumpConnection {
                 this.problem = null;
                 this.subscribers.forEach((subscriber) => subscriber.onConnectionUp());
             }
-            for (const [name, raw] of rawByName)
-                this.lastRaw.set(name, raw);
-
             // Nothing answered at all. Not "this model lacks these registers" — the pump has
             // stopped talking while leaving the TCP connection up, which is what a pump reboot,
             // a Modbus slot taken by myUplink, or a wedged firmware looks like from here.
@@ -1112,6 +1136,17 @@ export class PumpConnection {
                 this.deadPolls = 0;
             }
 
+            // A register written since this poll queued its reads may have been read before the
+            // write. Its value is neither remembered nor published. It stays in rawByName, so it
+            // still counts as read: a missed read means something else to the subscribers.
+            const replaced = new Set(toPoll
+                .filter((register) => register.direction === Dir.Out
+                    && (this.writtenAtSeq.get(register.address) ?? 0) > writeMark)
+                .map((register) => register.name));
+            for (const [name, raw] of rawByName)
+                if (!replaced.has(name))
+                    this.lastRaw.set(name, raw);
+
             // Corrects rawByName itself, before anything below reads it — see the method
             // comment for why this is the one place this decision gets made.
             this.applyEnergyLogPriorityOverride(rawByName);
@@ -1133,7 +1168,7 @@ export class PumpConnection {
             for (const subscriber of this.subscribers)
                 for (const register of subscriber.wantedRegisters().filter(isPollable)) {
                     const raw = rawByName.get(register.name);
-                    if (raw !== undefined)
+                    if (raw !== undefined && !replaced.has(register.name))
                         subscriber.onRegisterRaw(register, raw);
                 }
             const readNames = new Set([...rawByName.keys()].filter((name) => {
@@ -1500,7 +1535,7 @@ export class PumpConnection {
     // pump is currently prioritising, and push the live draw (watts) to the active device and 0
     // to the others. Skipped entirely on models with no power source (fixed-speed F).
     private allocateEnergy(rawByName: Map<string, number>) {
-        const now = Date.now();
+        const now = performance.now();
         const deltaTimeHours = (now - this.lastPollTime) / (1000 * 60 * 60);
 
         const watts = this.totalWatts(rawByName);

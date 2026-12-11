@@ -26,7 +26,9 @@ validate thermal-meter hardware or accuracy. Allocation and COP arithmetic are u
 Unavailable sentinels, negative consumption and non-finite power values are rejected before
 integration. A summed source is usable only when every component is present; otherwise the
 allocator tries its next source. A poll without power resets the integration baseline, so the
-first recovered reading establishes a reference instead of bridging the gap.
+first recovered reading establishes a reference instead of bridging the gap. The same reset
+applies while the address answers only 0xFFFF to every register. Elapsed time comes from a
+monotonic clock, so a correction of Homey's wall clock between two polls adds or removes no energy.
 
 Disconnects reset each function's produced-energy reference as well as the shared power
 reference. Energy delivered while disconnected is excluded from function COP, matching the
@@ -100,8 +102,9 @@ estimated, so the sum across the paired devices is the pump's own total *by cons
   S-series model, so all of them now integrate the same register — before 0.9.13 an S1155 used 2166 and an
   S2125 used 2305, giving them different error characteristics for no good reason. See below for why 2305
   won on measurement.
-- **Interval length doesn't matter.** The trapezoid uses the actual elapsed time, so a slow poll or a
-  reconnect gap integrates correctly rather than dropping energy.
+- **Interval length doesn't matter.** The trapezoid uses the actual elapsed time, so a slow poll
+  integrates correctly rather than dropping energy. A gap with no power reading is not counted (see
+  "Missing readings and reconnects").
 
 ## COP — two different derivations
 

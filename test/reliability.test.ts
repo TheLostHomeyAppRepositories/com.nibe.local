@@ -1,11 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import Module from 'node:module';
+import {performance} from 'node:perf_hooks';
 import {sProfile} from '../drivers/nibe_s/profile';
 import {fProfile} from '../drivers/nibe_f/profile';
 import {Dir, encodeRegisterValue, Register} from '../lib/registers';
 import {PumpConnection} from '../lib/connection';
-import {HOTWATER_VOLUME_CAPABILITY, FUNCTION_COP_CAPABILITY} from '../lib/roles';
+import {HOTWATER_VOLUME_CAPABILITY, FUNCTION_COP_CAPABILITY, extraCapabilities} from '../lib/roles';
 import {sampleRegisters} from '../lib/detection';
 
 // Exercise the real device/driver methods. Only the Homey runtime boundary is mocked.
@@ -381,13 +382,121 @@ test('a missing power sample resets the integration baseline', () => {
     const connection: any = Object.create(PumpConnection.prototype);
     const samples: number[] = [];
     Object.assign(connection, {
-        lastPowerReading: 1000, lastPollTime: Date.now() - 1000,
+        lastPowerReading: 1000, lastPollTime: performance.now() - 1000,
         profile: {role: {}}, totalWatts: () => null, notePowerAvailability: () => {},
         energySubscribers: () => [{onEnergyUnavailable: () => samples.push(-1)}]
     });
     connection.allocateEnergy(new Map());
     assert.equal(connection.lastPowerReading, null);
     assert.deepEqual(samples, [-1]);
+});
+
+test('the energy meter follows elapsed time, not the wall clock', () => {
+    const connection: any = Object.create(PumpConnection.prototype);
+    let booked = 0;
+    Object.assign(connection, {
+        lastPowerReading: 2000, lastPollTime: performance.now() - 10_000,
+        profile: {role: {priorityToRole: {}}}, totalWatts: () => 2000, notePowerAvailability: () => {},
+        deviceForRole: () => ({role: 'main'}), displayWatts: () => 2000,
+        energySubscribers: () => [{role: 'main', onEnergy: (kwh: number) => { booked += kwh; }}]
+    });
+    // Homey corrects its clock by three hours between two polls ten seconds apart.
+    const realNow = Date.now;
+    Date.now = () => realNow() + 3 * 3600_000;
+    try {
+        connection.allocateEnergy(new Map());
+    } finally {
+        Date.now = realNow;
+    }
+    // 2 kW for 10 s. The wall clock would have made this 6 kWh.
+    assert.ok(Math.abs(booked - 2 * 10 / 3600) < 0.0005, `booked ${booked} kWh`);
+});
+
+// A connection far enough along to run poll() against hand-fed answers.
+function pollable(registers: Register[], answer: (r: Register) => Promise<number | undefined>, extra: any = {}) {
+    const connection: any = Object.create(PumpConnection.prototype);
+    Object.assign(connection, {profile: sProfile, transport: {}, connected: true, destroyed: false,
+        polling: false, generation: 1, pollDeadlineMs: 1000, deadPolls: 0, problem: null,
+        powerRegisters: [], unsupportedUntil: new Map(), knownAbsent: new Set(),
+        backgroundAttempted: new Map(), lastRaw: new Map(), writeSeq: 0, writtenAtSeq: new Map(),
+        unionRegisters: () => registers, readRegisterRaw: answer,
+        applyEnergyLogPriorityOverride: () => {}, reportReadFailures: () => {}, reportEnergyLogSteps: () => {},
+        traceSnapshot: () => {}, allocateEnergy: () => {}, log: () => {}, ...extra});
+    return connection;
+}
+
+test('a stretch of 0xFFFF answers starts a new energy integration', async () => {
+    const registers = sProfile.registers.filter((r) => r.direction === Dir.In && !r.internal).slice(0, 6);
+    const downs: string[] = [];
+    const connection = pollable(registers, async (r) => (r.size === 32 ? 0xffffffff : 0xffff), {
+        lastPowerReading: 2000, lastPollTime: performance.now() - 2 * 3600_000,
+        subscribers: [], diagnoseNoData: () => {}, notifyDown: (problem: string) => downs.push(problem),
+        allocateEnergy: () => assert.fail('no energy is booked from a poll with no data')});
+    connection.poll();
+    await new Promise((resolve) => setImmediate(resolve));
+    clearTimeout(connection.pollDeadline);
+    assert.deepEqual(downs, ['no_data']);
+    // The first real reading after this must not be averaged with the one from before it.
+    assert.equal(connection.lastPowerReading, null);
+});
+
+test('a poll does not publish a value it read before a write replaced it', async () => {
+    const written = sProfile.registerByName['boolean_NIBE.h697_more_hotwater'];
+    const other = sProfile.registerByName['measure_temperature.i1_outside'];
+    const pump = new Map([[written.name, 0], [other.name, 55]]);
+    let release: (() => void) | null = null;
+    let readNames = new Set<string>();
+    const seen: string[] = [];
+    const connection = pollable([written, other], (r) => new Promise((resolve) => {
+        // The value is taken when the read reaches the pump; the poll gets it when released.
+        const raw = pump.get(r.name);
+        const previous = release;
+        release = () => { previous?.(); resolve(raw); };
+    }), {
+        withWireAccess: (fn: any) => fn(),
+        client: {writeSingleRegister: async (_address: number, raw: number) => { pump.set(written.name, raw); }},
+        subscribers: [{wantedRegisters: () => [written, other],
+            onPollComplete: (names: Set<string>) => { readNames = names; },
+            onRegisterRaw: (r: Register, raw: number) => seen.push(`${r.address}=${raw}`)}]});
+    try {
+        connection.poll();                                    // both reads reach the pump: 697 is 0
+        await connection.writeSingleRegister(written.address, 1);   // the owner turns it on
+        release!(); release = null;
+        await new Promise((resolve) => setImmediate(resolve));
+        assert.deepEqual(seen, [`${other.address}=55`], 'the replaced value is not published');
+        assert.equal(connection.lastRaw.has(written.name), false);
+        assert.ok(readNames.has(written.name), 'it still counts as read');
+        connection.poll();                                    // the next poll reads after the write
+        release!();
+        await new Promise((resolve) => setImmediate(resolve));
+        assert.deepEqual(seen.slice(1), [`${written.address}=1`, `${other.address}=55`]);
+    } finally {
+        clearTimeout(connection.pollDeadline);
+    }
+});
+
+test('a catalogue tank chosen at pairing gets its volume when the device starts', async () => {
+    const tank = sProfile.hotwaterTank!.tanks[0];
+    const {d, store} = device();
+    const writes: any[] = [];
+    const setStoreValue = d.setStoreValue;
+    d.setStoreValue = async (name: string, value: any) => { writes.push(value); await setStoreValue(name, value); };
+    // What the pairing view stores for a catalogue tank: the id, and no volume.
+    store.set('selection', {groups: {hotwater: true}, overrides: {}, hotwater: {tankId: tank.id, litres: null}});
+    assert.equal(extraCapabilities(sProfile, 'hotwater', store.get('selection')).includes(HOTWATER_VOLUME_CAPABILITY), false);
+    await d.fillTankVolume();
+    assert.deepEqual(store.get('selection').hotwater, {tankId: tank.id, litres: tank.litres});
+    assert.equal(store.get('selection').groups.hotwater, true);
+    assert.ok(extraCapabilities(sProfile, 'hotwater', store.get('selection')).includes(HOTWATER_VOLUME_CAPABILITY));
+    // A choice that already has a volume, even for a tank the catalogue no longer lists, and a
+    // declined tank are left as they are.
+    await d.fillTankVolume();
+    for (const hotwater of [{tankId: 'custom', litres: 275, inletC: 9}, {tankId: 'gone', litres: 180}, {tankId: 'none', litres: null}]) {
+        store.set('selection', {groups: {}, overrides: {}, hotwater});
+        await d.fillTankVolume();
+        assert.deepEqual(store.get('selection').hotwater, hotwater);
+    }
+    assert.equal(writes.length, 1);
 });
 
 test('cancelled detection stops reading and cancels its between-pass wait', async () => {

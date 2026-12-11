@@ -1,9 +1,25 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import Module from 'node:module';
+import {sProfile} from '../drivers/nibe_s/profile';
+import {capabilitySyncPlan} from '../lib/roles';
 const {JSDOM} = require('jsdom');
+// The real driver, with only the Homey runtime boundary replaced, so a test can hand the view
+// what pairing actually sends it.
+const loader = Module as any;
+const originalLoad = loader._load;
+let DriverClass: any;
+try {
+    loader._load = function (id: string, ...args: any[]) {
+        return id === 'homey' ? {Device: class {}, Driver: class {}} : originalLoad.call(this, id, ...args);
+    };
+    DriverClass = require('../lib/driver').NibePumpDriver;
+} finally {
+    loader._load = originalLoad;
+}
 const english = JSON.parse(readFileSync('locales/en.json', 'utf8'));
-function fixture(mode = 'pair', role = 'hotwater', zoneCount = 0, storedZone?: number) {
+function fixture(mode = 'pair', role = 'hotwater', zoneCount = 0, storedZone?: number, pairing?: any[]) {
     const dom = new JSDOM(readFileSync(mode === 'pair' ? 'drivers/nibe_s/pair/devices.html' : 'drivers/nibe_s/repair/features.html', 'utf8'), {runScripts: 'outside-only'});
     const win = dom.window;
     const created: any[] = []; const emitted: any[] = [];
@@ -29,7 +45,7 @@ function fixture(mode = 'pair', role = 'hotwater', zoneCount = 0, storedZone?: n
                 get_indoor_sensors: Array.from({length: 30}, (_, i) => ({deviceId: 'sensor' + i, capabilityId: 'measure_temperature', name: 'Sensor ' + i, room: i < 15 ? 'Home / Ground floor' : 'Home / Upstairs', type: 'sensor', app: 'test', value: 20 + i / 10, available: true, updatedAt: Date.now()})),
                 activate_indoor: {measured: 21},
                 validate_indoor_sensors: {config: {...data, state: 'pending'}, value: 21},
-                get_pairing_devices: candidates, get_detection: {choices: heatingChoices}};
+                get_pairing_devices: pairing ?? candidates, get_detection: {choices: heatingChoices}};
             callback(null, results[name]);
         }};
     win.document.querySelectorAll('[data-i18n]').forEach((n: any) => { n.textContent = win.Homey.__(n.dataset.i18n); });
@@ -204,4 +220,28 @@ test('Repair preselects the stored zone and saves a new pick; a single zone skip
     assert.equal(one.win.document.getElementById('nibe-repair-setup').querySelector('.pair-hero-title').textContent, 'Choose your temperature source');
     assert.equal(one.win.document.querySelector('input[data-source="target_temperature"]'), null);
     one.dom.window.close();
+});
+
+test('skipping detection pairs each device with everything its role carries', () => {
+    const driver = new DriverClass();
+    Object.assign(driver, {profile: sProfile, getDevices: () => [], log: () => {}, error: () => {},
+        homey: {__: (key: string) => key, i18n: {getLanguage: () => 'en'}}});
+    const offered = driver.pairingCandidates('10.0.0.5', null, {});
+    assert.equal(offered.length, 6);
+    const f = fixture('pair', 'hotwater', 0, undefined, offered);
+    offered.forEach((candidate: any, index: number) => {
+        const box = f.win.document.querySelector(`input[data-index="${index}"]`);
+        if (!box.checked) box.click();
+        const built = JSON.parse(f.win.eval(`JSON.stringify(buildDevice(candidates[${index}], ${index}))`));
+        const selection = built.store.selection;
+        // Nothing may be stored as switched off except what is off by default anyway.
+        const off = Object.keys(selection.overrides).filter((name) => selection.overrides[name] === false);
+        assert.deepEqual(off.filter((name) => !sProfile.registerByName[name]?.optIn), [], candidate.role);
+        // The device ends up carrying what a device with no stored selection carries.
+        const plan = capabilitySyncPlan(sProfile, candidate.role, selection, built.capabilities);
+        const everything = capabilitySyncPlan(sProfile, candidate.role, null, []).wanted;
+        assert.deepEqual([...plan.wanted].sort(), [...everything].sort(), candidate.role);
+        assert.ok(built.capabilities.length >= plan.registers.length, candidate.role);
+    });
+    f.dom.window.close();
 });
