@@ -358,3 +358,12 @@ Homey serves its own stylesheets at `/css/homey.css` and `/css/homey.drivers.css
 
 **Rule:** before drawing a pairing or repair screen, read the existing views' JS for a component
 that already does it, and render mocks with Homey's real CSS plus `pair.css`, not a copy.
+
+## Rank review findings by severity and by S-series impact
+
+**2026-12-11.** The architecture review listed ten "main defects" at one weight, three of them
+F-series only. The user: "It doesn't sound like you have any major issues, most seems minor. F
+series is experimental and not core focus."
+
+**Rule:** a review says up front how serious the findings are as a whole, ranks them by what an
+S-series owner meets, and puts F-only findings in a parked group.
