@@ -1,6 +1,6 @@
 # External temperature Flow actions
 
-Heating exposes **Set outdoor temperature (BT1)** when its outdoor-temperature capability is
+Heating exposes **Set outdoor temperature BT1** when its outdoor-temperature capability is
 selected. It accepts −50–60 °C as a number or numeric Flow token and writes holding register 5217.
 Values are rounded to tenths, encoded as signed 16-bit words and sent using FC6 through the
 existing shared connection/write queue. The range is an app guardrail.

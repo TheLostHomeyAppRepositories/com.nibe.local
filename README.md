@@ -86,9 +86,9 @@ On a pump with more than one zone, Heating Setup first asks which zone the therm
 zone whose room sensor controls the heating (menu 1.3.3). Run **Repair** on the Heating device to set
 up either one.
 
-### Set outdoor temperature (BT1)
+### Set outdoor temperature BT1
 
-The Heating device's **Set outdoor temperature (BT1)** Flow action only takes effect when
+The Heating device's **Set outdoor temperature BT1** Flow action only takes effect when
 **external BT1 input is enabled on the heat pump**. Enabling Modbus alone is not enough.
 
 On the pump:

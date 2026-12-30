@@ -144,7 +144,7 @@ The one you choose. On pumps with two or more zones, Heating Setup first asks wh
 thermostat sets. Pick the zone whose room sensor controls the heating (menu 1.3.3). Until 1.5.0 the
 thermostat always set zone 1, which on some pumps is a zone that only displays.
 
-### What does Set outdoor temperature (BT1) do?
+### What does Set outdoor temperature BT1 do?
 
 This Heating Flow action sends one outdoor-temperature reading. It is separate from the automatic
 indoor feed. A successful Flow action confirms the write was accepted, not that the pump is using

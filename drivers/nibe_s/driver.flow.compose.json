@@ -923,20 +923,20 @@
     {
       "id": "target_temperature.h60_hotwater_start_small.set",
       "title": {
-        "en": "Set the hot water start temperature (Small)",
-        "sv": "Ställ in varmvattnets starttemperatur (Litet)",
-        "de": "Brauchwasser-Starttemperatur einstellen (Klein)",
-        "nl": "Starttemperatuur warmtapwater instellen (Klein)",
-        "no": "Still inn starttemperatur varmtvann (Lite)",
-        "da": "Indstil starttemperatur varmt vand (Lille)"
+        "en": "Set the start temperature for hot water demand Small",
+        "sv": "Ställ in starttemperatur för varmvattenbehov Litet",
+        "de": "Starttemperatur für Brauchwasserbedarf Klein einstellen",
+        "nl": "Starttemperatuur voor warmtapwaterbehoefte Klein instellen",
+        "no": "Still inn starttemperatur for varmtvannsbehov Liten",
+        "da": "Indstil starttemperatur for varmtvandsbehov Lille"
       },
       "titleFormatted": {
-        "en": "Set the hot water start temperature (Small) to [[value]]",
-        "sv": "Ställ in varmvattnets starttemperatur (Litet) till [[value]]",
-        "de": "Brauchwasser-Starttemperatur (Klein) auf [[value]] setzen",
-        "nl": "Starttemperatuur warmtapwater (Klein) instellen op [[value]]",
-        "no": "Sett starttemperatur varmtvann (Lite) til [[value]]",
-        "da": "Indstil starttemperatur varmt vand (Lille) til [[value]]"
+        "en": "Set the start temperature for hot water demand Small to [[value]]",
+        "sv": "Ställ in starttemperatur för varmvattenbehov Litet till [[value]]",
+        "de": "Starttemperatur für Brauchwasserbedarf Klein auf [[value]] setzen",
+        "nl": "Starttemperatuur voor warmtapwaterbehoefte Klein instellen op [[value]]",
+        "no": "Sett starttemperatur for varmtvannsbehov Liten til [[value]]",
+        "da": "Indstil starttemperatur for varmtvandsbehov Lille til [[value]]"
       },
       "hint": {
         "en": "Charging start temperature for the Small demand mode. Accepts 5 to 55 °C.",
@@ -965,20 +965,20 @@
     {
       "id": "target_temperature.h64_hotwater_stop_small.set",
       "title": {
-        "en": "Set the hot water stop temperature (Small)",
-        "sv": "Ställ in varmvattnets stopptemperatur (Litet)",
-        "de": "Brauchwasser-Stopptemperatur einstellen (Klein)",
-        "nl": "Stoptemperatuur warmtapwater instellen (Klein)",
-        "no": "Still inn stopptemperatur varmtvann (Lite)",
-        "da": "Indstil stoptemperatur varmt vand (Lille)"
+        "en": "Set the stop temperature for hot water demand Small",
+        "sv": "Ställ in stopptemperatur för varmvattenbehov Litet",
+        "de": "Stopptemperatur für Brauchwasserbedarf Klein einstellen",
+        "nl": "Stoptemperatuur voor warmtapwaterbehoefte Klein instellen",
+        "no": "Still inn stopptemperatur for varmtvannsbehov Liten",
+        "da": "Indstil stoptemperatur for varmtvandsbehov Lille"
       },
       "titleFormatted": {
-        "en": "Set the hot water stop temperature (Small) to [[value]]",
-        "sv": "Ställ in varmvattnets stopptemperatur (Litet) till [[value]]",
-        "de": "Brauchwasser-Stopptemperatur (Klein) auf [[value]] setzen",
-        "nl": "Stoptemperatuur warmtapwater (Klein) instellen op [[value]]",
-        "no": "Sett stopptemperatur varmtvann (Lite) til [[value]]",
-        "da": "Indstil stoptemperatur varmt vand (Lille) til [[value]]"
+        "en": "Set the stop temperature for hot water demand Small to [[value]]",
+        "sv": "Ställ in stopptemperatur för varmvattenbehov Litet till [[value]]",
+        "de": "Stopptemperatur für Brauchwasserbedarf Klein auf [[value]] setzen",
+        "nl": "Stoptemperatuur voor warmtapwaterbehoefte Klein instellen op [[value]]",
+        "no": "Sett stopptemperatur for varmtvannsbehov Liten til [[value]]",
+        "da": "Indstil stoptemperatur for varmtvandsbehov Lille til [[value]]"
       },
       "hint": {
         "en": "Charging stop temperature for the Small demand mode. Accepts 5 to 60 °C.",
@@ -1007,20 +1007,20 @@
     {
       "id": "target_temperature.h58_hotwater_start_large.set",
       "title": {
-        "en": "Set the hot water start temperature (Large)",
-        "sv": "Ställ in varmvattnets starttemperatur (Stort)",
-        "de": "Brauchwasser-Starttemperatur einstellen (Groß)",
-        "nl": "Starttemperatuur warmtapwater instellen (Groot)",
-        "no": "Still inn starttemperatur varmtvann (Stor)",
-        "da": "Indstil starttemperatur varmt vand (Stor)"
+        "en": "Set the start temperature for hot water demand Large",
+        "sv": "Ställ in starttemperatur för varmvattenbehov Stort",
+        "de": "Starttemperatur für Brauchwasserbedarf Groß einstellen",
+        "nl": "Starttemperatuur voor warmtapwaterbehoefte Groot instellen",
+        "no": "Still inn starttemperatur for varmtvannsbehov Stor",
+        "da": "Indstil starttemperatur for varmtvandsbehov Stor"
       },
       "titleFormatted": {
-        "en": "Set the hot water start temperature (Large) to [[value]]",
-        "sv": "Ställ in varmvattnets starttemperatur (Stort) till [[value]]",
-        "de": "Brauchwasser-Starttemperatur (Groß) auf [[value]] setzen",
-        "nl": "Starttemperatuur warmtapwater (Groot) instellen op [[value]]",
-        "no": "Sett starttemperatur varmtvann (Stor) til [[value]]",
-        "da": "Indstil starttemperatur varmt vand (Stor) til [[value]]"
+        "en": "Set the start temperature for hot water demand Large to [[value]]",
+        "sv": "Ställ in starttemperatur för varmvattenbehov Stort till [[value]]",
+        "de": "Starttemperatur für Brauchwasserbedarf Groß auf [[value]] setzen",
+        "nl": "Starttemperatuur voor warmtapwaterbehoefte Groot instellen op [[value]]",
+        "no": "Sett starttemperatur for varmtvannsbehov Stor til [[value]]",
+        "da": "Indstil starttemperatur for varmtvandsbehov Stor til [[value]]"
       },
       "hint": {
         "en": "Charging start temperature for the Large demand mode. Accepts 5 to 70 °C.",
@@ -1049,20 +1049,20 @@
     {
       "id": "target_temperature.h62_hotwater_stop_large.set",
       "title": {
-        "en": "Set the hot water stop temperature (Large)",
-        "sv": "Ställ in varmvattnets stopptemperatur (Stort)",
-        "de": "Brauchwasser-Stopptemperatur einstellen (Groß)",
-        "nl": "Stoptemperatuur warmtapwater instellen (Groot)",
-        "no": "Still inn stopptemperatur varmtvann (Stor)",
-        "da": "Indstil stoptemperatur varmt vand (Stor)"
+        "en": "Set the stop temperature for hot water demand Large",
+        "sv": "Ställ in stopptemperatur för varmvattenbehov Stort",
+        "de": "Stopptemperatur für Brauchwasserbedarf Groß einstellen",
+        "nl": "Stoptemperatuur voor warmtapwaterbehoefte Groot instellen",
+        "no": "Still inn stopptemperatur for varmtvannsbehov Stor",
+        "da": "Indstil stoptemperatur for varmtvandsbehov Stor"
       },
       "titleFormatted": {
-        "en": "Set the hot water stop temperature (Large) to [[value]]",
-        "sv": "Ställ in varmvattnets stopptemperatur (Stort) till [[value]]",
-        "de": "Brauchwasser-Stopptemperatur (Groß) auf [[value]] setzen",
-        "nl": "Stoptemperatuur warmtapwater (Groot) instellen op [[value]]",
-        "no": "Sett stopptemperatur varmtvann (Stor) til [[value]]",
-        "da": "Indstil stoptemperatur varmt vand (Stor) til [[value]]"
+        "en": "Set the stop temperature for hot water demand Large to [[value]]",
+        "sv": "Ställ in stopptemperatur för varmvattenbehov Stort till [[value]]",
+        "de": "Stopptemperatur für Brauchwasserbedarf Groß auf [[value]] setzen",
+        "nl": "Stoptemperatuur voor warmtapwaterbehoefte Groot instellen op [[value]]",
+        "no": "Sett stopptemperatur for varmtvannsbehov Stor til [[value]]",
+        "da": "Indstil stoptemperatur for varmtvandsbehov Stor til [[value]]"
       },
       "hint": {
         "en": "Charging stop temperature for the Large demand mode. Accepts 5 to 70 °C.",
@@ -1091,20 +1091,20 @@
     {
       "id": "target_temperature.h61_hotwater_stop_periodic.set",
       "title": {
-        "en": "Set the hot water stop temperature (Periodic)",
-        "sv": "Ställ in varmvattnets stopptemperatur (Periodisk)",
-        "de": "Brauchwasser-Stopptemperatur einstellen (Periodisch)",
-        "nl": "Stoptemperatuur warmtapwater instellen (Periodiek)",
-        "no": "Still inn stopptemperatur varmtvann (Periodisk)",
-        "da": "Indstil stoptemperatur varmt vand (Periodisk)"
+        "en": "Set the stop temperature for periodic hot water",
+        "sv": "Ställ in stopptemperatur för periodiskt varmvatten",
+        "de": "Stopptemperatur für periodische Erhöhung einstellen",
+        "nl": "Stoptemperatuur voor periodiek warmtapwater instellen",
+        "no": "Still inn stopptemperatur for periodisk varmtvann",
+        "da": "Indstil stoptemperatur for periodisk varmtvand"
       },
       "titleFormatted": {
-        "en": "Set the hot water stop temperature (Periodic) to [[value]]",
-        "sv": "Ställ in varmvattnets stopptemperatur (Periodisk) till [[value]]",
-        "de": "Brauchwasser-Stopptemperatur (Periodisch) auf [[value]] setzen",
-        "nl": "Stoptemperatuur warmtapwater (Periodiek) instellen op [[value]]",
-        "no": "Sett stopptemperatur varmtvann (Periodisk) til [[value]]",
-        "da": "Indstil stoptemperatur varmt vand (Periodisk) til [[value]]"
+        "en": "Set the stop temperature for periodic hot water to [[value]]",
+        "sv": "Ställ in stopptemperatur för periodiskt varmvatten till [[value]]",
+        "de": "Stopptemperatur für periodische Erhöhung auf [[value]] setzen",
+        "nl": "Stoptemperatuur voor periodiek warmtapwater instellen op [[value]]",
+        "no": "Sett stopptemperatur for periodisk varmtvann til [[value]]",
+        "da": "Indstil stoptemperatur for periodisk varmtvand til [[value]]"
       },
       "hint": {
         "en": "Stop temperature for the periodic anti-legionella charge. Reaching it usually needs the immersion heater — a compressor alone tops out in the high 50s. Accepts 55 to 70 °C.",
@@ -1133,20 +1133,20 @@
     {
       "id": "target_temperature.h59_hotwater_start.set",
       "title": {
-        "en": "Set the hot water start temperature (Medium)",
-        "sv": "Ställ in varmvattnets starttemperatur (Medel)",
-        "de": "Brauchwasser-Starttemperatur einstellen (Mittel)",
-        "nl": "Starttemperatuur warmtapwater instellen (Medium)",
-        "no": "Still inn starttemperatur varmtvann (Medium)",
-        "da": "Indstil starttemperatur varmt vand (Medium)"
+        "en": "Set the start temperature for hot water demand Medium",
+        "sv": "Ställ in starttemperatur för varmvattenbehov Medel",
+        "de": "Starttemperatur für Brauchwasserbedarf Mittel einstellen",
+        "nl": "Starttemperatuur voor warmtapwaterbehoefte Gemiddeld instellen",
+        "no": "Still inn starttemperatur for varmtvannsbehov Middels",
+        "da": "Indstil starttemperatur for varmtvandsbehov Middel"
       },
       "titleFormatted": {
-        "en": "Set the hot water start temperature (Medium) to [[value]]",
-        "sv": "Ställ in varmvattnets starttemperatur (Medel) till [[value]]",
-        "de": "Brauchwasser-Starttemperatur (Mittel) auf [[value]] setzen",
-        "nl": "Starttemperatuur warmtapwater (Medium) instellen op [[value]]",
-        "no": "Sett starttemperatur varmtvann (Medium) til [[value]]",
-        "da": "Indstil starttemperatur varmt vand (Medium) til [[value]]"
+        "en": "Set the start temperature for hot water demand Medium to [[value]]",
+        "sv": "Ställ in starttemperatur för varmvattenbehov Medel till [[value]]",
+        "de": "Starttemperatur für Brauchwasserbedarf Mittel auf [[value]] setzen",
+        "nl": "Starttemperatuur voor warmtapwaterbehoefte Gemiddeld instellen op [[value]]",
+        "no": "Sett starttemperatur for varmtvannsbehov Middels til [[value]]",
+        "da": "Indstil starttemperatur for varmtvandsbehov Middel til [[value]]"
       },
       "hint": {
         "en": "Tank temperature where hot water charging starts. Accepts 5 to 60 °C.",
@@ -1175,20 +1175,20 @@
     {
       "id": "target_temperature.h63_hotwater_stop.set",
       "title": {
-        "en": "Set the hot water stop temperature (Medium)",
-        "sv": "Ställ in varmvattnets stopptemperatur (Medel)",
-        "de": "Brauchwasser-Stopptemperatur einstellen (Mittel)",
-        "nl": "Stoptemperatuur warmtapwater instellen (Medium)",
-        "no": "Still inn stopptemperatur varmtvann (Medium)",
-        "da": "Indstil stoptemperatur varmt vand (Medium)"
+        "en": "Set the stop temperature for hot water demand Medium",
+        "sv": "Ställ in stopptemperatur för varmvattenbehov Medel",
+        "de": "Stopptemperatur für Brauchwasserbedarf Mittel einstellen",
+        "nl": "Stoptemperatuur voor warmtapwaterbehoefte Gemiddeld instellen",
+        "no": "Still inn stopptemperatur for varmtvannsbehov Middels",
+        "da": "Indstil stoptemperatur for varmtvandsbehov Middel"
       },
       "titleFormatted": {
-        "en": "Set the hot water stop temperature (Medium) to [[value]]",
-        "sv": "Ställ in varmvattnets stopptemperatur (Medel) till [[value]]",
-        "de": "Brauchwasser-Stopptemperatur (Mittel) auf [[value]] setzen",
-        "nl": "Stoptemperatuur warmtapwater (Medium) instellen op [[value]]",
-        "no": "Sett stopptemperatur varmtvann (Medium) til [[value]]",
-        "da": "Indstil stoptemperatur varmt vand (Medium) til [[value]]"
+        "en": "Set the stop temperature for hot water demand Medium to [[value]]",
+        "sv": "Ställ in stopptemperatur för varmvattenbehov Medel till [[value]]",
+        "de": "Stopptemperatur für Brauchwasserbedarf Mittel auf [[value]] setzen",
+        "nl": "Stoptemperatuur voor warmtapwaterbehoefte Gemiddeld instellen op [[value]]",
+        "no": "Sett stopptemperatur for varmtvannsbehov Middels til [[value]]",
+        "da": "Indstil stoptemperatur for varmtvandsbehov Middel til [[value]]"
       },
       "hint": {
         "en": "Tank temperature where hot water charging stops. Accepts 5 to 65 °C.",
@@ -3108,12 +3108,12 @@
     {
       "id": "set_numeric_value",
       "title": {
-        "en": "Set value of a register (advanced)",
-        "sv": "Sätt värdet på ett register (avancerat)",
-        "de": "Registerwert setzen (erweitert)",
-        "nl": "Registerwaarde instellen (geavanceerd)",
-        "no": "Sett verdi for et register (avansert)",
-        "da": "Indstil værdi for et register (avanceret)"
+        "en": "Set value of a register",
+        "sv": "Sätt värdet på ett register",
+        "de": "Registerwert setzen",
+        "nl": "Registerwaarde instellen",
+        "no": "Sett verdi for et register",
+        "da": "Indstil værdi for et register"
       },
       "titleFormatted": {
         "en": "Set value of [[register]] to [[value]]",
@@ -3163,12 +3163,12 @@
     {
       "id": "enable_feature",
       "title": {
-        "en": "Enable a register (advanced)",
-        "sv": "Slå på ett register (avancerat)",
-        "de": "Register einschalten (erweitert)",
-        "nl": "Register inschakelen (geavanceerd)",
-        "no": "Slå på et register (avansert)",
-        "da": "Tænd et register (avanceret)"
+        "en": "Enable a register",
+        "sv": "Slå på ett register",
+        "de": "Register einschalten",
+        "nl": "Register inschakelen",
+        "no": "Slå på et register",
+        "da": "Tænd et register"
       },
       "titleFormatted": {
         "en": "Enable [[register]]",
@@ -3206,12 +3206,12 @@
     {
       "id": "disable_feature",
       "title": {
-        "en": "Disable a register (advanced)",
-        "sv": "Stäng av ett register (avancerat)",
-        "de": "Register ausschalten (erweitert)",
-        "nl": "Register uitschakelen (geavanceerd)",
-        "no": "Slå av et register (avansert)",
-        "da": "Sluk et register (avanceret)"
+        "en": "Disable a register",
+        "sv": "Stäng av ett register",
+        "de": "Register ausschalten",
+        "nl": "Register uitschakelen",
+        "no": "Slå av et register",
+        "da": "Sluk et register"
       },
       "titleFormatted": {
         "en": "Disable [[register]]",
@@ -3249,20 +3249,20 @@
     {
       "id": "external_temperature.h5217_bt1.set",
       "title": {
-        "en": "Set outdoor temperature (BT1)",
-        "sv": "Ställ in utomhustemperatur (BT1)",
-        "de": "Außentemperatur einstellen (BT1)",
-        "nl": "Buitentemperatuur instellen (BT1)",
-        "no": "Still inn utetemperatur (BT1)",
-        "da": "Indstil udetemperatur (BT1)"
+        "en": "Set outdoor temperature BT1",
+        "sv": "Ställ in utomhustemperatur BT1",
+        "de": "Außentemperatur BT1 einstellen",
+        "nl": "Buitentemperatuur BT1 instellen",
+        "no": "Still inn utetemperatur BT1",
+        "da": "Indstil udetemperatur BT1"
       },
       "titleFormatted": {
-        "en": "Set outdoor temperature (BT1): [[value]] °C",
-        "sv": "Ställ in utomhustemperatur (BT1): [[value]] °C",
-        "de": "Außentemperatur einstellen (BT1): [[value]] °C",
-        "nl": "Buitentemperatuur instellen (BT1): [[value]] °C",
-        "no": "Still inn utetemperatur (BT1): [[value]] °C",
-        "da": "Indstil udetemperatur (BT1): [[value]] °C"
+        "en": "Set outdoor temperature BT1 to [[value]] °C",
+        "sv": "Ställ in utomhustemperatur BT1 till [[value]] °C",
+        "de": "Außentemperatur BT1 auf [[value]] °C setzen",
+        "nl": "Buitentemperatuur BT1 instellen op [[value]] °C",
+        "no": "Sett utetemperatur BT1 til [[value]] °C",
+        "da": "Indstil udetemperatur BT1 til [[value]] °C"
       },
       "hint": {
         "en": "Enable external BT1 in pump menu 7.5.9.2. Sends one reading; your Flow must supply fresh readings regularly. Success means the write was accepted, not that heating uses it.",
@@ -3458,12 +3458,12 @@
     {
       "id": "feature_enabled",
       "title": {
-        "en": "A register is on (advanced)",
-        "sv": "Ett register är på (avancerat)",
-        "de": "Ein Register ist eingeschaltet (erweitert)",
-        "nl": "Een register is ingeschakeld (geavanceerd)",
-        "no": "Et register er på (avansert)",
-        "da": "Et register er tændt (avanceret)"
+        "en": "A register is on",
+        "sv": "Ett register är på",
+        "de": "Ein Register ist eingeschaltet",
+        "nl": "Een register is ingeschakeld",
+        "no": "Et register er på",
+        "da": "Et register er tændt"
       },
       "titleFormatted": {
         "en": "[[register]] is !{{enabled|disabled}}",
@@ -3474,12 +3474,12 @@
         "da": "[[register]] er !{{aktiveret|deaktiveret}}"
       },
       "hint": {
-        "en": "Checks any on/off register, picked by name.",
-        "sv": "Kontrollerar valfritt av/på-register, valt via namn.",
-        "de": "Prüft ein beliebiges Ein/Aus-Register, ausgewählt über den Namen.",
-        "nl": "Controleert een willekeurig aan/uit-register, gekozen op naam.",
-        "no": "Sjekker et hvilket som helst på/av-register, valgt ved navn.",
-        "da": "Kontrollerer et vilkårligt til/fra-register, valgt ved navn."
+        "en": "Checks any on/off register, picked by name. Prefer the device’s own on/off condition cards — this is the escape hatch.",
+        "sv": "Kontrollerar valfritt av/på-register, valt via namn. Använd hellre enhetens egna av/på-villkorskort — det här är reservutgången.",
+        "de": "Prüft ein beliebiges Ein/Aus-Register, ausgewählt über den Namen. Bevorzugen Sie die eigenen Ein/Aus-Bedingungskarten des Geräts – dies ist die Ausweichlösung.",
+        "nl": "Controleert een willekeurig aan/uit-register, gekozen op naam. Gebruik bij voorkeur de eigen aan/uit-voorwaardekaarten van het apparaat — dit is de noodoplossing.",
+        "no": "Sjekker et hvilket som helst på/av-register, valgt ved navn. Bruk helst enhetens egne på/av-betingelseskort – dette er nødløsningen.",
+        "da": "Kontrollerer et vilkårligt til/fra-register, valgt ved navn. Brug helst enhedens egne til/fra-betingelseskort – dette er nødløsningen."
       },
       "advanced": true,
       "args": [

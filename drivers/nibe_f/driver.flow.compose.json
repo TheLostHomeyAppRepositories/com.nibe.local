@@ -358,12 +358,12 @@
     {
       "id": "f_set_numeric_value",
       "title": {
-        "en": "Set value of a register (advanced)",
-        "sv": "Sätt värdet på ett register (avancerat)",
-        "de": "Registerwert setzen (erweitert)",
-        "nl": "Registerwaarde instellen (geavanceerd)",
-        "no": "Sett verdi for et register (avansert)",
-        "da": "Indstil værdi for et register (avanceret)"
+        "en": "Set value of a register",
+        "sv": "Sätt värdet på ett register",
+        "de": "Registerwert setzen",
+        "nl": "Registerwaarde instellen",
+        "no": "Sett verdi for et register",
+        "da": "Indstil værdi for et register"
       },
       "titleFormatted": {
         "en": "Set value of [[register]] to [[value]]",
@@ -412,12 +412,12 @@
     {
       "id": "f_enable_feature",
       "title": {
-        "en": "Enable a register (advanced)",
-        "sv": "Slå på ett register (avancerat)",
-        "de": "Register einschalten (erweitert)",
-        "nl": "Register inschakelen (geavanceerd)",
-        "no": "Slå på et register (avansert)",
-        "da": "Tænd et register (avanceret)"
+        "en": "Enable a register",
+        "sv": "Slå på ett register",
+        "de": "Register einschalten",
+        "nl": "Register inschakelen",
+        "no": "Slå på et register",
+        "da": "Tænd et register"
       },
       "titleFormatted": {
         "en": "Enable [[register]]",
@@ -454,12 +454,12 @@
     {
       "id": "f_disable_feature",
       "title": {
-        "en": "Disable a register (advanced)",
-        "sv": "Stäng av ett register (avancerat)",
-        "de": "Register ausschalten (erweitert)",
-        "nl": "Register uitschakelen (geavanceerd)",
-        "no": "Slå av et register (avansert)",
-        "da": "Sluk et register (avanceret)"
+        "en": "Disable a register",
+        "sv": "Stäng av ett register",
+        "de": "Register ausschalten",
+        "nl": "Register uitschakelen",
+        "no": "Slå av et register",
+        "da": "Sluk et register"
       },
       "titleFormatted": {
         "en": "Disable [[register]]",
@@ -757,12 +757,12 @@
     {
       "id": "f_feature_enabled",
       "title": {
-        "en": "A register is on (advanced)",
-        "sv": "Ett register är på (avancerat)",
-        "de": "Ein Register ist eingeschaltet (erweitert)",
-        "nl": "Een register is ingeschakeld (geavanceerd)",
-        "no": "Et register er på (avansert)",
-        "da": "Et register er tændt (avanceret)"
+        "en": "A register is on",
+        "sv": "Ett register är på",
+        "de": "Ein Register ist eingeschaltet",
+        "nl": "Een register is ingeschakeld",
+        "no": "Et register er på",
+        "da": "Et register er tændt"
       },
       "titleFormatted": {
         "en": "[[register]] is !{{enabled|disabled}}",

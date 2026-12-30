@@ -15,7 +15,7 @@ show the selected sensors' computed value and the pump's zone average separately
 Do not display a sent value as confirmed before effective readback. If the zone later combines
 BT50 with other sensors, make that distinction visible rather than labelling BT50 the zone average.
 
-Keep **Set outdoor temperature (BT1)** as a separate Flow action. Defer Ngenic-style control,
+Keep **Set outdoor temperature BT1** as a separate Flow action. Defer Ngenic-style control,
 weighted/floor-group averages, schedules, additional zone setpoints and the standalone BT50 Flow
 card. Remove the draft BT50 card before release so it cannot compete with the automatic feed.
 
