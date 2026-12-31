@@ -196,7 +196,8 @@ that resets periodically instead of counting up for the device's lifetime — Ho
 monotonically increasing counters).
 
 When adding a new register/capability, you generally need to touch three places kept in sync:
-1. Add the `Register` entry (with a `group`) in `drivers/nibe_s/registers.ts`.
+1. Add the `Register` entry (with a `group`, and `since` set to the version it ships in, for the New mark in
+   Repair) in `drivers/nibe_s/registers.ts`.
 2. Add the capability name to `drivers/nibe_s/driver.compose.json` (`capabilities` array + `capabilitiesOptions`).
 3. If it's a new capability *type* that isn't an existing official Homey type or `*_NIBE` type, add a definition
    under `.homeycompose/capabilities/`.

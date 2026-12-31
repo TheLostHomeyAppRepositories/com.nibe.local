@@ -698,6 +698,10 @@ function NibeSetup(options) {
             if (viewId !== generation) return;
             retry.remove();
             var confirm;
+            // The heat pump's own power limit has no history on the device to lose, so turning it off
+            // is listed without the confirmation the device's features need.
+            var power = options.powerLimitChange ? options.powerLimitChange() : null;
+            if (power !== null) panel.appendChild(el('p', t(power ? 'additions' : 'removals') + ' · ' + Homey.__('pair.power_limit.title')));
             if (plan.add.length) panel.appendChild(el('p', t('additions') + ' · ' + plan.add.join(', ')));
             if (plan.remove.length) {
                 panel.appendChild(el('p', t('removals') + ' · ' + plan.remove.join(', '), 'setup-notice warning'));
@@ -706,8 +710,8 @@ function NibeSetup(options) {
                 confirm = document.createElement('input'); confirm.type = 'checkbox';
                 label.append(confirm, el('span', t('confirm_remove')));
                 panel.appendChild(label);
-            } else if (!plan.add.length) panel.appendChild(el('p', t('no_features')));
-            var save = button(t(plan.unchanged ? 'done' : 'save_changes'), function () {
+            } else if (!plan.add.length && power === null) panel.appendChild(el('p', t('no_features')));
+            var save = button(t(plan.unchanged && power === null ? 'done' : 'save_changes'), function () {
                 busy(save, async function () {
                     try {
                         await options.commit(Object.assign({}, draft, {token: plan.token, confirmRemoval: !!confirm?.checked}));

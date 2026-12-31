@@ -9,7 +9,7 @@ import {randomUUID} from 'node:crypto';
 import {applyPumpEdit, editingPump, sharedPumpId} from './pump-settings';
 import {
     Dir, GroupId, Register, RegisterInfo, Selection,
-    groupIds, isAdjustable, isSelectableRegister, signedValue
+    addedAfter, groupIds, isAdjustable, isSelectableRegister, signedValue
 } from './registers';
 import {
     ACTIVE_POWER_CAPABILITY, ENERGY_CAPABILITIES, FUNCTION_COP_CAPABILITY,
@@ -276,6 +276,11 @@ export abstract class NibePumpDriver extends Driver {
         return [...names, ...unsupportedExtras(this.profile, role, detection.samples)];
     }
 
+    // Stored on a device when its features are chosen, so a later Repair can mark what is new since.
+    private appVersion(): string | undefined {
+        return (this.homey.manifest as any)?.version;
+    }
+
     private groupInfo(role?: Role) {
         const language = this.homey.i18n.getLanguage();
         const title = (name: string) => {
@@ -300,6 +305,8 @@ export abstract class NibePumpDriver extends Driver {
                     writeOnly: !!register.writeOnly,
                     optIn: !!register.optIn,
                     retired: !!register.retired,
+                    // The scan cannot tell whether the heat pump has a manual-only one, so it is never marked.
+                    since: register.manualOnly ? undefined : register.since,
                     description: (register.info as any)[language] || register.info.en
                 }));
             // Derived, so it is in no register group — listed here so Repair can switch it off
@@ -313,6 +320,7 @@ export abstract class NibePumpDriver extends Driver {
                     writeOnly: false,
                     optIn: false,
                     retired: false,
+                    since: '1.2.0',
                     description: this.homey.__('pair.setup.tank_detail')
                 });
             return entries;
@@ -490,7 +498,7 @@ export abstract class NibePumpDriver extends Driver {
             class: deviceClass(this.profile, role, selection),
             data: {id: this.nextDeviceId(ip, role), role},
             settings,
-            store: {selection, ...(choices?.indoorSensors && role === 'heating' && this.profile.indoorSensorFeed
+            store: {selection, ...(this.appVersion() ? {featuresSeen: this.appVersion()} : {}), ...(choices?.indoorSensors && role === 'heating' && this.profile.indoorSensorFeed
                 ? {indoorSensors: cleanIndoorConfig(choices.indoorSensors)} : {})},
             icon: `/${role}.svg`,
             capabilities: orderedCaps,
@@ -1045,6 +1053,7 @@ export abstract class NibePumpDriver extends Driver {
         };
         this.registerIndoorHandlers(session, device, checkSelection);
 
+        const seen = () => device.getStoreValue('featuresSeen');
         session.setHandler('get_context', async () => ({
             mode: 'repair',
             installed: device.getCapabilities(),
@@ -1054,14 +1063,28 @@ export abstract class NibePumpDriver extends Driver {
             role,
             indoorSensors: device.getStoreValue('indoorSensors') ?? null,
             indoorNativeAddress: device.getStoreValue('indoorNativeAddress') ?? 116,
-            groups: this.groupInfo(role),
+            // A feature already on the device is not news, whichever version brought it.
+            groups: this.groupInfo(role).map(group => ({...group, registers: group.registers.map((register: any) =>
+                ({...register, isNew: addedAfter(register.since, seen()) && !device.hasCapability(register.name)}))})),
             selection: (device.getStoreValue('selection') ?? null) as Selection | null,
             // Only the hot water view uses this, but the role is right here and inferring it in
             // the view from which groups came back would break the day a group moves.
             tanks: this.tankChoices(role),
             analyticsConsent: analyticsConsent(this.homey),
-            indoorSupported: !!this.profile.indoorSensorFeed
+            indoorSupported: !!this.profile.indoorSensorFeed,
+            powerLimit: role === 'main' && this.profile.powerLimit
+                ? {isNew: addedAfter(this.profile.powerLimit.since, seen())} : null
         }));
+
+        // The pump holds this setting, so it is read when the page opens and changed when Repair saves.
+        session.setHandler('power_limit_status', async () => {
+            checkEndpoint();
+            return device.powerLimitStatus();
+        });
+        session.setHandler('set_power_limit', async (data: any) => {
+            checkSelection();
+            return device.setUpPowerLimit(data?.on === true);
+        });
 
         // Missing readings inform the review. An installed feature stays selected by default.
         session.setHandler('get_detection', async () => {
@@ -1128,6 +1151,9 @@ export abstract class NibePumpDriver extends Driver {
                 if (!failed) throw error;
                 throw new Error(this.homey.__('pair.setup.saved_retry') + ' · ' + failed.map(featureLabels()).join(', '));
             }
+            // Without a scan nothing was marked, so the marks are kept for the next Repair.
+            const version = this.appVersion();
+            if (version && detection.current()) await device.setStoreValue('featuresSeen', version).catch(this.error);
             // After the device has the new selection, not before — the profile must describe what
             // the install now is, and applySelection() can throw.
             track('Changed Device Set', {

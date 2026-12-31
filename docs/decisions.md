@@ -37,6 +37,13 @@ This repository is public: nothing about a particular home, its people or its ne
   one caption. (2026-12-25)
 - **User-triggered actions throw on failure**, with the setting's name in the message, so Homey shows the error.
   Background reads recover on their own.
+- **The power limit is held by the heat pump.** The app reads it, stores nothing and never changes it on its own.
+  Setting the limit and turning it on are separate Flow cards, and it is logged in Insights without a capability.
+  (2026-12-31)
+- **Repair marks new features.** A register added after 1.0 carries the version that first had it. The mark shows only
+  what the heat pump has and the device lacks, and goes away when Repair is saved after a scan. (2026-12-31)
+- **Never give a cause the app cannot read.** A power limit is not named as the reason for a stopped compressor,
+  because no register says so. (2026-12-31)
 
 ## Autopilot
 

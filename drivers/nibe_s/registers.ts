@@ -135,7 +135,7 @@ export const registers: Register[] = [
     // S1156/S1256, SMO S40). Most pumps have none and answer the not-available sentinel, so it is
     // opt-in: offered where pairing/Repair detection reads it, never sprouted on existing devices.
     // The band keeps a model that answers a flat 0 for an unfitted sensor from offering it.
-    {address:   39, name: "measure_temperature.i39_external_supply", direction: Dir.In,  group: "heating",     scale:  10, optIn: true, plausible: {min: 1, max: 95}, // Extern framledning (BT25)
+    {address:   39, name: "measure_temperature.i39_external_supply", since: '1.5.2', direction: Dir.In,  group: "heating",     scale:  10, optIn: true, plausible: {min: 1, max: 95}, // Extern framledning (BT25)
      info: {en: "External supply line temperature (BT25), where that sensor is fitted", sv: "Extern framledningstemperatur (BT25), där givaren är monterad"}},
     // Rad 3
     {address:   11, name: "measure_degree_minutes_NIBE.h11_degree_minutes",   direction: Dir.Out, group: "heating", scale: 10, size: 32, noAction: true, // Gradminuter (s32)
@@ -144,7 +144,7 @@ export const registers: Register[] = [
      info: {en: "Heating return line temperature (BT3)", sv: "Returledningstemperatur (BT3)"}},
     // External return line sensor, the BT25 counterpart (S1155/S1255, SMO S40 only; S1156/S1256
     // does not list 88). Opt-in for the same reason as BT25.
-    {address:   88, name: "measure_temperature.i88_external_return", direction: Dir.In,  group: "heating",     scale:  10, optIn: true, plausible: {min: 1, max: 95}, // Extern returledning (BT71)
+    {address:   88, name: "measure_temperature.i88_external_return", since: '1.5.3', direction: Dir.In,  group: "heating",     scale:  10, optIn: true, plausible: {min: 1, max: 95}, // Extern returledning (BT71)
      info: {en: "External return line temperature (BT71), where that sensor is fitted", sv: "Extern returledningstemperatur (BT71), där givaren är monterad"}},
     // Rad 4
     // Relocated to 1636 on the S330/S332, which do not list 1102 at all (the S2125 and
@@ -221,18 +221,18 @@ export const registers: Register[] = [
     // ERS answers exception 1 on both. Opt-in like BT25: offered where pairing/Repair detection reads
     // them, never sprouted on existing devices. BT22's band excludes a flat 0; BT23's cannot, since
     // 0 °C is real outdoor air.
-    {address:   42, name: "measure_temperature.i42_ers_supply_air",  direction: Dir.In,  group: "ventilation", scale:  10, optIn: true, plausible: {min: 1, max: 60}, // Tilluft (AZ30-BT22)
+    {address:   42, name: "measure_temperature.i42_ers_supply_air", since: '1.6.0',  direction: Dir.In,  group: "ventilation", scale:  10, optIn: true, plausible: {min: 1, max: 60}, // Tilluft (AZ30-BT22)
      info: {en: "Supply air temperature into the house after heat recovery (BT22), where an ERS is fitted", sv: "Tilluftstemperatur in i huset efter värmeåtervinning (BT22), där en ERS är monterad"}},
-    {address:  107, name: "measure_temperature.i107_ers_outdoor_air", direction: Dir.In,  group: "ventilation", scale:  10, optIn: true, plausible: {min: -50, max: 50}, // Uteluft (AZ30-BT23)
+    {address:  107, name: "measure_temperature.i107_ers_outdoor_air", since: '1.6.0', direction: Dir.In,  group: "ventilation", scale:  10, optIn: true, plausible: {min: -50, max: 50}, // Uteluft (AZ30-BT23)
      info: {en: "Outdoor air temperature entering the ERS (BT23), where an ERS is fitted", sv: "Uteluftstemperatur in i ERS (BT23), där en ERS är monterad"}},
     // The ERS's two fans, live, in percent (S1155/S1255 and S320/S325 CSVs; GQ2/GQ3 per the ERS S10-400
     // installer manual). Measured 2026-12-07 on an S1155 with ERS S10: both 30 at Normal, 100 at
     // Speed 4. An S1155 without an ERS answers exception 1 on both (read 2026-12-12). Opt-in like
     // BT22: 0 is a real reading (a speed step set to 0 %), so no band can tell a stopped fan from a
     // register that means something else on a model whose CSV does not list it.
-    {address: 2251, name: "measure_percentage_NIBE.i2251_ers_extract_fan", direction: Dir.In,  group: "ventilation", scale: 1, optIn: true, plausible: {min: 0, max: 100}, // Fläkthastighet ERS1 (AZ30-GQ2)
+    {address: 2251, name: "measure_percentage_NIBE.i2251_ers_extract_fan", since: '1.6.1', direction: Dir.In,  group: "ventilation", scale: 1, optIn: true, plausible: {min: 0, max: 100}, // Fläkthastighet ERS1 (AZ30-GQ2)
      info: {en: "Live speed of the ERS extract air fan (GQ2), where an ERS is fitted", sv: "Aktuell hastighet för ERS frånluftsfläkt (GQ2), där en ERS är monterad"}},
-    {address: 2252, name: "measure_percentage_NIBE.i2252_ers_supply_fan",  direction: Dir.In,  group: "ventilation", scale: 1, optIn: true, plausible: {min: 0, max: 100}, // Fläkthastighet ERS1 (AZ30-GQ3)
+    {address: 2252, name: "measure_percentage_NIBE.i2252_ers_supply_fan", since: '1.6.1',  direction: Dir.In,  group: "ventilation", scale: 1, optIn: true, plausible: {min: 0, max: 100}, // Fläkthastighet ERS1 (AZ30-GQ3)
      info: {en: "Live speed of the ERS supply air fan (GQ3), where an ERS is fitted", sv: "Aktuell hastighet för ERS tilluftsfläkt (GQ3), där en ERS är monterad"}},
     // ERS and ventilation settings an owner changes by season, from NIBE menus 1.2.2 and 7.2.11
     // (ERS S10-400 installer manual) and the HTS 40 humidity menu. Ranges are the CSV's. Read
@@ -243,13 +243,13 @@ export const registers: Register[] = [
     // in two or more of the six CSVs, none names a different quantity (checked 2026-12-12), so a
     // model whose list lacks one either answers an exception or means the same setting.
     // None has been written on a pump yet (2026-12-12).
-    {address:  228, name: "target_temperature.h228_night_cooling_start",    direction: Dir.Out, group: "ventilation", scale: 1, min: 20, max: 30, optIn: true, plausible: {min: 20, max: 30}, // Starttemperature Night cooling 1
+    {address:  228, name: "target_temperature.h228_night_cooling_start", since: '1.6.1',    direction: Dir.Out, group: "ventilation", scale: 1, min: 20, max: 30, optIn: true, plausible: {min: 20, max: 30}, // Starttemperature Night cooling 1
      info: {en: "Extract air temperature above which night cooling may run the fans at Speed 4", sv: "Frånluftstemperatur över vilken nattsvalkan får köra fläktarna på hastighet 4"}},
-    {address: 4085, name: "target_temperature.h4085_bypass_cutout",         direction: Dir.Out, group: "ventilation", scale: 1, min: 5, max: 30, optIn: true, plausible: {min: 5, max: 30}, // Bypass set point value (ERS 1)
+    {address: 4085, name: "target_temperature.h4085_bypass_cutout", since: '1.6.1',         direction: Dir.Out, group: "ventilation", scale: 1, min: 5, max: 30, optIn: true, plausible: {min: 5, max: 30}, // Bypass set point value (ERS 1)
      info: {en: "Extract air temperature the ERS bypass opens above, plus the margin set on the heat pump", sv: "Frånluftstemperatur som ERS-bypassen öppnar över, plus marginalen som ställs in på värmepumpen"}},
-    {address: 4089, name: "boolean_NIBE.h4089_bypass_during_heating",       direction: Dir.Out, group: "ventilation", bool: true, optIn: true, plausible: {min: 0, max: 1}, // Bypass during heating (ERS 1)
+    {address: 4089, name: "boolean_NIBE.h4089_bypass_during_heating", since: '1.6.1',       direction: Dir.Out, group: "ventilation", bool: true, optIn: true, plausible: {min: 0, max: 1}, // Bypass during heating (ERS 1)
      info: {en: "Lets the ERS bypass open while heating is still permitted", sv: "Låter ERS-bypassen öppna medan värme fortfarande är tillåten"}},
-    {address:  997, name: "target_percentage_NIBE.h997_humidity_setpoint",  direction: Dir.Out, group: "ventilation", scale: 1, min: 30, max: 90, optIn: true, manualOnly: true, // Set point value (RH)
+    {address:  997, name: "target_percentage_NIBE.h997_humidity_setpoint", since: '1.6.1',  direction: Dir.Out, group: "ventilation", scale: 1, min: 30, max: 90, optIn: true, manualOnly: true, // Set point value (RH)
      info: {en: "Relative humidity the heat pump aims for. Requires an HTS 40 humidity sensor", sv: "Relativ luftfuktighet som värmepumpen siktar på. Kräver en fuktgivare HTS 40"}},
     // Rad 11 Frånluft status
     // scale 100 is a unit conversion, not the register's factor (which is 1): the register
@@ -264,7 +264,7 @@ export const registers: Register[] = [
     // not in the S2125 or S330/S332 CSVs). Measured 2026-12-07 on an S1155 with ERS S10: menu Speed 4
     // set 104 to 4 and both ERS fans went 30 -> 100 %. Speed 1-4 fall back to Normal by themselves
     // after "Return time fan 1-4" (115-118, 1-24 h, default 4) — the pump's clock, not ours.
-    {address:  104, name: "fan_mode_NIBE.h104_fan_mode",                       direction: Dir.Out, group: "ventilation", enum: returnairMap, picker: true, pickerValues: [0, 1, 2, 3, 4], // Ventilationsläge
+    {address:  104, name: "fan_mode_NIBE.h104_fan_mode", since: '1.5.6',                       direction: Dir.Out, group: "ventilation", enum: returnairMap, picker: true, pickerValues: [0, 1, 2, 3, 4], // Ventilationsläge
      info: {en: "Fan mode setting: normal or speed 1-4", sv: "Inställt fläktläge: normal eller steg 1-4"}},
     // Rad 12 Eltillsats
     // Nibe's title is "Operating mode internal add. heat" — a mode, not a step count. It was
@@ -487,6 +487,22 @@ export const registers: Register[] = [
     // the wired inputs. Flow-only the same way, with its own "SG Ready – On/Off" card on Main.
     {address: 3032, name: "sg_ready.h3032_api_control",                        direction: Dir.Out, group: "core",       role: "main", internal: true, writeOnly: true, flowOnly: true, bool: true, // Aktivera SG Ready via API
      info: {en: "Let Homey set the SG Ready mode instead of the wired inputs", sv: "Låt Homey styra SG Ready-läget i stället för de trådade ingångarna"}},
+    // External power limitation (menu 7.4.2, "Extern effektbegränsning"). The pump offers it as a
+    // function of the "AUX from Modbus" row in menu 7.4: 2740 picks that row's function (0 = not
+    // used, 66 = this one), 2741 switches the input and 6007 is the limit in tenths of a kW.
+    // Measured on an S1155: 2740 = 66 and 0 follow on the display, and a limit of 1.1 kW took the
+    // compressor from 1,640 W to 1,213 W within a minute and then stopped it. 6007 answers only
+    // while the function is selected, and only on a connection opened after it was. With any other
+    // function in 2740, 2741 would run that function, so both need 2740 = 66 (writeRequirements).
+    // Selected in Repair on Main, then set from two Flow cards. See lib/power-limit.ts.
+    {address: 2740, name: "power_limit.h2740_function",                        direction: Dir.Out, group: "core",       role: "main", internal: true, flowOnly: true, // Aux från Modbus
+     info: {en: "Function of the pump's AUX from Modbus input", sv: "Funktion för pumpens ingång AUX från Modbus"}},
+    {address: 2741, name: "power_limit.h2741_active",                          direction: Dir.Out, group: "core",       role: "main", internal: true, flowOnly: true, bool: true,
+     info: {en: "Power limit on or off", sv: "Effektbegränsning på eller av"}},
+    // Watts, as Homey shows power. The manual allows less than 1.1 kW, but pumps declare 1.1 kW as
+    // their lowest, and evcc's owners found lower values treated as the 4.2 kW default.
+    {address: 6007, name: "power_limit.h6007_limit",                           direction: Dir.Out, group: "core",       role: "main", internal: true, flowOnly: true, scale: 0.01, min: 1100, max: 100000, roundDown: true,
+     info: {en: "Highest power the heat pump may use", sv: "Högsta effekt som värmepumpen får använda"}},
     {address:  845, name: "spa_heating_influence_NIBE.h845_spa_heating_influence", direction: Dir.Out, group: "heating", enum: spaHeatingInfluenceMap, picker: true, pickerValues: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], // Prisanpassning värme grad av påverkan
      info: {en: "How strongly the electricity price is allowed to move the indoor temperature (1-10)", sv: "Hur mycket elpriset får påverka inomhustemperaturen (1-10)"}},
     // Per-function enable. 844 is documented 0..3 rather than the 0/1 its title implies, and the

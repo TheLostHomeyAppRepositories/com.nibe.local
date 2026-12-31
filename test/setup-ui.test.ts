@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import Module from 'node:module';
 import {sProfile} from '../drivers/nibe_s/profile';
 import {capabilitySyncPlan} from '../lib/roles';
+import {addedAfter} from '../lib/registers';
 const {JSDOM} = require('jsdom');
 // The real driver, with only the Homey runtime boundary replaced, so a test can hand the view
 // what pairing actually sends it.
@@ -57,7 +58,7 @@ function fixture(mode = 'pair', role = 'hotwater', zoneCount = 0, storedZone?: n
                 preview_selection: {token: 'fixture', remove: [], add: []},
                 validate_indoor_sensors: {config: {...data, state: 'pending'}, value: 21},
                 get_pairing_devices: extra.pairing ?? candidates, get_detection: {choices: heatingChoices}};
-            callback(null, extra.answers?.[name] ?? results[name]);
+            callback(null, extra.answers && name in extra.answers ? extra.answers[name] : results[name]);
         }};
     win.document.querySelectorAll('[data-i18n]').forEach((n: any) => { n.textContent = win.Homey.__(n.dataset.i18n); });
     const previousView = win.document.createElement('div'); previousView.hidden = true;
@@ -654,4 +655,102 @@ test('a partially added room sensor is complete and only the remaining sensor is
     assert.equal(action().textContent, 'Retry 1 sensor');
     action().click(); await settle();
     assert.deepEqual(attempts, ['one', 'two', 'two']);
+});
+
+// ---- Power limit: a feature of Main that the heat pump itself has ----
+const mainRepair = (status: any, results: Record<string, any> = {}) => fixture('repair', 'main', 0, undefined, undefined, {
+    get_context: {role: 'main', installed: [], groups: [{id: 'energy', name: 'Energy', registers: [
+        {name: 'power', title: 'Compressor power'}]}], powerLimit: {isNew: true}},
+    power_limit_status: status, set_power_limit: {setUp: true, on: false, watts: 4200},
+    preview_selection: {token: 'fixture', remove: [], add: [], unchanged: true}, ...results});
+const previewText = (f: any) => f.$('.setup-preview').textContent;
+
+test('Power limit is offered unselected, and selecting it changes the heat pump only when saved', async t => {
+    const f = mainRepair({setUp: false, reason: 'not_used'});
+    t.after(() => f.dom.window.close());
+    const toggle = f.win.document.querySelector('#power-limit');
+    assert.equal(toggle.checked, false);
+    toggle.click(); f.click('Continue'); await settle();
+    assert.equal(previewText(f), 'Features to add · Power limit');
+    assert.equal(f.emitted.some(e => e.name === 'set_power_limit'), false);
+    f.click('Save changes'); await settle();
+    const names = f.emitted.map(e => e.name);
+    assert.equal(f.emitted.find(e => e.name === 'set_power_limit').data.on, true);
+    assert.ok(names.indexOf('set_power_limit') < names.indexOf('selection_done'));
+});
+
+test('a power limit in use is selected, left alone by a Repair that does not touch it, and can be turned off', async t => {
+    for (const off of [false, true]) {
+        const f = mainRepair({setUp: true, on: true, watts: 1400}, {set_power_limit: {setUp: false, reason: 'not_used'}});
+        t.after(() => f.dom.window.close());
+        const toggle = f.win.document.querySelector('#power-limit');
+        assert.equal(toggle.checked, true);
+        if (off) toggle.click();
+        f.click('Continue'); await settle();
+        assert.equal(previewText(f), off ? 'Features to remove · Power limit' : 'No features will be added or removed.');
+        f.click(off ? 'Save changes' : 'Done'); await settle();
+        assert.equal(f.emitted.find(e => e.name === 'set_power_limit')?.data.on, off ? false : undefined);
+        assert.ok(f.emitted.some(e => e.name === 'selection_done'));
+    }
+});
+
+test('Power limit is not listed without the function, and says so when the input is taken', t => {
+    const none = mainRepair({setUp: false, reason: 'not_offered'});
+    const taken = mainRepair({setUp: false, reason: 'other_function'});
+    t.after(() => { none.dom.window.close(); taken.dom.window.close(); });
+    assert.equal(none.win.document.querySelector('#power-limit'), null);
+    const toggle = taken.win.document.querySelector('#power-limit');
+    assert.equal(toggle.disabled, true);
+    assert.match(toggle.closest('.feature-group').textContent, /used for another function/);
+});
+
+test('a power limit the heat pump refuses is reported and nothing else is saved', async t => {
+    const f = mainRepair({setUp: false, reason: 'not_used'});
+    t.after(() => f.dom.window.close());
+    const emit = f.win.Homey.emit;
+    f.win.Homey.emit = (name: string, data: any, cb: any) => name === 'set_power_limit'
+        ? cb(new Error('Not offered')) : emit(name, data, cb);
+    f.win.document.querySelector('#power-limit').click(); f.click('Continue'); await settle();
+    f.click('Save changes'); await settle();
+    assert.match(f.$('.setup-error').textContent, /Not offered/);
+    assert.equal(f.emitted.some(e => e.name === 'selection_done'), false);
+});
+
+const marked = (f: any) => [...f.win.document.querySelectorAll('.feature-new')].map((n: any) =>
+    n.parentElement.firstChild.textContent.trim() || n.parentElement.textContent.replace(/New$/, '').trim());
+
+test('selecting all of Energy leaves the power limit alone', async t => {
+    const f = mainRepair({setUp: false, reason: 'not_used'});
+    t.after(() => f.dom.window.close());
+    const energy = f.win.document.querySelector('[data-group="energy"]');
+    energy.click(); energy.click();
+    assert.equal(f.win.document.querySelector('#power-limit').checked, false);
+    f.win.document.querySelector('#power-limit').click();
+    assert.equal(energy.indeterminate, false);
+});
+
+test('Repair marks what is new, on its row and its group, only when the heat pump has it', t => {
+    const register = (name: string, isNew: boolean) => ({name, title: name, isNew});
+    const context = {get_context: {role: 'main', installed: [], powerLimit: {isNew: true}, groups: [
+        {id: 'ventilation', name: 'Ventilation', registers: [register('fan', true), register('missing', true), register('old', false)]},
+        {id: 'energy', name: 'Energy', registers: [register('power', false)]}]}};
+    const seen = mainRepair({setUp: false, reason: 'not_used'}, {...context, get_detection: {unsupported: ['missing']}});
+    const inUse = mainRepair({setUp: true, on: false}, {...context, get_detection: {unsupported: ['missing', 'fan']}});
+    const without = mainRepair({setUp: true, on: false}, {...context, get_detection: {unsupported: [],
+        recommendations: {ventilation: {recommended: false, evidence: 'none'}}}});
+    const skipped = mainRepair({setUp: false, reason: 'not_used'}, {...context, get_detection: null});
+    t.after(() => [seen, inUse, without, skipped].forEach(f => f.dom.window.close()));
+    assert.deepEqual(marked(without), []);
+    assert.deepEqual(marked(skipped), []);
+    assert.deepEqual(marked(seen), ['Ventilation', 'fan', 'Energy', 'Power limit']);
+    assert.deepEqual(marked(inUse), []);
+});
+
+test('a feature is new when it arrived after the version last saved', () => {
+    assert.equal(addedAfter('1.6.4', '1.6.3'), true);
+    assert.equal(addedAfter('1.10.0', '1.9.9'), true);
+    assert.equal(addedAfter('1.6.4', '1.6.4'), false);
+    assert.equal(addedAfter('1.6.4', '1.7.0'), false);
+    assert.equal(addedAfter('1.2.0', undefined), true);
+    assert.equal(addedAfter(undefined, undefined), false);
 });

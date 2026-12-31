@@ -472,6 +472,18 @@ The app checks the pump’s value after a change from a device or Flow. A confir
 means the pump may have accepted the change but the app could not verify it.
 Check the current reading before trying again.
 
+### How do I limit how much power my heat pump uses?
+
+On an S-series pump, open the Main device, choose **Repair** and select **Power limit** under **Energy**. It is listed when
+your heat pump has the function. Two Flow cards then work: **Set power limit** and **Turn power limit on or off**. The
+heat pump keeps the limit until it is turned off, also while Homey is offline.
+
+The lowest limit is 1,100 W and the pump counts in steps of 100 W. A limit below what the compressor needs
+stops it, and heating and hot water with it. In **Insights** you can follow the limit and when it was on.
+
+If Repair says that AUX from Modbus is used for another function, set it to **Not used** in menu 7.4 on
+the heat pump first. If **Power limit** is not listed, or Repair says that your heat pump doesn't offer it, update its software.
+
 ### Why did a Flow action fail with a Modbus error?
 
 The pump refuses writes it considers invalid — most often "Illegal Function", which usually means the

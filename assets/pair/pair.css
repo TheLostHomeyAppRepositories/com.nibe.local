@@ -739,6 +739,10 @@ html.is-dark #nibe-pair-setup, html.is-dark #nibe-repair-setup { --sel: #409cff;
     font: 600 11px/18px ui-monospace, Menlo, monospace; }
 .access-write { background: rgba(10, 132, 255, .14); color: #065eb2; }
 html.is-dark .access-write { color: #76c1ff; }
+.feature-new { flex: none; display: inline-block; padding: .3em .55em; border-radius: 99px; background: #1b7f45; color: #fff;
+    font-size: 12px; font-weight: 600; line-height: 1; }
+html.is-dark .feature-new { background: #2fa866; color: #06210f; }
+.register-title .feature-new { margin-left: .6em; vertical-align: 1px; }
 
 /* Checkboxes: a tick, or a dash when only some of a feature's readings are on. Homey's base
    stylesheet masks every checkbox without `hy-nostyle` with an icon of its own, hence the resets. */

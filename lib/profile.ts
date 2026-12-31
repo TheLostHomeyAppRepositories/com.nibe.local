@@ -101,6 +101,10 @@ export interface RoleConfig {
 export interface LocalizedText {
     en: string;
     sv: string;
+    de?: string;
+    nl?: string;
+    no?: string;
+    da?: string;
 }
 
 // One register read to work out *why* the pump changed what it is producing. Never a
@@ -193,6 +197,9 @@ export interface ModelProfile {
     roomThermostat?: {sensor: string; enabled: string; target: string};
     writeRequirements?: Record<string, {register: string; values: number[]; message: LocalizedText}>;
     indoorSensorFeed?: boolean;
+    // External power limitation: the registers that pick what the "AUX from Modbus" input does,
+    // switch that input and hold the limit. `selected` is the function's code. See power-limit.ts.
+    powerLimit?: {function: string; active: string; limit: string; selected: number; since?: string};
     // NIBE wireless and wired room units (THS 10, RMU S40, HTS 40) in the pump's slot table, read
     // as their own Room sensor devices: temperature at `base + 2n`, humidity `humidityOffset`
     // further on, both scaled by `scale`. A slot only counts as a unit when its humidity answers

@@ -302,6 +302,12 @@ function explainRole(role: string, previousRole: string | undefined,
                 sv: `Tanken är laddad: varmvattnet nådde ${s(hw)} °C, stopptemperaturen ${s(hwStop)} °C.`};
     }
 
+    // The compressor stops for heat once degree minutes reach 0: 95 of 95 ordinary stops logged on
+    // an S1155 read 0 to 5. Further below than one poll can explain, something else stopped it (a
+    // power limit left it at -103), and nothing the app reads says what.
+    if (previousRole === 'heating' && degreeMinutes !== undefined && degreeMinutes < -10)
+        return {en: `Heating stopped before the house caught up. Degree minutes are at ${dm(degreeMinutes)}.`,
+                sv: `Värmen stannade innan huset kommit ikapp. Gradminuterna är ${dm(degreeMinutes)}.`};
     if (previousRole === 'heating')
         return degreeMinutes !== undefined
             ? {en: `The house has caught up on heat — degree minutes are back to ${dm(degreeMinutes)}`

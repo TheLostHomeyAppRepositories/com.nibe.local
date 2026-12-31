@@ -11,6 +11,16 @@ import {actions, conditions, triggers} from './driver.flow.compose.json';
 export const sProfile = makeProfile({
     registers,
     indoorSensorFeed: true,
+    powerLimit: {function: 'power_limit.h2740_function', active: 'power_limit.h2741_active',
+        limit: 'power_limit.h6007_limit', selected: 66, since: '1.6.4'},
+    writeRequirements: Object.fromEntries(['power_limit.h2741_active', 'power_limit.h6007_limit']
+        .map(name => [name, {register: 'power_limit.h2740_function', values: [66], message: {
+            en: 'Open Repair on the Main device and select Power limit under Energy first.',
+            sv: 'Öppna Reparera på Main-enheten och välj Effektbegränsning under Energi först.',
+            de: 'Zuerst Reparieren am Main-Gerät öffnen und unter Energie die Leistungsbegrenzung auswählen.',
+            nl: 'Open eerst Repareren op het Main-apparaat en selecteer Vermogensbegrenzing onder Energie.',
+            no: 'Åpne Reparer på Main-enheten og velg Effektbegrensning under Energi først.',
+            da: 'Åbn Reparer på Main-enheden, og vælg Effektbegrænsning under Energi først.'}}])),
     roomSensors: {base: 2800, slots: 40, humidityOffset: 330, scale: 10},
     // Humidity and ERS candidates, read only while debug logging is on. See diagnostic-registers.ts.
     diagnosticSweep,

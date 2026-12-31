@@ -7,7 +7,7 @@ import {Role, roleGroups} from './roles';
 export function requestedRegister(profile: ModelProfile, role: Role, request: Register): Register {
     const register = profile.registerByName[request?.name];
     if (!register || register.direction !== Dir.Out || request.direction !== Dir.Out
-        || ((register.noAction || register.internal) && !register.writeOnly))
+        || ((register.noAction || register.internal) && !register.writeOnly && !register.flowOnly))
         throw new Error('This register is read-only');
     if (!roleGroups[role].includes(register.group) || (register.role && register.role !== role))
         throw new Error('This action is not available for this device');
@@ -59,7 +59,7 @@ export function asCommandError(error: unknown, fallback: Failure = 'rejected') {
 }
 
 export interface CommandContext {
-    source: 'tile' | 'flow' | 'indoor-feed' | 'priority-reset';
+    source: 'tile' | 'flow' | 'indoor-feed' | 'priority-reset' | 'setup';
     setting: string;
     address: number;
 }

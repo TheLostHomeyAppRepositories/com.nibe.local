@@ -10,6 +10,9 @@ var context = null;
 var detection = null;
 var setup;
 var setupSections = [];
+// The power limit as the heat pump has it: a feature of the heat pump, not of its device. Null when
+// it is not offered. See lib/power-limit.ts.
+var powerLimit = null;
 
 function groupChecked(group) {
     // Repair: start from the current selection. Pair with detection: start
@@ -130,6 +133,52 @@ function caption(text, className) {
     return line;
 }
 
+function newMark() {
+    var mark = document.createElement('span');
+    mark.className = 'feature-new';
+    mark.textContent = Homey.__('pair.features.new');
+    return mark;
+}
+
+// Added to the app since the owner last saved this device, and there for them to select. Only a scan
+// tells whether the heat pump has it, so nothing is marked without one. A setting can answer on a heat
+// pump that lacks the equipment, so its group has to have data too.
+function isNew(register, group) {
+    return !!(register.isNew && detection && !withoutData(group) && !unsupported(register));
+}
+
+// Off unless it is in use already: selecting it changes a setting on the heat pump.
+function powerLimitRow() {
+    var taken = powerLimit.reason === 'other_function';
+    var label = document.createElement('label');
+    label.className = 'register-label';
+    var toggle = document.createElement('input');
+    toggle.type = 'checkbox';
+    toggle.id = 'power-limit';
+    toggle.checked = powerLimit.setUp;
+    toggle.disabled = taken;
+    // Not one of the group's capabilities, so it does not count toward the group's own checkbox.
+    toggle.onchange = function (e) { e.stopPropagation(); };
+    var text = document.createElement('span');
+    text.className = 'register-text';
+    var title = document.createElement('span');
+    title.className = 'register-title';
+    title.textContent = Homey.__('pair.power_limit.title');
+    if (context.powerLimit.isNew && detection && !powerLimit.setUp) title.appendChild(newMark());
+    text.append(title, caption(Homey.__('pair.power_limit.' + (taken ? 'other_function' : 'detail')).replace(/\.$/, ''), 'register-desc'));
+    var access = document.createElement('span');
+    access.className = 'access access-write';
+    access.textContent = 'R/W';
+    label.append(toggle, text, access);
+    return label;
+}
+
+// Whether Repair turns the power limit on (true) or off (false). Null leaves it as it is.
+function powerLimitChange() {
+    var toggle = document.getElementById('power-limit');
+    return toggle && toggle.checked !== powerLimit.setUp ? toggle.checked : null;
+}
+
 function render() {
     var list = document.getElementById('groups');
     var intro = document.querySelector('#nibe-repair-setup .pair-hero-sub');
@@ -182,6 +231,7 @@ function render() {
             var title = document.createElement('span');
             title.className = 'register-title';
             title.textContent = register.title;
+            if (isNew(register, group)) title.appendChild(newMark());
             text.appendChild(title);
             // The F-series table describes most registers with their own title.
             var description = register.description !== register.title && (register.description || '').replace(/\.$/, '');
@@ -222,6 +272,9 @@ function render() {
         };
         details.onchange = function () { previous = null; update(); };
         update();
+        // After the boxes above are collected: selecting all of Energy must not change the heat pump.
+        if (group.id === 'energy' && powerLimit) details.appendChild(powerLimitRow());
+        if (details.querySelector('.feature-new')) label.appendChild(newMark());
         list.appendChild(item);
     });
     if (context.tanks) setupSections.push({id: 'hotwater', role: 'hotwater',
@@ -242,7 +295,7 @@ function render() {
     }
     var initialSelection;
     setup = new NibeSetup({mode: 'repair', role: context.role, indoorSensors: context.indoorSensors, indoorNativeAddress: context.indoorNativeAddress,
-        unchanged: function () { return initialSelection === JSON.stringify(featureChoices()); },
+        powerLimitChange: powerLimitChange, unchanged: function () { return initialSelection === JSON.stringify(featureChoices()); },
         summary: function () { return [{role: context.role, name: context.deviceName || context.role}]; },
         intro: intro.textContent, address: context.address, choices: featureChoices, commit: commitFeatures});
     setup.mount(setupSections);
@@ -274,12 +327,25 @@ function commitFeatures(selection) {
     Homey.emit('track_ui', {view: 'repair_features', button: 'save'}, function () {});
     // This view is used by the repair flow only (pairing uses the device picker);
     // applying the selection to the device is all that's left.
-    return new Promise(function (resolve, reject) {
-        Homey.emit('selection_done', selection, function (err) {
-            Homey.hideLoadingOverlay();
-            if (err) reject(err);
-            else { Homey.done(); resolve(); }
+    function save() {
+        return new Promise(function (resolve, reject) {
+            Homey.emit('selection_done', selection, function (err) {
+                if (err) reject(err); else resolve();
+            });
         });
+    }
+    // First, because the heat pump can refuse it.
+    var limit = powerLimitChange();
+    var first = limit !== null && new Promise(function (resolve, reject) {
+        Homey.emit('track_ui', {view: 'repair_power_limit', button: limit ? 'on' : 'off'}, function () {});
+        Homey.emit('set_power_limit', {on: limit}, function (err, status) {
+            if (err) { reject(err); return; }
+            powerLimit = status; resolve();
+        });
+    });
+    return (first ? first.then(save) : save()).then(function () { Homey.hideLoadingOverlay(); Homey.done(); }, function (err) {
+        Homey.hideLoadingOverlay();
+        throw err;
     });
 };
 
@@ -304,8 +370,14 @@ function loadFeatures() {
         Homey.emit('get_detection', {}, function (err2, det) {
             if (err2) { failed(err2); return; }
             detection = det || null;
-            render();
-            Homey.hideLoadingOverlay();
+            var show = function () { render(); Homey.hideLoadingOverlay(); };
+            if (!ctx.powerLimit) { show(); return; }
+            // Read from the heat pump, so it is right after a skipped scan too. Without an answer the
+            // row is left out and the rest of Repair works as usual.
+            Homey.emit('power_limit_status', {}, function (err3, status) {
+                powerLimit = !err3 && status && status.reason !== 'not_offered' ? status : null;
+                show();
+            });
         });
     });
 }

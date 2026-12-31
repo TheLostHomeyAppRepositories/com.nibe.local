@@ -72,11 +72,11 @@ export function clampPollSeconds(seconds: any): number {
     return Math.min(POLL_SECONDS_MAX, Math.max(POLL_SECONDS_MIN, Math.round(n)));
 }
 
-// Pick a language out of a LocalizedText, falling back to English for anything but Swedish.
+// Pick a language out of a LocalizedText, falling back to English for one it does not carry.
 export function inLanguage(text: LocalizedText | undefined, language: string): string {
     if (!text)
         return '';
-    return language === 'sv' ? text.sv : text.en;
+    return text[language as keyof LocalizedText] ?? text.en;
 }
 
 // A device subscribing to a pump connection. Homey's Device already provides log/error.
@@ -551,6 +551,19 @@ export class PumpConnection {
             return;
         this.debug(`Transport changed to port ${transport.port}, unit ${transport.unitId} — reconnecting`);
         this.transport = transport;
+        this.reopen();
+    }
+
+    // Drop a working connection and open a new one at once. Some registers answer only on a
+    // connection opened after the pump setting that makes them available (see power-limit.ts).
+    reconnect(reason: string) {
+        if (this.destroyed || !this.connected)
+            return;
+        this.log(`Reconnecting: ${reason}.`);
+        this.reopen();
+    }
+
+    private reopen() {
         if (this.pollInterval) {
             this.pollInterval();
             this.pollInterval = null;

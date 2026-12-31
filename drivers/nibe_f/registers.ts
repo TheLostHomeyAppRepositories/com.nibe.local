@@ -340,6 +340,7 @@ export const registers: Register[] = [
     {
         "address": 40017,
         "name": "measure_temperature.h40017_condenser_out",
+        "since": "1.3.6",
         "direction": Dir.Out,
         "group": "diagnostics",
         "noAction": true,
@@ -354,6 +355,7 @@ export const registers: Register[] = [
     {
         "address": 40020,
         "name": "measure_temperature.h40020_evaporator",
+        "since": "1.3.6",
         "direction": Dir.Out,
         "group": "diagnostics",
         "noAction": true,

@@ -37,9 +37,10 @@
     },
     "features": {
       "title": "Välj funktioner",
-      "intro": "Välj vilka funktioner som ska övervakas.",
+      "intro": "Välj vilka funktioner du vill använda i Homey.",
       "insights_note": "Om en funktion stängs av tas dess värden bort, inklusive Insights-historiken.",
-      "no_data": "Inga data från din värmepump"
+      "no_data": "Inga data från din värmepump",
+      "new": "Nytt"
     },
     "evidence": {
       "moving": "värden ändras",
@@ -239,6 +240,13 @@
       "all_added_short": "Alla tillagda",
       "retry_one": "Försök igen med 1 givare",
       "retry_many": "Försök igen med __count__ givare"
+    },
+    "power_limit": {
+      "title": "Effektbegränsning",
+      "active_log": "Effektbegränsning på",
+      "detail": "Högsta effekt som värmepumpen får använda, ställs in från Flöden.",
+      "other_function": "AUX från Modbus används till en annan funktion. Ställ den på Ej använd i meny 7.4 på värmepumpen.",
+      "not_offered": "Värmepumpen har ingen effektbegränsning. Kontrollera att dess programvara är uppdaterad."
     }
   },
   "groups": {

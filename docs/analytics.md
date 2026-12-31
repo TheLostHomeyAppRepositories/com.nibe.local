@@ -13,7 +13,7 @@ without reading the whole codebase, which is the exact question this file exists
 > This file keeps the privacy prose, the consent flow, and the call sites; it does not get to invent
 > a name.
 
-Last verified against the code: **1.6.3** (events, properties, call sites and the consent flow).
+Last verified against the code: **1.6.4** (events, properties, call sites and the consent flow).
 
 ## Why there is any of this
 
@@ -140,7 +140,7 @@ Flow it refers to. (They were briefly called `Fired Flow Trigger`, `Evaluated Fl
 | Event | Fires when | Properties | Call site |
 | --- | --- | --- | --- |
 | `Started App` | App boots | `app_version` | [`app.ts:18`](../app.ts) |
-| `Clicked Button` | A click on one of the five buttons listed under Notes | `view`, `button` | [`registerAnalyticsHandlers`](../lib/driver.ts) via `track_ui` |
+| `Clicked Button` | A click on one of the buttons listed under Notes | `view`, `button` | [`registerAnalyticsHandlers`](../lib/driver.ts) via `track_ui` |
 | `Changed Capability` | A slider/toggle moved from outside the app — tile, mobile app, web API — **after** the write succeeds | `capability`, `role` | [`lib/device.ts:1094`](../lib/device.ts), mirror at `:1116` |
 | `Ran THEN Card` | Any per-register action card or one of the 3 generic ones runs | `card`, `register`, `role`, `ok` | [`PumpFlows.tracked`](../lib/pump-flows.ts) |
 | `Checked AND Card` | Any condition card is evaluated, except `hotwater_volume_below` and `heat_recovery_below`⁵ | `card`, `register`, `role`, `ok`, `result`¹ | same wrapper |
@@ -199,6 +199,7 @@ emits no click events. Changing consent in either settings view is never tracked
 | `detect_pair`, `detect_repair` | `retry`, `skip` |
 | `pair_devices` | `add` |
 | `repair_features` | `save`, `expand_group` |
+| `repair_power_limit` | `on`, `off` |
 
 The views run inside Homey's app, not in the app process, so they can never reach the SDK. They report
 via `Homey.emit('track_ui', …)` to a handler in the driver

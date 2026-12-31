@@ -1741,6 +1741,38 @@ test('Repair binds one confirmation to the reviewed device, choices and actual r
     await assert.rejects(handlers.preview_selection(draft), /pair.setup.restart/);
 });
 
+test('Repair marks what came after the last saved version and is not on the device, until it is saved', async () => {
+    const {handlers, installed, store, d, driver} = await repairSession('main');
+    d.hasCapability = (name: string) => installed.includes(name);
+    driver.homey.manifest = {version: '1.6.4'};
+    const marked = async () => {
+        const context = await handlers.get_context();
+        return [...context.groups.flatMap((g: any) => g.registers).filter((r: any) => r.isNew).map((r: any) => r.name),
+            ...(context.powerLimit.isNew ? ['power limit'] : [])];
+    };
+    installed.push('fan_mode_NIBE.h104_fan_mode');
+    const all = await marked();
+    assert.equal(all.includes('fan_mode_NIBE.h104_fan_mode'), false);
+    assert.ok(all.includes('measure_temperature.i42_ers_supply_air') && all.includes('power limit'));
+    assert.equal(all.includes('target_percentage_NIBE.h997_humidity_setpoint'), false, 'a scan cannot tell');
+    store.set('featuresSeen', '1.6.3');
+    assert.deepEqual(await marked(), ['power limit']);
+    const draft = {groups: {energy: true}, overrides: {}};
+    const save = async () => {
+        const {token} = await handlers.preview_selection(draft);
+        await handlers.selection_done({...draft, token, confirmRemoval: true});
+    };
+    await save();
+    assert.equal(store.get('featuresSeen'), '1.6.3', 'without a scan the owner has not seen the marks');
+    d.probeForDetection = async () => ({samples: {}, recommendations: {}, addresses: {}, choices: {}});
+    driver.trackDetection = () => {};
+    await handlers.start_detection();
+    await nextTurn();
+    await save();
+    assert.equal(store.get('featuresSeen'), '1.6.4');
+    assert.deepEqual(await marked(), []);
+});
+
 test('Repair rejects an invalid custom volume before offering a preview', async () => {
     const {handlers} = await repairSession('hotwater');
     for (const litres of [2, 1001, 200.5, '250', null])

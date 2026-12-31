@@ -37,9 +37,10 @@
     },
     "features": {
       "title": "Funktionen auswählen",
-      "intro": "Wählen Sie, welche Funktionen überwacht werden sollen.",
+      "intro": "Wählen Sie die Funktionen, die Sie in Homey verwenden möchten.",
       "insights_note": "Wird eine Funktion deaktiviert, werden ihre Fähigkeiten entfernt – einschließlich des Insights-Verlaufs.",
-      "no_data": "Keine Daten von Ihrer Wärmepumpe"
+      "no_data": "Keine Daten von Ihrer Wärmepumpe",
+      "new": "Neu"
     },
     "evidence": {
       "moving": "Werte ändern sich",
@@ -239,6 +240,13 @@
       "all_added_short": "Alle hinzugefügt",
       "retry_one": "1 Sensor erneut hinzufügen",
       "retry_many": "__count__ Sensoren erneut hinzufügen"
+    },
+    "power_limit": {
+      "title": "Leistungsbegrenzung",
+      "active_log": "Leistungsbegrenzung ein",
+      "detail": "Höchste Leistung, die Ihre Wärmepumpe nutzen darf, einstellbar über Flows.",
+      "other_function": "AUX von Modbus wird für eine andere Funktion verwendet. Stellen Sie den Eingang in Menü 7.4 der Wärmepumpe auf „Nicht verwendet“.",
+      "not_offered": "Ihre Wärmepumpe bietet keine Leistungsbegrenzung. Prüfen Sie, ob ihre Software aktuell ist."
     }
   },
   "groups": {

@@ -50,6 +50,8 @@ export class PumpFlows {
                 });
                 return result;
             } catch (error) {
+                // The Flow shows the owner why; without this a diagnostic report shows only the request.
+                this.log(`Flow: ${card} failed: ${(error as Error)?.message ?? error}`);
                 track(event, {...describe(args), ok: false});
                 throw error;
             }

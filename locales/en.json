@@ -44,9 +44,10 @@
     },
     "features": {
       "title": "Select features",
-      "intro": "Choose which features to monitor.",
+      "intro": "Choose the features to use in Homey.",
       "insights_note": "Disabling a feature removes its capabilities, including their Insights history.",
-      "no_data": "No data from your heat pump"
+      "no_data": "No data from your heat pump",
+      "new": "New"
     },
     "evidence": {
       "moving": "values changing",
@@ -248,6 +249,13 @@
       "all_added_short": "All added",
       "retry_one": "Retry 1 sensor",
       "retry_many": "Retry __count__ sensors"
+    },
+    "power_limit": {
+      "title": "Power limit",
+      "active_log": "Power limit on",
+      "detail": "Highest power your heat pump may use, set from Flows.",
+      "other_function": "AUX from Modbus is used for another function. Set it to Not used in menu 7.4 on your heat pump.",
+      "not_offered": "Your heat pump doesn’t offer a power limit. Check that its software is up to date."
     }
   },
   "groups": {

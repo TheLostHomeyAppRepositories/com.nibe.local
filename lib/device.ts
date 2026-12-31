@@ -4,6 +4,8 @@ import {CaptureSummary, logCaptureSummary} from './diagnostic-capture';
 import {IndoorConfig, selectedReadings} from './indoor-sensors';
 import {Device} from 'homey';
 import {IndoorFeed} from './indoor-feed';
+import {createHash} from 'node:crypto';
+import {PowerLimit, PowerLimitError, PowerLimitState} from './power-limit';
 import {systemClock} from './pump-runtime';
 import net from 'net';
 import {performance} from 'node:perf_hooks';
@@ -85,6 +87,110 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
             }).catch(this.error);
         }
     }, systemClock);
+
+    // ---- External power limitation (Main only) ----
+
+    // Unset on every other device and on a model without the function.
+    private powerLimit?: PowerLimit;
+    private powerLimitLogs?: Promise<any[]>;
+
+    private startPowerLimit() {
+        const config = this.profile.powerLimit;
+        if (this.role !== 'main' || !config) return;
+        this.powerLimit = new PowerLimit({
+            read: setting => this.readPowerLimit(this.profile.registerByName[config[setting]]),
+            write: (setting, value) => this.writePowerLimit(this.profile.registerByName[config[setting]], value),
+            reconnect: () => this.reopenForPowerLimit(),
+            record: state => { this.recordPowerLimit(state).catch(this.error); },
+            log: message => this.log(message)
+        }, config.selected, () => systemClock.elapsed());
+    }
+
+    private powerLimitConnection(): PumpConnection {
+        if (!this.connection?.canWrite()) throw new Error(this.homey.__('pair.not_connected'));
+        return this.connection;
+    }
+
+    // Untracked: a pump without the function answers with an exception, which is no fault.
+    private async readPowerLimit(register: Register): Promise<any> {
+        const raw = await this.powerLimitConnection().readRegisterRaw(register, false, 'write');
+        return raw === undefined ? undefined : this.fromRegisterValue(register, raw) ?? undefined;
+    }
+
+    private async writePowerLimit(register: Register, value: number | boolean) {
+        const connection = this.powerLimitConnection();
+        const generation = connection.sessionGeneration();
+        const valid = () => this.connection === connection && connection.sessionGeneration() === generation;
+        await connection.runCommand(() => writeAndConfirm(register, value, {
+            valid, read: r => this.readPowerLimit(r), decode: (r, raw) => this.fromRegisterValue(r, raw),
+            write: (r, raw, check) => connection.writeRegisterValue(r, raw, check),
+            wait: ms => connection.waitForReadback(ms)
+        }), {source: 'setup', setting: register.name, address: register.address});
+    }
+
+    private async reopenForPowerLimit() {
+        const connection = this.powerLimitConnection();
+        connection.reconnect('the power limit can be read only on a new connection');
+        for (let attempt = 0; attempt < 60; attempt++) {
+            await connection.waitForReadback(500);
+            if (this.connection !== connection) break;
+            if (connection.canWrite()) return;
+        }
+        throw new Error(this.homey.__('pair.not_connected'));
+    }
+
+    // Two app logs in Homey Insights, made the first time there is a limit to log. A log needs no
+    // capability, so nothing is added to the device.
+    private async recordPowerLimit({on, watts}: {on: boolean; watts?: number}) {
+        const logs = this.powerLimitLogs ??= this.openPowerLimitLogs().catch(error => {
+            this.powerLimitLogs = undefined;
+            throw error;
+        });
+        const [limit, active] = await logs;
+        if (watts !== undefined) await limit.createEntry(watts);
+        await active.createEntry(on);
+    }
+
+    private powerLimitLogIds(): [string, string] {
+        // Per pump, and from the id Homey gave at pairing, which outlives a change of address.
+        const pump = createHash('sha1').update(String(this.getData().id)).digest('hex').slice(0, 8);
+        return [`powerlimit${pump}`, `powerlimitactive${pump}`];
+    }
+
+    private async openPowerLimitLogs(): Promise<any[]> {
+        const several = this.driver.getDevices().filter(d => roleOf(d.getData()) === 'main').length > 1;
+        const title = (key: string) => this.homey.__(`pair.power_limit.${key}`) + (several ? ` · ${this.getName()}` : '');
+        const [limit, active] = this.powerLimitLogIds();
+        const open = (id: string, options: any) => this.homey.insights.getLog(id)
+            .catch(() => this.homey.insights.createLog(id, options));
+        return [await open(limit, {title: title('title'), type: 'number', units: 'W', decimals: 0}),
+            await open(active, {title: title('active_log'), type: 'boolean'})];
+    }
+
+    private async deletePowerLimitLogs() {
+        if (!this.powerLimit) return;
+        for (const id of this.powerLimitLogIds()) {
+            const log = await this.homey.insights.getLog(id).catch(() => null); // none was ever made
+            if (log) await this.homey.insights.deleteLog(log).catch(this.error);
+        }
+    }
+
+    async powerLimitStatus(): Promise<PowerLimitState> {
+        if (!this.powerLimit) return {setUp: false, reason: 'not_offered'};
+        this.powerLimitConnection();
+        return this.powerLimit.status();
+    }
+
+    async setUpPowerLimit(on: boolean): Promise<PowerLimitState> {
+        if (!this.powerLimit) throw new Error(this.homey.__('pair.power_limit.not_offered'));
+        this.log(`Repair: power limit set from Homey = ${on}`);
+        try {
+            return await this.powerLimit.setUp(on);
+        } catch (error: any) {
+            this.log(`Repair: power limit not changed: ${error?.message ?? error}`);
+            throw error instanceof PowerLimitError ? new Error(this.homey.__(`pair.power_limit.${error.reason}`)) : error;
+        }
+    }
 
     async indoorSetupStatus() {
         const config = this.getStoreValue('indoorSensors') as IndoorConfig | undefined;
@@ -401,6 +507,9 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
                 if (problem)
                     throw new Error(inLanguage(problem, this.homey.i18n.getLanguage()));
             }
+            const powerLimit = this.powerLimitSetting(register);
+            if (powerLimit)
+                this.powerLimit?.requested(powerLimit, this.fromRegisterValue(register, encodeRegisterValue(register, value)));
             const receipt = await writeAndConfirm({...register, address}, value, {
                 valid, read,
                 decode: (r, raw) => this.fromRegisterValue(r, raw),
@@ -413,6 +522,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
                 // A failed Homey update cannot undo a confirmed pump write.
                 // Report it locally and let the next poll refresh the capability.
                 await this.setValue(register, canonical).catch(this.error);
+                if (powerLimit) this.powerLimit?.refresh().catch(this.error);
                 await this.applyClearOnDisable(connection, register, canonical, valid);
             }
             return receipt;
@@ -465,7 +575,13 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         return this.homey.flow.getDeviceTriggerCard((this.profile.flowPrefix ?? "") + "capability_turned_off");
     }
 
+    private powerLimitSetting(register: Register): 'active' | 'limit' | undefined {
+        const config = this.profile.powerLimit;
+        return register.name === config?.active ? 'active' : register.name === config?.limit ? 'limit' : undefined;
+    }
+
     private registerTitle(register: Register): string {
+        if (this.powerLimitSetting(register)) return this.homey.__('pair.power_limit.title');
         const option: any = this.options(register.name);
         const language = this.homey.i18n.getLanguage();
         return option?.title?.[language] || option?.title?.en || register.name;
@@ -936,6 +1052,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         await this.migrateMovedGroups().catch(this.error);
         if (this.role === 'heating')
             await this.dropMovedRoomSensors().catch(this.error);
+        this.startPowerLimit();
         this.debug(`Device init: role ${this.role}, host ${this.host()}, groups [${this.enabledGroupsSummary()}]`);
         this.logThermostatZone();
 
@@ -1276,6 +1393,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
             this.setCapabilityValue(PUMP_ACTIVE_CAPABILITY, true).catch(this.error);
         if (this.role === 'main') {
             this.updatePumpInfo().catch(this.error);
+            this.powerLimit?.connected();
             this.dumpAfterPoll = 'connected';
         }
     }
@@ -1436,6 +1554,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
                     .catch(this.error).finally(() => { this.thermostatSync = null; });
             }
         }
+        this.powerLimit?.poll().catch(error => this.debug('Power limit was not read:', error?.message ?? error));
         this.observeTank(poll);
         this.updateHeatRecovery(poll);
         const produced = this.profile.role.producedRegisterForRole[this.role];
@@ -1723,6 +1842,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         const siblings = Object.values(this.homey.drivers.getDrivers()).flatMap(driver => driver.getDevices())
             .filter(d => d !== this && d.getSettings().address === this.host());
         await finishPumpEdits([this, ...siblings]).catch(this.error);
+        await this.deletePowerLimitLogs().catch(this.error);
         this.log('Nibe device has been deleted');
         track('Changed Device Set', {action: 'removed', role: roleOf(this.getData())});
         this.connection?.detach(this);

@@ -101,8 +101,13 @@ export interface Register  {
     // Written from its own Flow card even though it is no capability. For an `internal` +
     // `writeOnly` register that exists only for automations, e.g. SG Ready's requested mode:
     // nothing on the tile, nothing polled, and a write-only on/off still gets its On/Off card.
-    // On a pump without it the write fails with the pump's own Modbus error.
+    // On a pump without it the write fails with the pump's own Modbus error. Without `writeOnly`
+    // the write is read back and confirmed, and whoever owns the feature reads the register when
+    // it needs to (see power-limit.ts); the poll never does.
     flowOnly?: boolean;
+    // Round down to the register's step instead of to the nearest. For a ceiling: 1,450 W in
+    // steps of 100 W is 1,400 W, never 1,500 W.
+    roundDown?: boolean;
     // Addresses to fall back to, in order, when this register carries no usable value on a
     // model. Two different situations need this, and only one of them is predictable from
     // Nibe's register maps:
@@ -164,8 +169,21 @@ export interface Register  {
     // out and Repair shows it only while it is ticked. Heating's per-slot room sensor rows, which
     // moved to Room sensor devices (see room-sensors.ts).
     retired?: boolean;
+    // The app version that first offered this register, for the New mark in Repair. Left out for
+    // everything the app has had since 1.0, and for the F-series table's own first release (1.3.2).
+    since?: string;
     min?: number;
     max?: number;
+}
+
+// Whether a feature arrived after the version an owner last reviewed. A device saved before that was
+// recorded has no version, so everything with a `since` counts.
+export function addedAfter(since: string | undefined, seen: unknown): boolean {
+    if (!since) return false;
+    if (typeof seen !== 'string') return true;
+    const [a, b] = [since, seen].map(version => version.split('.').map(Number));
+    const at = a.findIndex((part, i) => part !== (b[i] ?? 0));
+    return at !== -1 && a[at] > (b[at] ?? 0);
 }
 
 // Whether a value read at the register's own address is worth offering as a capability. A
@@ -259,7 +277,9 @@ export function encodeRegisterValue(register: Register, value: unknown): number 
         if ((register.min !== undefined && value < register.min)
             || (register.max !== undefined && value > register.max))
             throw new Error(`Value must be between ${register.min ?? '−∞'} and ${register.max ?? '∞'}`);
-        numeric = Math.round(value * (register.scale || 1));
+        const scaled = value * (register.scale || 1);
+        // The small margin keeps a value that is already on a step there after the multiplication.
+        numeric = register.roundDown ? Math.floor(scaled + 1e-6) : Math.round(scaled);
     }
     const width = register.size === 32 ? 32 : 16;
     if (!Number.isSafeInteger(numeric) || numeric < -(2 ** (width - 1)) || numeric >= 2 ** width)
@@ -270,7 +290,7 @@ export function encodeRegisterValue(register: Register, value: unknown): number 
 // Whether a register is worth reading on the poll loop. Command registers carry no
 // state to read back, and their capabilities (e.g. Homey's `button`) reject a value.
 export function isPollable(register: Register): boolean {
-    return !register.writeOnly && !register.detectionOnly;
+    return !register.writeOnly && !register.detectionOnly && !register.flowOnly;
 }
 
 // Combine the words of a Modbus read into one raw integer. A 32-bit register is read

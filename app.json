@@ -1,7 +1,7 @@
 {
   "_comment": "This file is generated. Please edit .homeycompose/app.json instead.",
   "id": "com.nibe.local",
-  "version": "1.6.3",
+  "version": "1.6.4",
   "compatibility": ">=12.4.5",
   "sdk": 3,
   "platforms": [
@@ -4935,6 +4935,125 @@
               "no": "Modus",
               "da": "Indstilling"
             }
+          }
+        ]
+      },
+      {
+        "id": "power_limit.h6007_limit.set",
+        "title": {
+          "en": "Set power limit",
+          "sv": "Ställ in effektbegränsning",
+          "de": "Leistungsbegrenzung einstellen",
+          "nl": "Vermogensbegrenzing instellen",
+          "no": "Still inn effektbegrensning",
+          "da": "Indstil effektbegrænsning"
+        },
+        "titleFormatted": {
+          "en": "Set power limit to [[value]] W",
+          "sv": "Ställ in effektbegränsning till [[value]] W",
+          "de": "Leistungsbegrenzung auf [[value]] W einstellen",
+          "nl": "Vermogensbegrenzing instellen op [[value]] W",
+          "no": "Still inn effektbegrensning til [[value]] W",
+          "da": "Indstil effektbegrænsning til [[value]] W"
+        },
+        "hint": {
+          "en": "From 1,100 W. A low limit can stop heating and hot water.",
+          "sv": "Från 1 100 W. En låg gräns kan stoppa värme och varmvatten.",
+          "de": "Ab 1.100 W. Eine niedrige Grenze kann Heizung und Warmwasser stoppen.",
+          "nl": "Vanaf 1.100 W. Een lage limiet kan verwarming en warm water stoppen.",
+          "no": "Fra 1100 W. En lav grense kan stoppe varme og varmtvann.",
+          "da": "Fra 1.100 W. En lav grænse kan stoppe varme og varmt vand."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=nibe_s&capabilities=measure_enum_NIBE.i1028_priority"
+          },
+          {
+            "type": "number",
+            "name": "value",
+            "title": {
+              "en": "Power (W)",
+              "sv": "Effekt (W)",
+              "de": "Leistung (W)",
+              "nl": "Vermogen (W)",
+              "no": "Effekt (W)",
+              "da": "Effekt (W)"
+            },
+            "min": 1100,
+            "max": 100000,
+            "step": 100
+          }
+        ]
+      },
+      {
+        "id": "power_limit.h2741_active.onoff",
+        "title": {
+          "en": "Turn power limit on or off",
+          "sv": "Slå på eller av effektbegränsning",
+          "de": "Leistungsbegrenzung ein- oder ausschalten",
+          "nl": "Vermogensbegrenzing in- of uitschakelen",
+          "no": "Slå effektbegrensning på eller av",
+          "da": "Slå effektbegrænsning til eller fra"
+        },
+        "titleFormatted": {
+          "en": "Turn power limit [[state]]",
+          "sv": "Slå [[state]] effektbegränsning",
+          "de": "Leistungsbegrenzung [[state]]",
+          "nl": "Vermogensbegrenzing [[state]]",
+          "no": "Slå [[state]] effektbegrensning",
+          "da": "Slå effektbegrænsning [[state]]"
+        },
+        "hint": {
+          "en": "Select Power limit under Energy in Repair on the Main device first.",
+          "sv": "Välj först Effektbegränsning under Energi i Reparera på Main-enheten.",
+          "de": "Zuerst unter Reparieren am Main-Gerät die Leistungsbegrenzung unter Energie auswählen.",
+          "nl": "Selecteer eerst Vermogensbegrenzing onder Energie via Repareren op het Main-apparaat.",
+          "no": "Velg først Effektbegrensning under Energi i Reparer på Main-enheten.",
+          "da": "Vælg først Effektbegrænsning under Energi i Reparer på Main-enheden."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=nibe_s&capabilities=measure_enum_NIBE.i1028_priority"
+          },
+          {
+            "type": "dropdown",
+            "name": "state",
+            "title": {
+              "en": "State",
+              "sv": "Läge",
+              "de": "Zustand",
+              "nl": "Status",
+              "no": "Tilstand",
+              "da": "Tilstand"
+            },
+            "values": [
+              {
+                "id": "on",
+                "title": {
+                  "en": "On",
+                  "sv": "På",
+                  "de": "Ein",
+                  "nl": "Aan",
+                  "no": "På",
+                  "da": "Til"
+                }
+              },
+              {
+                "id": "off",
+                "title": {
+                  "en": "Off",
+                  "sv": "Av",
+                  "de": "Aus",
+                  "nl": "Uit",
+                  "no": "Av",
+                  "da": "Fra"
+                }
+              }
+            ]
           }
         ]
       },

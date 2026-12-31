@@ -323,7 +323,7 @@ test('internal readings skip detection-only inputs and commands, and never becom
     for (const r of internal) {
         assert.ok(!caps.has(r.name), `${r.name} is internal and must not be a capability`);
         // Sensor feeds (5987, 5217) and SG Ready's Flow-only writes (6008, 3032).
-        if ([5987, 5217, 6008, 3032].includes(r.address))
+        if ([5987, 5217, 6008, 3032, 2740, 2741, 6007].includes(r.address))
             assert.ok(!isPollable(r), `${r.name} is a write-only command, not a reading`);
         else if (r.address === 2019)
             assert.ok(!isPollable(r), 'passive cooling is only evidence for pairing and Repair');
@@ -923,6 +923,11 @@ test('reason: charging a tank that is above its start point is a scheduled top-u
 test('reason: going idle explains what just finished, not that nothing is happening', () => {
     assert.match(why('main', 'heating', {dm: 0})!.en,
         /house has caught up on heat — degree minutes are back to 0 \(the compressor restarts at -60\)/);
+    // Stopped well short of 0, something else ended it. Nothing the app reads says what.
+    const short = why('main', 'heating', {dm: -103})!;
+    assert.match(short.en, /Heating stopped before the house caught up\. Degree minutes are at -103\./);
+    assert.match(short.sv, /Gradminuterna är -103/);
+    assert.match(why('main', 'heating', {dm: -4})!.en, /has caught up on heat/);
     assert.match(why('main', 'hotwater', {hwCharge: 51.2})!.en,
         /tank is charged: hot water reached 51\.2 °C, its 51\.0 °C stop point/);
     assert.match(why('main', 'pool', {poolTemp: 25})!.en, /pool reached 25\.0 °C, its 25\.0 °C stop point/);
