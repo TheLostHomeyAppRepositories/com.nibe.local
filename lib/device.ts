@@ -1,4 +1,4 @@
-import {asCommandError, CommandError, checkRequirements, requestedRegister, writeAndConfirm} from './pump-command';
+import {asCommandError, failureKind, CommandError, checkRequirements, requestedRegister, writeAndConfirm} from './pump-command';
 import type {PumpObservation} from './pump-observation';
 import {CaptureSummary, logCaptureSummary} from './diagnostic-capture';
 import {IndoorConfig, selectedReadings} from './indoor-sensors';
@@ -482,6 +482,19 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         }
     }
 
+    // A hand on a control: a capability listener only fires for a set from outside the app (the tile,
+    // the mobile app, the web API), while polls write through setValue(). Changed Capability is sent
+    // after the write, so it means the value changed; a change that failed is an event of its own.
+    private async changeByHand(capability: string, write: () => Promise<unknown>) {
+        try {
+            await write();
+        } catch (error) {
+            track('Failed Capability Change', {capability, role: this.role, failure: failureKind(error)});
+            throw error;
+        }
+        track('Changed Capability', {capability, role: this.role});
+    }
+
     private async submitRegister(request: Register, value: unknown, source: 'tile' | 'flow') {
         const register = requestedRegister(this.profile, this.role, request);
         const indoorRevision = this.feed.version;
@@ -544,7 +557,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
             const failure = asCommandError(error);
             const reason = failure.status !== 'superseded' && await this.refusalReason(register, read)
                 || failure.message;
-            throw new CommandError(failure.status, `Could not set "${this.registerTitle(register)}": ${reason}`);
+            throw new CommandError(failure.status, `Could not set "${this.registerTitle(register)}": ${reason}`, failure.refused);
         }
     }
 
@@ -1017,7 +1030,8 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
             if (this.getClass() !== wanted) await this.setClass(wanted as any).catch(note('class', 'set'));
             if (this.hasCapability('target_temperature')) {
                 const source = this.profile.registerByName[this.profile.roomThermostat.target];
-                this.registerCapabilityListener('target_temperature', async (value) => this.writeRegister(source, value));
+                this.registerCapabilityListener('target_temperature', (value) =>
+                    this.changeByHand('target_temperature', () => this.writeRegister(source, value)));
                 const value = this.getCapabilityValue(source.name);
                 if (typeof value === 'number') await this.setCapabilityValue('target_temperature', value);
             }
@@ -1154,12 +1168,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
                 if (register.direction === Dir.Out && !register.noAction) {
                     this.registerCapabilityListener(register.name, async (value) => {
                         this.log(`Manual set ${register.name} = ${value}`);
-                        await this.writeRegister(register, value);
-                        // After the write, so the event means the value changed rather than that
-                        // someone tried. A capability listener only fires for a set from outside
-                        // the app — the tile, the mobile app, the web API; polls write through
-                        // setValue() and do not come through here. So this is a hand on a control.
-                        track('Changed Capability', {capability: register.name, role: this.role});
+                        await this.changeByHand(register.name, () => this.writeRegister(register, value));
                     });
                 }
             }
@@ -1173,15 +1182,16 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
                 if (!mirror.writable || !source || !this.hasCapability(mirror.capability))
                     continue;
                 this.registerCapabilityListener(mirror.capability, async (value) => {
-                    // Validated before the write, not after: the tile makes an invalid value one
-                    // gesture away, and the pump would accept a crossed band without complaint.
-                    const problem = mirror.validate?.(value,
-                        (name) => this.getCapabilityValue(name));
-                    if (problem)
-                        throw new Error(inLanguage(problem, this.homey.i18n.getLanguage()));
-                    this.log(`Manual set ${mirror.capability} (${mirror.register}) = ${value}`);
-                    await this.writeRegister(source, value);
-                    track('Changed Capability', {capability: mirror.capability, role: this.role});
+                    await this.changeByHand(mirror.capability, async () => {
+                        // Validated before the write, not after: the tile makes an invalid value one
+                        // gesture away, and the pump would accept a crossed band without complaint.
+                        const problem = mirror.validate?.(value,
+                            (name) => this.getCapabilityValue(name));
+                        if (problem)
+                            throw new Error(inLanguage(problem, this.homey.i18n.getLanguage()));
+                        this.log(`Manual set ${mirror.capability} (${mirror.register}) = ${value}`);
+                        await this.writeRegister(source, value);
+                    });
                 });
             }
 

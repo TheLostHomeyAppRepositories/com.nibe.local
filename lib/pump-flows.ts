@@ -3,6 +3,7 @@ import type {ModelProfile} from './profile';
 import {Dir, Register, enumConditionValue, flowPredicates, isAdjustable} from './registers';
 import {HOTWATER_VOLUME_CAPABILITY, roleOf} from './roles';
 import {track} from './analytics';
+import {failureKind} from './pump-command';
 
 // Homey card IDs, legacy arguments and translations stay at this boundary.
 // The device is responsible for resolving and validating the requested setting.
@@ -52,7 +53,8 @@ export class PumpFlows {
             } catch (error) {
                 // The Flow shows the owner why; without this a diagnostic report shows only the request.
                 this.log(`Flow: ${card} failed: ${(error as Error)?.message ?? error}`);
-                track(event, {...describe(args), ok: false});
+                track(event, {...describe(args), ok: false,
+                    ...(kind === 'action' ? {failure: failureKind(error)} : {})});
                 throw error;
             }
         };

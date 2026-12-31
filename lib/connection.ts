@@ -1088,7 +1088,7 @@ export class PumpConnection {
             const payload = typeof data === 'number' ? `value ${data}` : `values ${data.join(', ')}`;
             this.log(`Error writing register ${address} (${payload}): ${detail.summary}`,
                 '\n  raw error:', safeJson(reason));
-            throw new CommandError(!sent || refused ? 'rejected' : 'uncertain', detail.summary);
+            throw new CommandError(!sent || refused ? 'rejected' : 'uncertain', detail.summary, sent && refused);
         }
     }
 

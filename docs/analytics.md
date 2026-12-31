@@ -132,7 +132,7 @@ This list is as load-bearing as the event table. Adding anything here is a decis
 
 ## The events
 
-Twelve names with rich properties, rather than one event name per Flow card. The S-series has over 50 action cards
+Thirteen names with rich properties, rather than one event name per Flow card. The S-series has over 50 action cards
 alone; a name each would produce a taxonomy nobody can use.
 
 The three Flow events are named after **Homey's own WHEN / AND / THEN wording**, not Amplitude's
@@ -147,7 +147,8 @@ Flow it refers to. (They were briefly called `Fired Flow Trigger`, `Evaluated Fl
 | `Viewed Setup Screen` | A screen of pairing or Repair opens. Drawing the same screen again is not a new view | `screen`, `mode`, `driver_id`; `role` | [`SetupRun.screen`](../lib/setup-run.ts) via `setup_screen` |
 | `Ended Setup` | Once per pairing or Repair, however it ends | `mode`, `driver_id`, `outcome`, `duration`; `role`, `last_screen`, `error_step`, `unfinished_before` | [`SetupRun.end`](../lib/setup-run.ts) |
 | `Changed Capability` | A slider/toggle moved from outside the app — tile, mobile app, web API — **after** the write succeeds | `capability`, `role` | The capability listeners in [`lib/device.ts`](../lib/device.ts), the mirrors' included |
-| `Ran THEN Card` | Any per-register action card or one of the 3 generic ones runs | `card`, `register`, `role`, `ok` | [`PumpFlows.tracked`](../lib/pump-flows.ts) |
+| `Failed Capability Change` | The same, when the change did not go through | `capability`, `role`, `failure` | `changeByHand` in [`lib/device.ts`](../lib/device.ts) |
+| `Ran THEN Card` | Any per-register action card or one of the 3 generic ones runs | `card`, `register`, `role`, `ok`; `failure`⁶ | [`PumpFlows.tracked`](../lib/pump-flows.ts) |
 | `Checked AND Card` | Any condition card is evaluated, except `hotwater_volume_below` and `heat_recovery_below`⁵ | `card`, `register`, `role`, `ok`, `result`¹ | same wrapper |
 | `Fired WHEN Card` | A trigger actually fires, except `alarm_occurred`, which `Raised Alarm` reports | `card`, `register`, `role` — **never the value** | [`lib/device.ts`](../lib/device.ts) and the [hot water crossing listener](../lib/pump-flows.ts) |
 | `Raised Alarm` | A new alarm appears (not one already standing at startup) | `code` | [`lib/device.ts`](../lib/device.ts) |
@@ -165,6 +166,7 @@ both are omitted rather than sent as zero — see the note below.
 ⁴ Only with `cause: 'watchdog'`, and only when consecutive empty polls tripped it. A poll that overran
 its deadline also reports `watchdog`, without `dead_polls`. A `socket_close` has no poll count to report.
 ⁵ `hotwater_volume_below` and `heat_recovery_below` (1.6.1) are registered outside the `tracked()` wrapper and emit nothing.
+⁶ Only with `ok: false`.
 
 ### Property glossary
 
@@ -178,6 +180,7 @@ These descriptions are also set on the properties in Amplitude itself, so the UI
 | `card` | The Homey Flow card id — generic (`set_numeric_value`) or per-register (`target_temperature.h59_hotwater_start.set`). |
 | `register` | The Modbus register acted on, named as its capability. `priority_changed` sends the literal `priority`; `hotwater_volume_dropped_below` sends none. The `i`/`h` prefix is the address type: `i` = input (read-only sensor), `h` = holding (writable setting). |
 | `ok` | Whether the card's run succeeded. `false` = it threw, usually because the model lacks that register or the value was out of range. A card with a high false rate is a model-compatibility bug. |
+| `failure` | Why a change did not go through. `refused`: the heat pump answered no. `not_sent`: the app stopped it first, for example because another setting has to be on. `not_confirmed`: it was sent, but the new value did not read back. `superseded`: a newer change or a reconnect came first. Never the error text or the value. A setting with many of these is worth a look before an owner writes in. |
 | `result` | What an AND card evaluated to — i.e. whether the Flow carried on past that row. Absent when `ok: false`: a listener that threw evaluated nothing. |
 | `view` / `button` | Which web view, and which button in it. |
 | `screen` / `last_screen` | One screen of pairing or Repair, from `setupScreens` in [`lib/setup-run.ts`](../lib/setup-run.ts). Any other name is dropped. |
@@ -209,7 +212,7 @@ emits no click events. Changing consent in either settings view is never tracked
 | --- | --- |
 | `detect_pair`, `detect_repair` | `retry`, `skip` |
 | `pair_devices` | `add` |
-| `repair_features` | `save`, `expand_group` |
+| `repair_features` | `save`, `expand_group`, `show_advanced` |
 | `repair_power_limit` | `on`, `off` |
 
 The views run inside Homey's app, not in the app process, so they can never reach the SDK. They report

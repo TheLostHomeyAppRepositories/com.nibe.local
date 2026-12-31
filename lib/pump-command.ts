@@ -47,7 +47,8 @@ export type Receipt = {status: 'acknowledged'} | {status: 'confirmed'; value: un
 export type Failure = 'rejected' | 'superseded' | 'uncertain';
 
 export class CommandError extends Error {
-    constructor(readonly status: Failure, message: string) {
+    // `refused` when the heat pump itself answered no, rather than the app stopping the change.
+    constructor(readonly status: Failure, message: string, readonly refused = false) {
         super(message);
         this.name = 'CommandError';
     }
@@ -56,6 +57,13 @@ export class CommandError extends Error {
 export function asCommandError(error: unknown, fallback: Failure = 'rejected') {
     return error instanceof CommandError ? error :
         new CommandError(fallback, error instanceof Error ? error.message : String(error));
+}
+
+// Why a change did not go through, as a fixed word for analytics. Never the message or the value.
+export function failureKind(error: unknown): 'refused' | 'not_sent' | 'not_confirmed' | 'superseded' {
+    const {status, refused} = asCommandError(error);
+    if (status === 'rejected') return refused ? 'refused' : 'not_sent';
+    return status === 'uncertain' ? 'not_confirmed' : 'superseded';
 }
 
 export interface CommandContext {

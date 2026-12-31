@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import Module from 'node:module';
 import {sProfile} from '../drivers/nibe_s/profile';
+import {CommandError} from '../lib/pump-command';
 
 const sent: {name: string; properties: any; time?: number}[] = [];
 const profiles: Record<string, any>[] = [];
@@ -13,7 +14,7 @@ const loader = Module as any;
 const original = loader._load;
 let analytics: typeof import('../lib/analytics');
 let runs: typeof import('../lib/setup-run');
-let DriverClass: any, SensorDriverClass: any;
+let DriverClass: any, SensorDriverClass: any, DeviceClass: any, PumpFlows: any;
 try {
     loader._load = function (id: string, ...args: any[]) {
         if (id === 'homey') return {Device: class {}, Driver: class {}};
@@ -30,6 +31,8 @@ try {
     analytics = require('../lib/analytics');
     runs = require('../lib/setup-run');
     DriverClass = require('../lib/driver').NibePumpDriver;
+    DeviceClass = require('../lib/device').NibePumpDevice;
+    PumpFlows = require('../lib/pump-flows').PumpFlows;
     SensorDriverClass = require('../lib/sensor-driver').NibeSensorDriver;
 } finally { loader._load = original; }
 
@@ -197,4 +200,38 @@ test('the install profile names the features on each device and whether the powe
     devices = [device('heating', []), device('main', [], false)];
     driver.syncInstallProfile(); t.mock.timers.tick(5000);
     assert.equal(profiles[1].power_limit, false);
+});
+
+test('a change by hand is reported as made or as failed, with the kind of failure and nothing else', async () => {
+    analytics.setAnalyticsConsent(homey, true);
+    sent.length = 0;
+    const device = Object.assign(Object.create(DeviceClass.prototype), {role: 'heating'});
+    await device.changeByHand('onoff.h181_enable_heating', async () => {});
+    assert.deepEqual(sent.map(e => e.name), ['Changed Capability']);
+    for (const [error, failure] of [
+        [new CommandError('rejected', 'Illegal data value 21.5', true), 'refused'],
+        [new CommandError('rejected', 'Value cannot be represented'), 'not_sent'],
+        [new Error('Smart control has to be off'), 'not_sent'],
+        [new CommandError('uncertain', 'The pump did not confirm'), 'not_confirmed'],
+        [new CommandError('superseded', 'Connection changed'), 'superseded']] as const) {
+        sent.length = 0;
+        await assert.rejects(device.changeByHand('onoff.h181_enable_heating', async () => { throw error; }), error);
+        assert.equal(sent[0].name, 'Failed Capability Change');
+        assert.deepEqual(sent.map(({properties: {app, ...rest}}) => rest),
+            [{capability: 'onoff.h181_enable_heating', role: 'heating', failure}]);
+    }
+    analytics.setAnalyticsConsent(homey, false);
+});
+
+test('a failed action card says what kind of failure, and a condition card does not', async () => {
+    analytics.setAnalyticsConsent(homey, true);
+    sent.length = 0;
+    const flows: any = Object.assign(Object.create(PumpFlows.prototype), {log() {}});
+    const args = {device: {getData: () => ({role: 'heating'})}};
+    const fail = async () => { throw new CommandError('uncertain', 'No reply'); };
+    await assert.rejects(flows.tracked('action', 'a', null, fail)(args, {}));
+    await assert.rejects(flows.tracked('condition', 'c', null, fail)(args, {}));
+    assert.deepEqual(sent.map(e => [e.name, e.properties.ok, e.properties.failure]),
+        [['Ran THEN Card', false, 'not_confirmed'], ['Checked AND Card', false, undefined]]);
+    analytics.setAnalyticsConsent(homey, false);
 });

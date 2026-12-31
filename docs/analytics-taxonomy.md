@@ -55,13 +55,14 @@ driver hosts both the grid sensor and solar sensors paired before solar got its 
 | Event | Apps | Properties |
 |---|---|---|
 | `Started App` | both | `app_version` |
-| `Ran THEN Card` | both | `card`, `role`, `ok`; `register` (nibe) |
+| `Ran THEN Card` | both | `card`, `role`, `ok`; `register`, `failure`¹⁰ (nibe) |
 | `Checked AND Card` | both | `card`, `role`, `ok`, `result`¹; `register` (nibe) |
 | `Fired WHEN Card` | nibe | `card`, `register`, `role` |
 | `Clicked Button` | nibe | `view`, `button` |
 | `Viewed Setup Screen` | nibe | `screen`, `mode`, `driver_id`; `role`⁸ |
 | `Ended Setup` | nibe | `mode`, `driver_id`, `outcome`, `duration`; `role`⁸, `last_screen`, `error_step`, `unfinished_before`⁹ |
 | `Changed Capability` | both | `capability`, `role`; `control_mode`, `applied`, `direction`² (homevolt) |
+| `Failed Capability Change` | nibe | `capability`, `role`, `failure`¹⁰ |
 | `Changed Device Set` | both | `action`, `role`; `groups_enabled`³ (nibe) |
 | `Completed Detection` | both | `mode`, `found_nothing`; `registers_responded`, `registers_total`, `groups_recommended` (nibe); `method`, `found` (homevolt) |
 | `Lost Connection` | both | `cause`; `dead_polls`⁴ (nibe); `role` (homevolt)⁷ |
@@ -83,6 +84,7 @@ is no role at that layer to report, and inventing one would be a lie.
 ⁸ In Repair, the device being repaired. In pairing, only on a screen that sets up one device.
 ⁹ `error_step` only when a step failed, whatever the outcome. `unfinished_before` only on the first
 pairing that adds a device after such attempts.
+¹⁰ On `Ran THEN Card` only with `ok: false`.
 
 **Not instrumented, deliberately:** Flow *trigger* run listeners. Homey calls them once per
 subscribed Flow, so wrapping them counts subscriptions rather than fires. Homevolt's one trigger
@@ -99,6 +101,7 @@ so it has no listener at all.
 | `card` | string | Flow card id | both |
 | `register` | string | Modbus register as a capability id | nibe |
 | `ok` | boolean | did the run listener throw | both |
+| `failure` | string | why a change did not go through: `refused` (the device answered no), `not_sent` (stopped before it was sent), `not_confirmed` (sent, but not read back), `superseded` (a newer change or a reconnect came first). Never the error text or the value | nibe |
 | `result` | boolean | what an AND card evaluated to | both |
 | `capability` | string | Homey capability id | both |
 | `control_mode` | string | `homey`, `partner` | homevolt |
