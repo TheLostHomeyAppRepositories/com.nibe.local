@@ -139,12 +139,12 @@ Flow it refers to. (They were briefly called `Fired Flow Trigger`, `Evaluated Fl
 
 | Event | Fires when | Properties | Call site |
 | --- | --- | --- | --- |
-| `Started App` | App boots | `app_version` | [`app.ts:18`](../app.ts) |
+| `Started App` | App boots | `app_version` | [`app.ts`](../app.ts) `onInit()` |
 | `Clicked Button` | A click on one of the buttons listed under Notes | `view`, `button` | [`registerAnalyticsHandlers`](../lib/driver.ts) via `track_ui` |
-| `Changed Capability` | A slider/toggle moved from outside the app — tile, mobile app, web API — **after** the write succeeds | `capability`, `role` | [`lib/device.ts:1094`](../lib/device.ts), mirror at `:1116` |
+| `Changed Capability` | A slider/toggle moved from outside the app — tile, mobile app, web API — **after** the write succeeds | `capability`, `role` | The capability listeners in [`lib/device.ts`](../lib/device.ts), the mirrors' included |
 | `Ran THEN Card` | Any per-register action card or one of the 3 generic ones runs | `card`, `register`, `role`, `ok` | [`PumpFlows.tracked`](../lib/pump-flows.ts) |
 | `Checked AND Card` | Any condition card is evaluated, except `hotwater_volume_below` and `heat_recovery_below`⁵ | `card`, `register`, `role`, `ok`, `result`¹ | same wrapper |
-| `Fired WHEN Card` | A trigger actually fires | `card`, `register`, `role` — **never the value** | [`lib/device.ts`](../lib/device.ts) and the [hot water crossing listener](../lib/pump-flows.ts) |
+| `Fired WHEN Card` | A trigger actually fires, except `alarm_occurred`, which `Raised Alarm` reports | `card`, `register`, `role` — **never the value** | [`lib/device.ts`](../lib/device.ts) and the [hot water crossing listener](../lib/pump-flows.ts) |
 | `Raised Alarm` | A new alarm appears (not one already standing at startup) | `code` | [`lib/device.ts`](../lib/device.ts) |
 | `Completed Detection` | A detection pass finishes **or fails**, in pairing or repair | `mode`, `found_nothing`, `registers_total`; `registers_responded`, `groups_recommended`² | [`trackDetection` and `trackFailedDetection`](../lib/driver.ts) |
 | `Changed Device Set` | A device is added, removed, or reconfigured via Repair | `action`, `role`; `groups_enabled`³ | [`lib/device.ts`](../lib/device.ts) and [`onRepair`](../lib/driver.ts) |
@@ -203,8 +203,8 @@ emits no click events. Changing consent in either settings view is never tracked
 
 The views run inside Homey's app, not in the app process, so they can never reach the SDK. They report
 via `Homey.emit('track_ui', …)` to a handler in the driver
-([`assets/pair/detect.js:64`](../assets/pair/detect.js), [`devices.js:282`](../assets/pair/devices.js),
-[`features.js:213`](../assets/pair/features.js) and `:265`). The firmware, IP address, Device Setup
+([`assets/pair/detect.js`](../assets/pair/detect.js), [`devices.js`](../assets/pair/devices.js)
+and [`features.js`](../assets/pair/features.js)). The firmware, IP address, Device Setup
 and Room sensor views emit nothing.
 
 **Room sensor devices** (`nibe_s_sensor`, 1.5.7) send nothing: no event on add or remove, no entry
@@ -218,7 +218,7 @@ The two conditions `hotwater_volume_below` and `heat_recovery_below` have indepe
 A failed run is tracked with `ok: false` and the error is rethrown untouched.
 
 **`Fired WHEN Card`** is bounded by how `checkTrigger` works: it fires only for **bool and enum**
-registers (29 of the S-series table's 141), plus a register with its own `<name>.changed` card
+registers (27 of the S-series table's 144), plus a register with its own `<name>.changed` card
 (`checkChangedTrigger`): operating mode (237), return fan step (1037) and heat curve displacement (30).
 The writable fan mode (104, since 1.5.6) has no `.changed` card; as an enum it fires the generic
 `capability_changed` only.
@@ -269,7 +269,7 @@ unbounded free text.
 ## User properties
 
 The install as a *shape*, not a stream. Sent with `Identify` from
-[`lib/analytics.ts:183`](../lib/analytics.ts), debounced 5 s so six devices finishing `onInit` together
+[`reportInstallProfile()`](../lib/analytics.ts), debounced 5 s so six devices finishing `onInit` together
 produce one identify rather than six.
 
 | Property | Example | Answers |
