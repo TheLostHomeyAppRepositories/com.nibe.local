@@ -110,6 +110,11 @@ Review these together when preparing a release:
    patches and copy edits. A snippet added in a patch gets an `id` of its own, so owners who already
    got the announcement still get it. See `docs/release-announcements.md` for delivery rules and current release copy.
 
+8. `npm run check:nibe`, and go through what it prints: what NIBE has changed in the register lists and
+   the S-series release notes since the last release. Look for a new or renamed menu, a setting that got
+   new values, and a register the app uses that moved. Then record the versions with
+   `npm run check:nibe -- --accept`. See [dev/README.md](dev/README.md#check-nibemjs).
+
 Per release, not per build — these are documentation, not generated artifacts.
 
 Verify with `npm run doctor`, `npm run typecheck` and `npm test`. Follow [CI](.github/workflows/ci.yml)
@@ -184,6 +189,9 @@ maps one Nibe Modbus register to one Homey capability:
   registers, e.g. address `26` and `30`, `56`, `92`, `109`, `5351`, intentionally appear twice in the table:
   once as a `measure_*`/`onoff` capability and once as a picker-style capability).
 - `min`/`max` — valid range enforced when writing via the `set_numeric_value` flow action.
+- `advanced` — a reading most owners have no use for: off until chosen under Show advanced in Repair, and
+  never part of pairing. `foundWith` names a register that has to be found first, for one that answers 0 on
+  models without the part.
 - `noAction` — register is read/displayed but excluded from the generic `set_numeric_value` flow action.
 
 Capability *names* generally follow the convention `<capability_type>.<i|h><register_address>_<description>` — `i`

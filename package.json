@@ -6,6 +6,7 @@
     "context": "node dev/workspace.mjs context",
     "doctor": "node dev/workspace.mjs doctor",
     "build": "tsc",
+    "check:nibe": "node --import tsx dev/check-nibe.mjs",
     "lint": "eslint --ext .js,.ts --ignore-path .gitignore .",
     "test": "node --import tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json"

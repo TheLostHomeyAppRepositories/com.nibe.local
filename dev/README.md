@@ -101,6 +101,28 @@ question puts a permanent capability on every user's device to settle a question
 once. Three of the probes above refuted a hypothesis that had already been argued from the CSVs and
 sounded right; that is what they are for.
 
+## check-nibe.mjs
+
+Part of every release: what has NIBE changed since we last looked? It reads the published S-series register
+lists and NIBE's own release notes, and prints:
+
+1. Registers that are new, gone, renamed or rescaled. A `*` marks one the app uses.
+2. The same name at two addresses on one model, where the app uses only one of them. The other may be the one
+   that moves, which is how an S2125 could show a pump speed of 0% (GitHub issue 10).
+3. The release notes of every software version since the last one gone through.
+
+```sh
+npm run check:nibe               # exits 1 when there is something to go through
+npm run check:nibe -- --accept   # records the current versions as gone through
+```
+
+`dev/nibe-reviewed.json` holds what has been gone through: checksums of the lists, the latest software version
+and a note per pair from point 2. A note that starts with `Open:` is shown every time until it is settled. The
+lists themselves are not stored here. Reading the release notes needs `pdftotext` (`brew install poppler`).
+
+It cannot see a menu text that changed without a line in the release notes. For those we have the
+`Failed Capability Change` event and what owners write.
+
 ## audit-registers.mjs
 
 Cross-checks the app's register table against Nibe's per-model Modbus register CSVs. It does

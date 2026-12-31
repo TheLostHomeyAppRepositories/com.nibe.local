@@ -1,0 +1,26 @@
+{
+  "software": "4.15.12",
+  "lists": {
+    "s1155_s1255.csv": "0f2706d10b1bb90fd3e0d769e9b9a211be7fa677",
+    "s1156_s1256.csv": "6b88748337db9b99fd32ae88353e1e74693248f5",
+    "s2125.csv": "f088f855c22a41ba01c1d4942a3796c5ebe87e53",
+    "s320_s325.csv": "9b23a07b46610d72d728ac9aa26f35c54ba2f4a8",
+    "s330_s332.csv": "cb989f7eeb54bab021a60fa7510ba3f6afb3a114",
+    "s735.csv": "8115c60ba57b78118154086de8f1abe6466645a9",
+    "smos40.csv": "5c0f683595ae0d5e1baf5b7a1b9fa49dddcaa07f",
+    "vvms320_vvms325.csv": "326c82e2c2fbffedbd0d3dfedb83e6a378e05cf0",
+    "vvms500.csv": "58cc278d2aec027d5bce727e52f9b55dec017394"
+  },
+  "doubles": {
+    "140/1856": "1856 stays at 0 on an S1155 while 140 follows the compressor",
+    "1028/3804": "Both are used: 3804 is logged beside 1028",
+    "3804/1028": "Both are used: 3804 is logged beside 1028",
+    "2740/2741": "Both are used: the function and its switch",
+    "2741/2740": "Both are used: the function and its switch",
+    "2176/2727": "Both follow the EME 20 solar accessory",
+    "697/225": "225 takes minutes, 697 is the switch the app sets",
+    "1102/1636": "Open: which one moves on an S2125 and an S320 (GitHub issue 10)",
+    "227/2955": "Open: 2955 is only read where 227 does not answer",
+    "228/2942": "Open: 2942 is not read at all"
+  }
+}
