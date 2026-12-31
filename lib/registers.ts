@@ -174,8 +174,8 @@ export interface Register  {
     // A technical reading or setting most owners have no use for. Off until the owner selects it in Repair, where
     // "Show advanced" lists the ones the scan found. Pairing never adds or lists one, and only its own
     // checkbox decides: a feature group switched on or off does not carry it along. A device that had
-    // it before it became advanced keeps it (keepInstalled), and a reading added later goes to
-    // Insights only (insightsOnly).
+    // it before it became advanced keeps it (keepInstalled), and one added later stays off the
+    // device view (hiddenOnDevice).
     advanced?: boolean;
     // Counts as found only when this other register was found too. For an address that answers a flat
     // 0 on a heat pump without the part it describes, which no band can tell from a real 0.
@@ -250,10 +250,11 @@ export function isAdjustable(register: Register): boolean {
     return register.direction === Dir.Out && !register.noAction;
 }
 
-// An advanced reading with an Insights log is there to look back at, so adding one leaves it out of the
-// device view. A setting stays, and so does a reading without a log: nothing else would show it.
-export function insightsOnly(register: Register, options: {insights?: boolean} | undefined): boolean {
-    return !!register.advanced && !isAdjustable(register) && options?.insights !== false;
+// Where a reading or setting shows follows from two answers: can it be changed, and is it advanced? An
+// advanced one stays off the device view when it is added: a reading goes to Insights, a setting to its
+// Flow card. A reading without a log stays, since nothing else would show it. docs/readings.md lists them all.
+export function hiddenOnDevice(register: Register, options: {insights?: boolean} | undefined): boolean {
+    return !!register.advanced && (isAdjustable(register) || options?.insights !== false);
 }
 
 // Stable raw enum ids are used by new Flows; accept the labels stored by older Flows too.

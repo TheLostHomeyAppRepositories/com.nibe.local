@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import Module from 'node:module';
 import {sProfile} from '../drivers/nibe_s/profile';
 import {capabilitySyncPlan} from '../lib/roles';
-import {addedAfter, insightsOnly} from '../lib/registers';
+import {addedAfter} from '../lib/registers';
 import {buildDetectionResult} from '../lib/detection';
 import {keepInstalled, resolveSetup} from '../lib/pump-setup';
 const {JSDOM} = require('jsdom');
@@ -873,7 +873,7 @@ test('an update keeps the advanced readings a device already has, and adds none'
     assert.equal(keepInstalled(sProfile, null, []), null);
 });
 
-test('a reading added from advanced goes to Insights only, and one from before stays on the device', async () => {
+test('an advanced reading or setting is off the device view when added, and one from before stays', async () => {
     const d = new DeviceClass();
     const options: Record<string, any> = {'measure_temperature.i14_liquid_line': {title: {}}};
     Object.assign(d, {profile: sProfile, role: 'main', log: () => {}, error: () => {}, debug: () => {},
@@ -892,15 +892,10 @@ test('a reading added from advanced goes to Insights only, and one from before s
         assert.notEqual(options['measure_temperature.i14_liquid_line'].uiComponent, null);
         assert.notEqual(options['fuse_NIBE.h103_fuse'].uiComponent, null, 'no log, so it stays in view');
     }
-});
-
-test('every reading shown in Insights only has an Insights log', () => {
-    const {capabilities} = JSON.parse(readFileSync('app.json', 'utf8'));
-    const options = sProfile.compose.capabilitiesOptions as any;
-    const hidden = sProfile.registers.filter(r => insightsOnly(r, options[r.name]));
-    assert.ok(hidden.length > 20);
-    for (const {name} of hidden)
-        assert.notEqual(capabilities[name.split('.')[0]]?.insights, false, name);
+    const heating = (adding: boolean) => (d as any).registerOptions(sProfile.registerByName['measure_minute_NIBE.h93_periodtime_heating'], adding);
+    options['measure_minute_NIBE.h93_periodtime_heating'] = {title: {}};
+    assert.equal(heating(true).uiComponent, null);
+    assert.notEqual(heating(false).uiComponent, null);
 });
 
 test('a feature is new when it arrived after the version last saved', () => {

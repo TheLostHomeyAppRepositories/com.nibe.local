@@ -47,8 +47,12 @@ This repository is public: nothing about a particular home, its people or its ne
   hot water start and stop temperatures stay standard, since price Flows use them. (2026-12-31)
 - **A reading that becomes advanced stays on the devices that have it**, where it was. The split decides only what a
   new pairing starts with. (2026-12-31)
-- **An advanced reading added in Repair shows in Insights, not on the device.** Settings stay on the device.
-  (2026-12-31)
+- **Two answers place every reading and setting: can it be changed, and is it advanced?** A standard reading shows on
+  the device and in Insights. A standard setting has a control on the device and a Flow card. An advanced reading
+  shows only in Insights, and an advanced setting only has its Flow card. Exceptions carry a reason in
+  `dev/readings.mjs`, and [readings.md](readings.md) lists everything. (2026-12-31)
+- **The maintainer answers both for every new capability** before it is added: standard or advanced, and R or R/W. The answers
+  are recorded, and a test fails without them. (2026-12-31)
 - **Room sensor regulation active (register 202) is removed.** It read on while room control was off on an S1155
   with zones. Room control is read from 2978. Mention the removal in the changelog: a Flow that checks it no longer
   finds it on. (2026-12-31)

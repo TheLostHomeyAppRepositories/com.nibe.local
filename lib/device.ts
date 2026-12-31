@@ -12,7 +12,7 @@ import {performance} from 'node:perf_hooks';
 import {editingPump, finishPumpEdits, recoverPumpEdit} from './pump-settings';
 import {analyticsConsent, setAnalyticsConsent, track} from './analytics';
 import {
-    Dir, Register, Selection, encodeRegisterValue, toNumericValue, enumLabel, insightsOnly, isPollable, isUnavailableRaw,
+    Dir, Register, Selection, encodeRegisterValue, toNumericValue, enumLabel, hiddenOnDevice, isPollable, isUnavailableRaw,
     resolvedAddress, signedValue, withResolvedAddresses
 } from './registers';
 import {keepInstalled, resolveSetup} from './pump-setup';
@@ -307,7 +307,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
     // One that was on the device before it became advanced stays visible: what the device shows now decides.
     private registerOptions(register: Register, adding: boolean): any {
         const options = this.options(register.name);
-        if (!insightsOnly(register, options)) return options;
+        if (!hiddenOnDevice(register, options)) return options;
         let shown = !adding;
         if (shown) {
             try {

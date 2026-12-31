@@ -51,7 +51,7 @@
       "show_advanced": "Vis avansert",
       "advanced": "Avansert",
       "advanced_found": "__count__ funnet på varmepumpen din",
-      "insights_only": "Målinger du legger til, vises i Insights, ikke på enheten",
+      "advanced_hint": "Målinger du legger til, vises i Insights og innstillinger i Flows, ikke på enheten",
       "advanced_count": "__count__ avanserte",
       "yes": "Ja",
       "no": "Nei",

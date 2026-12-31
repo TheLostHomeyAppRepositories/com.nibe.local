@@ -190,8 +190,10 @@ maps one Nibe Modbus register to one Homey capability:
   once as a `measure_*`/`onoff` capability and once as a picker-style capability).
 - `min`/`max` — valid range enforced when writing via the `set_numeric_value` flow action.
 - `advanced` — a reading or setting most owners have no use for: off until chosen under Show advanced in
-  Repair, and never part of pairing. A device that already carries one keeps it (`keepInstalled()`); a reading
-  added later is hidden on the device and kept in Insights (`insightsOnly()`). `foundWith` names a register that
+  Repair, and never part of pairing. A device that already carries one keeps it (`keepInstalled()`); one added
+  later is hidden on the device: a reading is kept in Insights, a setting has its Flow card
+  (`hiddenOnDevice()`). Every reading and setting is listed in [docs/readings.md](docs/readings.md), generated
+  by `npm run docs:readings`; a test fails when one breaks the rule without a reason in `dev/readings.mjs`. `foundWith` names a register that
   has to be found first, for one that answers 0 on models without the part.
 - `noAction` — register is read/displayed but excluded from the generic `set_numeric_value` flow action.
 
@@ -203,6 +205,11 @@ the prefix instead — this is what makes the device show up in Homey's Energy t
 custom `_NIBE` one whenever a register's semantics genuinely match it (e.g. don't use `meter_power` for a value
 that resets periodically instead of counting up for the device's lifetime — Homey's Energy engine assumes
 monotonically increasing counters).
+
+**Before adding a capability, ask the maintainer two things: is it standard or advanced, and is it R or R/W?**
+Suggest an answer for each with a reason, and wait. The same goes for changing either on an existing one. Record the
+answers in `dev/readings-answers.json`, then run `npm run docs:readings`. Never fill in an answer nobody gave: the test
+in `test/readings.test.ts` fails without one, in CI too.
 
 When adding a new register/capability, you generally need to touch three places kept in sync:
 1. Add the `Register` entry (with a `group`, and `since` set to the version it ships in, for the New mark in

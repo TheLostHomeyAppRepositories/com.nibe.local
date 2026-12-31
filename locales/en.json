@@ -51,7 +51,7 @@
       "show_advanced": "Show advanced",
       "advanced": "Advanced",
       "advanced_found": "__count__ found on your heat pump",
-      "insights_only": "Readings you add show in Insights, not on the device",
+      "advanced_hint": "Readings you add show in Insights and settings in Flows, not on the device",
       "advanced_count": "__count__ advanced",
       "yes": "Yes",
       "no": "No",

@@ -10,7 +10,7 @@ import {randomUUID} from 'node:crypto';
 import {applyPumpEdit, editingPump, sharedPumpId} from './pump-settings';
 import {
     Dir, GroupId, Register, RegisterInfo, Selection,
-    addedAfter, enumLabel, groupIds, insightsOnly, isAdjustable, isSelectableRegister, signedValue
+    addedAfter, enumLabel, groupIds, hiddenOnDevice, isAdjustable, isSelectableRegister, signedValue
 } from './registers';
 import {
     ACTIVE_POWER_CAPABILITY, ENERGY_CAPABILITIES, FUNCTION_COP_CAPABILITY,
@@ -339,7 +339,7 @@ export abstract class NibePumpDriver extends Driver {
                     optIn: !!register.optIn,
                     retired: !!register.retired,
                     advanced: !!register.advanced,
-                    insightsOnly: insightsOnly(register, this.options(register.name)),
+                    hiddenOnDevice: hiddenOnDevice(register, this.options(register.name)),
                     manualOnly: !!register.manualOnly,
                     // The scan cannot tell whether the heat pump has a manual-only one, so it is never
                     // marked. "Show advanced" announces the advanced ones.
@@ -358,7 +358,7 @@ export abstract class NibePumpDriver extends Driver {
                     optIn: false,
                     retired: false,
                     advanced: false,
-                    insightsOnly: false,
+                    hiddenOnDevice: false,
                     manualOnly: false,
                     since: '1.2.0',
                     description: this.homey.__('pair.setup.tank_detail')
@@ -405,7 +405,7 @@ export abstract class NibePumpDriver extends Driver {
                                samples?: Record<string, RegisterSample>) {
         const lang = language as 'en' | 'sv';
         const entries: {name: string; title: string; adjustable: boolean;
-                        description: string; detected: boolean; advanced?: boolean; insightsOnly?: boolean}[] = [];
+                        description: string; detected: boolean; advanced?: boolean; hiddenOnDevice?: boolean}[] = [];
         for (const register of this.profile.registers) {
             if (register.group !== 'energy' || !isSelectableRegister(register, this.profile.pickerPrimary))
                 continue;
@@ -416,7 +416,7 @@ export abstract class NibePumpDriver extends Driver {
                 title: this.capabilityTitle(register.name, language),
                 adjustable: isAdjustable(register),
                 advanced: !!register.advanced,
-                insightsOnly: insightsOnly(register, this.options(register.name)),
+                hiddenOnDevice: hiddenOnDevice(register, this.options(register.name)),
                 description: (register.info as any)[language] || register.info.en,
                 detected: samples ? (samples[register.name]?.read ?? false) : true
             });

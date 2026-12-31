@@ -243,7 +243,7 @@ export const registers: Register[] = [
     // in two or more of the six CSVs, none names a different quantity (checked 2026-12-12), so a
     // model whose list lacks one either answers an exception or means the same setting.
     // None has been written on a pump yet (2026-12-12).
-    {address:  228, name: "target_temperature.h228_night_cooling_start", since: '1.6.1',    direction: Dir.Out, group: "ventilation", scale: 1, min: 20, max: 30, optIn: true, plausible: {min: 20, max: 30}, // Starttemperature Night cooling 1
+    {address:  228, name: "target_temperature.h228_night_cooling_start", since: '1.6.1',    direction: Dir.Out, group: "ventilation", advanced: true, scale: 1, min: 20, max: 30, optIn: true, plausible: {min: 20, max: 30}, // Starttemperature Night cooling 1
      info: {en: "Extract air temperature above which night cooling may run the fans at Speed 4", sv: "Frånluftstemperatur över vilken nattsvalkan får köra fläktarna på hastighet 4"}},
     {address: 4085, name: "target_temperature.h4085_bypass_cutout", since: '1.6.1',         direction: Dir.Out, group: "ventilation", advanced: true, scale: 1, min: 5, max: 30, optIn: true, plausible: {min: 5, max: 30}, // Bypass set point value (ERS 1)
      info: {en: "Extract air temperature the ERS bypass opens above, plus the margin set on the heat pump", sv: "Frånluftstemperatur som ERS-bypassen öppnar över, plus marginalen som ställs in på värmepumpen"}},
@@ -701,7 +701,7 @@ export const registers: Register[] = [
      info: {en: "Lowest supply temperature the pump may produce (climate system 1)", sv: "Lägsta framledningstemperatur pumpen får producera (klimatsystem 1)"}},
     {address:   38, name: "target_temperature.h38_max_supply",                direction: Dir.Out, group: "heating", advanced: true,    scale: 10, min: 5, max: 80, // Max framledning klimatsystem 1
      info: {en: "Highest supply temperature the pump may produce (climate system 1)", sv: "Högsta framledningstemperatur pumpen får producera (klimatsystem 1)"}},
-    {address:  184, name: "target_temperature.h184_auto_stop_heating",        direction: Dir.Out, group: "heating",    scale: 10, min: -20, max: 40, // Auto: stopptemp värme
+    {address:  184, name: "target_temperature.h184_auto_stop_heating",        direction: Dir.Out, group: "heating", advanced: true,    scale: 10, min: -20, max: 40, // Auto: stopptemp värme
      info: {en: "Outdoor temperature where automatic mode stops heating", sv: "Utetemperatur där autoläget stoppar värmen"}},
     {address:  185, name: "target_temperature.h185_auto_stop_addition",       direction: Dir.Out, group: "heating", advanced: true,    scale: 10, min: -25, max: 40, // Auto: stopptemp tillsats
      info: {en: "Outdoor temperature where automatic mode stops the additive heater", sv: "Utetemperatur där autoläget stoppar tillsatsen"}},
@@ -855,6 +855,6 @@ export const registers: Register[] = [
     {address: 1063, name: "status_NIBE.i1063_hw_circulation",                       direction: Dir.In,  group: "hotwater", advanced: true,    bool: true, // Hot water circulation (GP11)
      info: {en: "Whether the hot water circulation pump is running", sv: "Om varmvattencirkulationspumpen är igång"}},
     // Auto-mode cooling start temperature (sibling of h184/h185); holding register 183.
-    {address:  183, name: "target_temperature.h183_auto_start_cooling",       direction: Dir.Out, group: "cooling",     scale: 10, min: -20, max: 40, // Auto mode, start temp cooling
+    {address:  183, name: "target_temperature.h183_auto_start_cooling",       direction: Dir.Out, group: "cooling", advanced: true,     scale: 10, min: -20, max: 40, // Auto mode, start temp cooling
      info: {en: "Outdoor temperature where automatic mode starts cooling", sv: "Utetemperatur där autoläget startar kylan"}}
 ];

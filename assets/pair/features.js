@@ -270,8 +270,8 @@ function render() {
         var extra = advancedIn(group);
         var divider = caption(Homey.__('pair.features.advanced'), 'advanced-divider');
         // One already on the device keeps its place there.
-        var hint = extra.some(function (r) { return r.insightsOnly && !context.installed?.includes(r.name); })
-            && caption(Homey.__('pair.features.insights_only'), 'register-desc advanced-hint');
+        var hint = extra.some(function (r) { return r.hiddenOnDevice && !context.installed?.includes(r.name); })
+            && caption(Homey.__('pair.features.advanced_hint'), 'register-desc advanced-hint');
         group.registers.filter(function (r) { return !r.advanced; }).concat(extra).forEach(function (register) {
             if (register === extra[0]) details.append(divider, hint || '');
             // A retired register (Heating's old room sensor rows) is shown only while it is on,

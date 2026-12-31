@@ -44,7 +44,7 @@
       "show_advanced": "Erweitert anzeigen",
       "advanced": "Erweitert",
       "advanced_found": "__count__ auf Ihrer Wärmepumpe gefunden",
-      "insights_only": "Hinzugefügte Werte erscheinen in Insights, nicht auf dem Gerät",
+      "advanced_hint": "Hinzugefügte Werte erscheinen in Insights und Einstellungen in Flows, nicht auf dem Gerät",
       "advanced_count": "__count__ erweitert",
       "yes": "Ja",
       "no": "Nein",

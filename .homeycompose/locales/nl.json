@@ -44,7 +44,7 @@
       "show_advanced": "Geavanceerd tonen",
       "advanced": "Geavanceerd",
       "advanced_found": "__count__ gevonden op je warmtepomp",
-      "insights_only": "Toegevoegde metingen staan in Insights, niet op het apparaat",
+      "advanced_hint": "Toegevoegde metingen staan in Insights en instellingen in Flows, niet op het apparaat",
       "advanced_count": "__count__ geavanceerd",
       "yes": "Ja",
       "no": "Nee",
