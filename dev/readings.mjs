@@ -26,11 +26,14 @@ const read = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta
 const access = (register) => register.writeOnly ? 'W' : isAdjustable(register) ? 'R/W' : 'R';
 
 // What each capability is in the code today, in the form the answers are recorded: "standard R/W". A
-// calculated one, such as the COP, has no register: it is a standard reading unless it is added here.
+// calculated one, such as the COP, has no register: its definition says whether it can be set.
 export function current() {
+    const types = read('app.json').capabilities;
+    const setable = (name) => sProfile.compose.capabilitiesOptions[name]?.setable
+        ?? types[name.split('.')[0]]?.setable ?? name.startsWith('target_');
     return Object.fromEntries(sProfile.compose.capabilities.map((name) => {
         const register = sProfile.registerByName[name];
-        return [name, `${register?.advanced ? 'advanced' : 'standard'} ${register ? access(register) : 'R'}`];
+        return [name, `${register?.advanced ? 'advanced' : 'standard'} ${register ? access(register) : setable(name) ? 'R/W' : 'R'}`];
     }));
 }
 
