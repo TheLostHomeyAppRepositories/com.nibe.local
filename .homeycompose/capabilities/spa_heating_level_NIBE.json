@@ -1,0 +1,61 @@
+{
+  "title": {
+    "en": "Smart Price Adaption",
+    "sv": "Smart prisanpassning",
+    "de": "Smart Price Adaption",
+    "nl": "Smart Price Adaption",
+    "no": "Smart pristilpasning",
+    "da": "Smart pristilpasning"
+  },
+  "type": "enum",
+  "values": [
+    {
+      "id": "0",
+      "title": {
+        "en": "Off",
+        "sv": "Av",
+        "de": "Aus",
+        "nl": "Uit",
+        "no": "Av",
+        "da": "Fra"
+      }
+    },
+    {
+      "id": "1",
+      "title": {
+        "en": "Comfort",
+        "sv": "Komfort",
+        "de": "Komfort",
+        "nl": "Comfort",
+        "no": "Komfort",
+        "da": "Komfort"
+      }
+    },
+    {
+      "id": "2",
+      "title": {
+        "en": "Saving",
+        "sv": "Besparing",
+        "de": "Einsparung",
+        "nl": "Opslaan",
+        "no": "Besparelse",
+        "da": "Besparelse"
+      }
+    },
+    {
+      "id": "3",
+      "title": {
+        "en": "Saving PLUS",
+        "sv": "Besparing PLUS",
+        "de": "Einsparung PLUS",
+        "nl": "Opslaan PLUS",
+        "no": "Sparing PLUS",
+        "da": "Besparelse PLUS"
+      }
+    }
+  ],
+  "getable": true,
+  "setable": true,
+  "uiComponent": "picker",
+  "icon": "/assets/images/price.svg"
+}

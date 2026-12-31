@@ -68,6 +68,9 @@ export interface Register  {
     // boost writes 2 = one-time increase 1h, 0 = off).
     onValue?: number;
     offValue?: number;
+    // A switch over a register that holds several levels, where every level but `offValue` is on.
+    // Switching on goes back to the last level seen, or `onValue` when none has been.
+    keepsLevel?: boolean;
     picker?: boolean;
     // The values the picker capability actually offers. Required alongside `picker`, because a
     // picker is a curated shortlist and the register's real domain is usually far wider —
@@ -83,6 +86,9 @@ export interface Register  {
     // a string capability. Like `picker` it collapses to one row in the pairing/repair lists and
     // follows its twin's selection; unlike `picker` it does not change how the value decodes.
     secondary?: boolean;
+    // Names the register a picker belongs to when that one is a picker too, so the address alone
+    // cannot tell which of them the feature lists show.
+    follows?: string;
     noAction?: boolean;
     // A command register: writing acts, reading carries no state (e.g. "reset alarm",
     // where you write 1 to acknowledge and it reads back 0). Never polled, and kept out
@@ -476,6 +482,10 @@ export function buildPickerPrimary(registers: Register[]): Record<string, string
     for (const register of registers) {
         if (!isCompanion(register))
             continue;
+        if (register.follows) {
+            pickerPrimary[register.name] = register.follows;
+            continue;
+        }
         const twin = registers.find((other) =>
             other.address === register.address && other.direction === register.direction
             && !isCompanion(other));

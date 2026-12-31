@@ -7,7 +7,7 @@ import Module from 'node:module';
 import {performance} from 'node:perf_hooks';
 import {sProfile} from '../drivers/nibe_s/profile';
 import {fProfile} from '../drivers/nibe_f/profile';
-import {Dir, encodeRegisterValue, Register} from '../lib/registers';
+import {Dir, encodeRegisterValue, isRegisterEnabled, Register} from '../lib/registers';
 import {PumpConnection} from '../lib/connection';
 import {HEAT_RECOVERY_CAPABILITY, HOTWATER_VOLUME_CAPABILITY, FUNCTION_COP_CAPABILITY, extraCapabilities} from '../lib/roles';
 import {sampleRegisters, RawAnswers, NoAnswersError} from '../lib/detection';
@@ -1872,5 +1872,109 @@ test('restart finds the correct edit owner across drivers after IP reuse, includ
         await recoverPumpEdit(sibling.d);
         assert.equal(sibling.settings.pollInterval, committed ? 30 : 15);
         assert.equal(sibling.store.has('pendingPumpEdit'), false);
+    }
+});
+
+const SPA_SWITCH = 'boolean_NIBE.h844_spa_heating_activated';
+const SPA_LEVEL = 'spa_heating_level_NIBE.h844_spa_heating_level';
+const COOLING_LEVEL = 'spa_cooling_level_NIBE.h850_spa_cooling_level';
+const COOLING_NUMBER = 'spa_influence_NIBE.h850_spa_cooling_influence';
+
+function priceDevice(role: string, address: number, start: number, refuse = false) {
+    const made = device();
+    const pump = {raw: start, writes: [] as number[]};
+    made.d.role = role;
+    made.d.connection = {
+        sessionGeneration: () => 1, runCommand: (work: any) => work(), waitForReadback: async () => {},
+        readRegisterRaw: async (r: any) => r.address === 843 ? (refuse ? 0 : 1)
+            : r.address === address && !refuse ? pump.raw : undefined,
+        writeRegisterValue: async (_r: any, raw: number) => {
+            if (refuse) throw new Error('Modbus exception 1');
+            pump.writes.push(raw); pump.raw = raw;
+        }
+    };
+    return {...made, pump};
+}
+
+test('turning heating price adaption on returns to the last level, and never raises one in force', async () => {
+    const {d, store, pump} = priceDevice('heating', 844, 0);
+    const spa = sProfile.registerByName[SPA_SWITCH];
+    await d.writeRegister(spa, true, 'flow');
+    assert.deepEqual(pump.writes, [3], 'no level seen yet: as before 1.6.5');
+
+    d.onRegisterRaw(spa, 1); // Comfort, set on the display
+    await d.writeRegister(spa, false, 'flow');
+    pump.raw = 0;
+    d.onRegisterRaw(spa, 0);
+    pump.writes.length = 0;
+    store.set('switchLevels', {[SPA_SWITCH]: 1});
+    await d.writeRegister(spa, true, 'flow');
+    assert.deepEqual(pump.writes, [1]);
+
+    // Changed on the display since the latest poll, then switched off and on.
+    pump.raw = 2; pump.writes.length = 0;
+    await d.writeRegister(spa, true, 'flow');
+    await d.writeRegister(spa, false, 'flow');
+    await d.writeRegister(spa, true, 'flow');
+    assert.deepEqual(pump.writes, [2, 0, 2]);
+
+    // Set and turned off through the level itself, with no poll in between.
+    const level = sProfile.registerByName[SPA_LEVEL];
+    pump.writes.length = 0;
+    await d.writeRegister(level, 1, 'flow');
+    await d.writeRegister(level, '0', 'flow');
+    await d.writeRegister(spa, true, 'flow');
+    assert.deepEqual(pump.writes, [1, 0, 1]);
+});
+
+test('every level but Off reads as on, and the level picker shows which', () => {
+    const {d} = priceDevice('heating', 844, 0);
+    for (const raw of [0, 1, 2, 3]) {
+        assert.equal(d.fromRegisterValue(sProfile.registerByName[SPA_SWITCH], raw), raw !== 0);
+        assert.equal(d.fromRegisterValue(sProfile.registerByName[SPA_LEVEL], raw), String(raw));
+    }
+});
+
+test('a cooling number between the levels empties the level picker and keeps the number', async () => {
+    const {d, caps} = priceDevice('cooling', 850, 6);
+    d.checkTrigger = d.checkChangedTrigger = () => {};
+    const [level, number] = [COOLING_LEVEL, COOLING_NUMBER].map((name) => sProfile.registerByName[name]);
+    await d.setValue(level, '6');
+    assert.equal(caps.get(COOLING_LEVEL), '6');
+    await d.setValue(level, '5');
+    await d.setValue(number, '5');
+    assert.equal(caps.get(COOLING_LEVEL), null, 'Saving would be wrong');
+    assert.equal(caps.get(COOLING_NUMBER), '5');
+});
+
+test('the price level cards take a number, and a refused one says what to turn on', async () => {
+    const heating = priceDevice('heating', 844, 0);
+    await heating.d.writeRegister(sProfile.registerByName[SPA_LEVEL], 2, 'flow');
+    const cooling = priceDevice('cooling', 850, 0);
+    await cooling.d.writeRegister(sProfile.registerByName[COOLING_NUMBER], 5, 'flow');
+    assert.deepEqual([heating.pump.writes, cooling.pump.writes], [[2], [5]]);
+
+    const off = priceDevice('heating', 844, 0, true);
+    await assert.rejects(off.d.writeRegister(sProfile.registerByName[SPA_LEVEL], 2, 'flow'),
+        /Turn on Smart Price Adaption on the Main device first/);
+});
+
+test('a price setting taken off the device keeps its Flows, and the levels follow the saved choice', () => {
+    const {capabilitiesOptions, actions} = {...sProfile.compose, capabilitiesOptions: sProfile.compose.capabilitiesOptions as any,
+        actions: sProfile.compose.actions as any[]};
+    const card = (id: string) => actions.find((action) => action.id === id);
+    for (const [name, suffix] of [[SPA_SWITCH, 'onoff'], ['spa_heating_influence_NIBE.h845_spa_heating_influence', 'enum'],
+        [COOLING_NUMBER, 'enum']]) {
+        assert.equal(capabilitiesOptions[name].uiComponent, null, `${name} still shows`);
+        assert.equal(card(`${name}.${suffix}`).deprecated, true);
+    }
+    for (const name of [SPA_LEVEL, COOLING_NUMBER]) assert.ok(!card(`${name}.set`).deprecated);
+    assert.equal(sProfile.pickerPrimary[SPA_LEVEL], SPA_SWITCH);
+    assert.equal(sProfile.pickerPrimary[COOLING_LEVEL], COOLING_NUMBER);
+    const groups = {heating: true, cooling: true};
+    for (const [level, saved] of [[SPA_LEVEL, SPA_SWITCH], [COOLING_LEVEL, COOLING_NUMBER]]) {
+        const enabled = (overrides: any) => isRegisterEnabled(sProfile.registerByName[level], {groups, overrides} as any, sProfile.pickerPrimary);
+        assert.equal(enabled({}), true);
+        assert.equal(enabled({[saved]: false}), false);
     }
 });

@@ -42,6 +42,8 @@ This repository is public: nothing about a particular home, its people or its ne
   (2026-12-31)
 - **Repair marks new features.** A register added after 1.0 carries the version that first had it. The mark shows only
   what the heat pump has and the device lacks, and goes away when Repair is saved after a scan. (2026-12-31)
+- **Smart Price Adaption uses the heat pump's own level names.** The device shows the names; Flow cards take a number,
+  so a variable works, with the names in the hint. Turning heating on returns to the last level. (2026-12-31)
 - **Never give a cause the app cannot read.** A power limit is not named as the reason for a stopped compressor,
   because no register says so. (2026-12-31)
 

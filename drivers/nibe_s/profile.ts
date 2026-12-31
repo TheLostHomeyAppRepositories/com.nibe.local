@@ -21,6 +21,16 @@ export const sProfile = makeProfile({
             nl: 'Open eerst Repareren op het Main-apparaat en selecteer Vermogensbegrenzing onder Energie.',
             no: 'Åpne Reparer på Main-enheten og velg Effektbegrensning under Energi først.',
             da: 'Åbn Reparer på Main-enheden, og vælg Effektbegrænsning under Energi først.'}}])),
+    refusedWhile: Object.fromEntries(['boolean_NIBE.h844_spa_heating_activated', 'spa_heating_level_NIBE.h844_spa_heating_level',
+        'spa_heating_influence_NIBE.h845_spa_heating_influence', 'boolean_NIBE.h846_spa_hotwater_activated',
+        'spa_hotwater_influence_NIBE.h902_spa_hotwater_influence']
+        .map(name => [name, {register: 'boolean_NIBE.h843_spa_activated', values: [0], message: {
+            en: 'Turn on Smart Price Adaption on the Main device first.',
+            sv: 'Slå på Smart prisanpassning på Main-enheten först.',
+            de: 'Zuerst Smart Price Adaption am Main-Gerät einschalten.',
+            nl: 'Schakel eerst Smart Price Adaption in op het Main-apparaat.',
+            no: 'Slå på Smart pristilpasning på Main-enheten først.',
+            da: 'Slå først Smart pristilpasning til på Main-enheden.'}}])),
     roomSensors: {base: 2800, slots: 40, humidityOffset: 330, scale: 10},
     // Humidity and ERS candidates, read only while debug logging is on. See diagnostic-registers.ts.
     diagnosticSweep,
@@ -95,6 +105,7 @@ export const sProfile = makeProfile({
                 "measure_degree_minutes_NIBE.h679_dm_diff_start_addition",
                 // room-sensor regulation and price control, rarely touched
                 "boolean_NIBE.h202_use_room_sensor",
+                "spa_heating_level_NIBE.h844_spa_heating_level",
                 "boolean_NIBE.h844_spa_heating_activated",
                 "spa_heating_influence_NIBE.h845_spa_heating_influence"
             ],
@@ -139,6 +150,7 @@ export const sProfile = makeProfile({
                 "target_temperature.h183_auto_start_cooling",
                 "measure_degree_minutes_NIBE.h20_cooling_dm",
                 "boolean_NIBE.h849_spa_cooling_activated",
+                "spa_cooling_level_NIBE.h850_spa_cooling_level",
                 "spa_influence_NIBE.h850_spa_cooling_influence",
                 "measure_hour_NIBE.i279_compressor_usage_cooling"
             ]

@@ -420,7 +420,12 @@ test('a picker either follows a twin or stands alone, and never silently disappe
             && other.address === register.address && other.direction === register.direction
             && !other.picker && !other.secondary);
         const primary = sProfile.pickerPrimary[register.name];
-        if (twin) {
+        if (register.follows) {
+            const named = sProfile.registerByName[register.follows];
+            assert.equal(primary, register.follows);
+            assert.equal(named.address, register.address, `${register.name} follows another setting`);
+            assert.ok(isSelectableRegister(named, sProfile.pickerPrimary));
+        } else if (twin) {
             assert.equal(primary, twin.name, `${register.name} should follow ${twin.name}`);
             assert.ok(!isSelectableRegister(register, sProfile.pickerPrimary),
                 `${register.name} has a twin, so it must not be separately selectable`);

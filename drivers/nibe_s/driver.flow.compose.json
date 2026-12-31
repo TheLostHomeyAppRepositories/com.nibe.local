@@ -1653,6 +1653,52 @@
             "da": "Påvirkning"
           }
         }
+      ],
+      "deprecated": true
+    },
+    {
+      "id": "spa_heating_level_NIBE.h844_spa_heating_level.set",
+      "title": {
+        "en": "Set Smart Price Adaption for heating",
+        "sv": "Ställ in smart prisanpassning för värme",
+        "de": "Smart Price Adaption für die Heizung einstellen",
+        "nl": "Smart Price Adaption voor verwarming instellen",
+        "no": "Still inn smart pristilpasning for varme",
+        "da": "Indstil smart pristilpasning for varme"
+      },
+      "titleFormatted": {
+        "en": "Set Smart Price Adaption for heating to [[value]]",
+        "sv": "Ställ in smart prisanpassning för värme till [[value]]",
+        "de": "Smart Price Adaption für die Heizung auf [[value]] einstellen",
+        "nl": "Smart Price Adaption voor verwarming instellen op [[value]]",
+        "no": "Still inn smart pristilpasning for varme til [[value]]",
+        "da": "Indstil smart pristilpasning for varme til [[value]]"
+      },
+      "hint": {
+        "en": "0 = Off, 1 = Comfort, 2 = Saving, 3 = Saving PLUS.",
+        "sv": "0 = Av, 1 = Komfort, 2 = Besparing, 3 = Besparing PLUS.",
+        "de": "0 = Aus, 1 = Komfort, 2 = Einsparung, 3 = Einsparung PLUS.",
+        "nl": "0 = Uit, 1 = Comfort, 2 = Opslaan, 3 = Opslaan PLUS.",
+        "no": "0 = Av, 1 = Komfort, 2 = Besparelse, 3 = Sparing PLUS.",
+        "da": "0 = Fra, 1 = Komfort, 2 = Besparelse, 3 = Besparelse PLUS."
+      },
+      "$filter": "capabilities=spa_heating_level_NIBE.h844_spa_heating_level",
+      "args": [
+        {
+          "type": "number",
+          "name": "value",
+          "min": 0,
+          "max": 3,
+          "step": 1,
+          "title": {
+            "en": "Value",
+            "sv": "Värde",
+            "de": "Wert",
+            "nl": "Waarde",
+            "no": "Verdi",
+            "da": "Værdi"
+          }
+        }
       ]
     },
     {
@@ -1777,6 +1823,52 @@
             "nl": "Invloed",
             "no": "Påvirkning",
             "da": "Påvirkning"
+          }
+        }
+      ],
+      "deprecated": true
+    },
+    {
+      "id": "spa_influence_NIBE.h850_spa_cooling_influence.set",
+      "title": {
+        "en": "Set Smart Price Adaption for cooling",
+        "sv": "Ställ in smart prisanpassning för kyla",
+        "de": "Smart Price Adaption für die Kühlung einstellen",
+        "nl": "Smart Price Adaption voor koeling instellen",
+        "no": "Still inn smart pristilpasning for kjøling",
+        "da": "Indstil smart pristilpasning for køling"
+      },
+      "titleFormatted": {
+        "en": "Set Smart Price Adaption for cooling to [[value]]",
+        "sv": "Ställ in smart prisanpassning för kyla till [[value]]",
+        "de": "Smart Price Adaption für die Kühlung auf [[value]] einstellen",
+        "nl": "Smart Price Adaption voor koeling instellen op [[value]]",
+        "no": "Still inn smart pristilpasning for kjøling til [[value]]",
+        "da": "Indstil smart pristilpasning for køling til [[value]]"
+      },
+      "hint": {
+        "en": "0 = Off, 2 = Comfort, 6 = Saving, 8 = Saving PLUS.",
+        "sv": "0 = Av, 2 = Komfort, 6 = Besparing, 8 = Besparing PLUS.",
+        "de": "0 = Aus, 2 = Komfort, 6 = Einsparung, 8 = Einsparung PLUS.",
+        "nl": "0 = Uit, 2 = Comfort, 6 = Opslaan, 8 = Opslaan PLUS.",
+        "no": "0 = Av, 2 = Komfort, 6 = Besparelse, 8 = Sparing PLUS.",
+        "da": "0 = Fra, 2 = Komfort, 6 = Besparelse, 8 = Besparelse PLUS."
+      },
+      "$filter": "capabilities=spa_influence_NIBE.h850_spa_cooling_influence",
+      "args": [
+        {
+          "type": "number",
+          "name": "value",
+          "min": 0,
+          "max": 10,
+          "step": 1,
+          "title": {
+            "en": "Value",
+            "sv": "Värde",
+            "de": "Wert",
+            "nl": "Waarde",
+            "no": "Verdi",
+            "da": "Værdi"
           }
         }
       ]
@@ -2863,7 +2955,8 @@
             }
           ]
         }
-      ]
+      ],
+      "deprecated": true
     },
     {
       "id": "boolean_NIBE.h846_spa_hotwater_activated.onoff",

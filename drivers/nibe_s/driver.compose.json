@@ -77,6 +77,7 @@
     "measure_degree_minutes_NIBE.h679_dm_diff_start_addition",
     "boolean_NIBE.h202_use_room_sensor",
     "boolean_NIBE.h844_spa_heating_activated",
+    "spa_heating_level_NIBE.h844_spa_heating_level",
     "spa_heating_influence_NIBE.h845_spa_heating_influence",
     "measure_temperature.i19_return_air",
     "measure_temperature.i20_supply_air",
@@ -133,6 +134,7 @@
     "boolean_NIBE.h4089_bypass_during_heating",
     "target_percentage_NIBE.h997_humidity_setpoint",
     "boolean_NIBE.h849_spa_cooling_activated",
+    "spa_cooling_level_NIBE.h850_spa_cooling_level",
     "spa_influence_NIBE.h850_spa_cooling_influence",
     "measure_hour_NIBE.i279_compressor_usage_cooling",
     "meter_kwh_NIBE.i1579_cooling_produced",
@@ -1303,6 +1305,17 @@
         "nl": "Smart Price Adaption",
         "no": "Smart pristilpasning",
         "da": "Smart pristilpasning"
+      },
+      "uiComponent": null
+    },
+    "spa_heating_level_NIBE.h844_spa_heating_level": {
+      "title": {
+        "en": "Smart Price Adaption",
+        "sv": "Smart prisanpassning",
+        "de": "Smart Price Adaption",
+        "nl": "Smart Price Adaption",
+        "no": "Smart pristilpasning",
+        "da": "Smart pristilpasning"
       }
     },
     "boolean_NIBE.h846_spa_hotwater_activated": {
@@ -1324,7 +1337,8 @@
         "nl": "Prijsinvloed (1-10)",
         "no": "Prispåvirkning (1-10)",
         "da": "Prispåvirkning (1-10)"
-      }
+      },
+      "uiComponent": null
     },
     "spa_hotwater_influence_NIBE.h902_spa_hotwater_influence": {
       "title": {
@@ -1357,15 +1371,26 @@
         "da": "Smart pristilpasning"
       }
     },
+    "spa_cooling_level_NIBE.h850_spa_cooling_level": {
+      "title": {
+        "en": "Price influence",
+        "sv": "Prispåverkan",
+        "de": "Preiseinfluss",
+        "nl": "Prijsinvloed",
+        "no": "Prispåvirkning",
+        "da": "Prispåvirkning"
+      }
+    },
     "spa_influence_NIBE.h850_spa_cooling_influence": {
       "title": {
-        "en": "Price influence (0-10)",
-        "sv": "Prispåverkan (0-10)",
-        "de": "Preiseinfluss (0-10)",
-        "nl": "Prijsinvloed (0-10)",
-        "no": "Prispåvirkning (0-10)",
-        "da": "Prispåvirkning (0-10)"
-      }
+        "en": "Price influence",
+        "sv": "Prispåverkan",
+        "de": "Preiseinfluss",
+        "nl": "Prijsinvloed",
+        "no": "Prispåvirkning",
+        "da": "Prispåvirkning"
+      },
+      "uiComponent": null
     },
     "measure_hour_NIBE.i279_compressor_usage_cooling": {
       "title": {

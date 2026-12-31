@@ -507,6 +507,8 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         await checkRequirements(this.profile, register, value, read,
             message => inLanguage(message, this.homey.i18n.getLanguage()));
         try {
+            if (register.keepsLevel)
+                register = {...register, onValue: await this.lastLevel(connection, register, address)};
             for (const mirror of mirrorsForRole(this.profile, this.role)) {
                 if (mirror.register !== register.name || !mirror.writable || !mirror.validate)
                     continue;
@@ -528,6 +530,9 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
             if (receipt.status === 'confirmed') {
                 const canonical = receipt.value;
                 this.recentWrites.set(register.name, {value: canonical, at: Date.now()});
+                // A level set through its own control belongs to the switch on the same register too.
+                const levelSwitch = this.profile.registers.find(r => r.keepsLevel && r.address === register.address);
+                if (levelSwitch) this.noteLevel(levelSwitch, encodeRegisterValue(register, canonical));
                 // A failed Homey update cannot undo a confirmed pump write.
                 // Report it locally and let the next poll refresh the capability.
                 await this.setValue(register, canonical).catch(this.error);
@@ -537,8 +542,34 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
             return receipt;
         } catch (error) {
             const failure = asCommandError(error);
-            throw new CommandError(failure.status, `Could not set "${this.registerTitle(register)}": ${failure.message}`);
+            const reason = failure.status !== 'superseded' && await this.refusalReason(register, read)
+                || failure.message;
+            throw new CommandError(failure.status, `Could not set "${this.registerTitle(register)}": ${reason}`);
         }
+    }
+
+    private async refusalReason(register: Register, read: (register: Register) => Promise<unknown>) {
+        const rule = this.profile.refusedWhile?.[register.name];
+        const observed = rule && await read(this.profile.registerByName[rule.register]);
+        return rule && observed != null && rule.values.includes(Number(observed))
+            ? inLanguage(rule.message, this.homey.i18n.getLanguage()) : undefined;
+    }
+
+    // The level a `keepsLevel` switch turns on to: the one in force, else the last one seen. Read
+    // before every write, so switching off also remembers a level set since the latest poll.
+    private async lastLevel(connection: PumpConnection, register: Register, address: number): Promise<number> {
+        const raw = await connection.readRegisterRaw({...register, address}, false, 'write');
+        if (raw !== undefined && this.noteLevel(register, raw)) return raw;
+        return this.getStoreValue('switchLevels')?.[register.name] ?? register.onValue ?? 1;
+    }
+
+    // Whether `raw` is a level that counts as on.
+    private noteLevel(register: Register, raw: number): boolean {
+        if (raw <= (register.offValue ?? 0) || raw > (register.onValue ?? 1)) return false;
+        const levels = this.getStoreValue('switchLevels') ?? {};
+        if (levels[register.name] !== raw)
+            this.setStoreValue('switchLevels', {...levels, [register.name]: raw}).catch(this.error);
+        return true;
     }
 
     // See profile.role.clearOnDisable: the complement to connection.ts's priority-change reset
@@ -741,6 +772,8 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
                     + `does not offer (${register.pickerValues.join(', ')}). Leaving that picker `
                     + `unset — the pump accepts values this shortlist does not list.`);
             }
+            if (this.getCapabilityValue(register.name) != null)
+                await this.setCapabilityValue(register.name, null);
             return;
         }
         this.unlistedPickerValues.delete(register.name);
@@ -1281,6 +1314,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
                 }
             }
         }
+        if (register.keepsLevel) this.noteLevel(register, raw);
         const rawValue = this.fromRegisterValue(register, raw);
         // Missing evidence never changes a confirmed alarm, boolean or enum.
         if (rawValue === null) return;

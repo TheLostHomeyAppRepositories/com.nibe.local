@@ -1,7 +1,7 @@
 {
   "_comment": "This file is generated. Please edit .homeycompose/app.json instead.",
   "id": "com.nibe.local",
-  "version": "1.6.4",
+  "version": "1.6.5",
   "compatibility": ">=12.4.5",
   "sdk": 3,
   "platforms": [
@@ -3378,6 +3378,56 @@
               "da": "Påvirkning"
             }
           }
+        ],
+        "deprecated": true
+      },
+      {
+        "id": "spa_heating_level_NIBE.h844_spa_heating_level.set",
+        "title": {
+          "en": "Set Smart Price Adaption for heating",
+          "sv": "Ställ in smart prisanpassning för värme",
+          "de": "Smart Price Adaption für die Heizung einstellen",
+          "nl": "Smart Price Adaption voor verwarming instellen",
+          "no": "Still inn smart pristilpasning for varme",
+          "da": "Indstil smart pristilpasning for varme"
+        },
+        "titleFormatted": {
+          "en": "Set Smart Price Adaption for heating to [[value]]",
+          "sv": "Ställ in smart prisanpassning för värme till [[value]]",
+          "de": "Smart Price Adaption für die Heizung auf [[value]] einstellen",
+          "nl": "Smart Price Adaption voor verwarming instellen op [[value]]",
+          "no": "Still inn smart pristilpasning for varme til [[value]]",
+          "da": "Indstil smart pristilpasning for varme til [[value]]"
+        },
+        "hint": {
+          "en": "0 = Off, 1 = Comfort, 2 = Saving, 3 = Saving PLUS.",
+          "sv": "0 = Av, 1 = Komfort, 2 = Besparing, 3 = Besparing PLUS.",
+          "de": "0 = Aus, 1 = Komfort, 2 = Einsparung, 3 = Einsparung PLUS.",
+          "nl": "0 = Uit, 1 = Comfort, 2 = Opslaan, 3 = Opslaan PLUS.",
+          "no": "0 = Av, 1 = Komfort, 2 = Besparelse, 3 = Sparing PLUS.",
+          "da": "0 = Fra, 1 = Komfort, 2 = Besparelse, 3 = Besparelse PLUS."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=nibe_s&capabilities=spa_heating_level_NIBE.h844_spa_heating_level"
+          },
+          {
+            "type": "number",
+            "name": "value",
+            "min": 0,
+            "max": 3,
+            "step": 1,
+            "title": {
+              "en": "Value",
+              "sv": "Värde",
+              "de": "Wert",
+              "nl": "Waarde",
+              "no": "Verdi",
+              "da": "Værdi"
+            }
+          }
         ]
       },
       {
@@ -3514,6 +3564,56 @@
               "nl": "Invloed",
               "no": "Påvirkning",
               "da": "Påvirkning"
+            }
+          }
+        ],
+        "deprecated": true
+      },
+      {
+        "id": "spa_influence_NIBE.h850_spa_cooling_influence.set",
+        "title": {
+          "en": "Set Smart Price Adaption for cooling",
+          "sv": "Ställ in smart prisanpassning för kyla",
+          "de": "Smart Price Adaption für die Kühlung einstellen",
+          "nl": "Smart Price Adaption voor koeling instellen",
+          "no": "Still inn smart pristilpasning for kjøling",
+          "da": "Indstil smart pristilpasning for køling"
+        },
+        "titleFormatted": {
+          "en": "Set Smart Price Adaption for cooling to [[value]]",
+          "sv": "Ställ in smart prisanpassning för kyla till [[value]]",
+          "de": "Smart Price Adaption für die Kühlung auf [[value]] einstellen",
+          "nl": "Smart Price Adaption voor koeling instellen op [[value]]",
+          "no": "Still inn smart pristilpasning for kjøling til [[value]]",
+          "da": "Indstil smart pristilpasning for køling til [[value]]"
+        },
+        "hint": {
+          "en": "0 = Off, 2 = Comfort, 6 = Saving, 8 = Saving PLUS.",
+          "sv": "0 = Av, 2 = Komfort, 6 = Besparing, 8 = Besparing PLUS.",
+          "de": "0 = Aus, 2 = Komfort, 6 = Einsparung, 8 = Einsparung PLUS.",
+          "nl": "0 = Uit, 2 = Comfort, 6 = Opslaan, 8 = Opslaan PLUS.",
+          "no": "0 = Av, 2 = Komfort, 6 = Besparelse, 8 = Sparing PLUS.",
+          "da": "0 = Fra, 2 = Komfort, 6 = Besparelse, 8 = Besparelse PLUS."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=nibe_s&capabilities=spa_influence_NIBE.h850_spa_cooling_influence"
+          },
+          {
+            "type": "number",
+            "name": "value",
+            "min": 0,
+            "max": 10,
+            "step": 1,
+            "title": {
+              "en": "Value",
+              "sv": "Värde",
+              "de": "Wert",
+              "nl": "Waarde",
+              "no": "Verdi",
+              "da": "Værdi"
             }
           }
         ]
@@ -4680,7 +4780,8 @@
               }
             ]
           }
-        ]
+        ],
+        "deprecated": true
       },
       {
         "id": "boolean_NIBE.h846_spa_hotwater_activated.onoff",
@@ -6427,6 +6528,7 @@
         "measure_degree_minutes_NIBE.h679_dm_diff_start_addition",
         "boolean_NIBE.h202_use_room_sensor",
         "boolean_NIBE.h844_spa_heating_activated",
+        "spa_heating_level_NIBE.h844_spa_heating_level",
         "spa_heating_influence_NIBE.h845_spa_heating_influence",
         "measure_temperature.i19_return_air",
         "measure_temperature.i20_supply_air",
@@ -6483,6 +6585,7 @@
         "boolean_NIBE.h4089_bypass_during_heating",
         "target_percentage_NIBE.h997_humidity_setpoint",
         "boolean_NIBE.h849_spa_cooling_activated",
+        "spa_cooling_level_NIBE.h850_spa_cooling_level",
         "spa_influence_NIBE.h850_spa_cooling_influence",
         "measure_hour_NIBE.i279_compressor_usage_cooling",
         "meter_kwh_NIBE.i1579_cooling_produced",
@@ -7653,6 +7756,17 @@
             "nl": "Smart Price Adaption",
             "no": "Smart pristilpasning",
             "da": "Smart pristilpasning"
+          },
+          "uiComponent": null
+        },
+        "spa_heating_level_NIBE.h844_spa_heating_level": {
+          "title": {
+            "en": "Smart Price Adaption",
+            "sv": "Smart prisanpassning",
+            "de": "Smart Price Adaption",
+            "nl": "Smart Price Adaption",
+            "no": "Smart pristilpasning",
+            "da": "Smart pristilpasning"
           }
         },
         "boolean_NIBE.h846_spa_hotwater_activated": {
@@ -7674,7 +7788,8 @@
             "nl": "Prijsinvloed (1-10)",
             "no": "Prispåvirkning (1-10)",
             "da": "Prispåvirkning (1-10)"
-          }
+          },
+          "uiComponent": null
         },
         "spa_hotwater_influence_NIBE.h902_spa_hotwater_influence": {
           "title": {
@@ -7707,15 +7822,26 @@
             "da": "Smart pristilpasning"
           }
         },
+        "spa_cooling_level_NIBE.h850_spa_cooling_level": {
+          "title": {
+            "en": "Price influence",
+            "sv": "Prispåverkan",
+            "de": "Preiseinfluss",
+            "nl": "Prijsinvloed",
+            "no": "Prispåvirkning",
+            "da": "Prispåvirkning"
+          }
+        },
         "spa_influence_NIBE.h850_spa_cooling_influence": {
           "title": {
-            "en": "Price influence (0-10)",
-            "sv": "Prispåverkan (0-10)",
-            "de": "Preiseinfluss (0-10)",
-            "nl": "Prijsinvloed (0-10)",
-            "no": "Prispåvirkning (0-10)",
-            "da": "Prispåvirkning (0-10)"
-          }
+            "en": "Price influence",
+            "sv": "Prispåverkan",
+            "de": "Preiseinfluss",
+            "nl": "Prijsinvloed",
+            "no": "Prispåvirkning",
+            "da": "Prispåvirkning"
+          },
+          "uiComponent": null
         },
         "measure_hour_NIBE.i279_compressor_usage_cooling": {
           "title": {
@@ -9534,6 +9660,67 @@
       ],
       "icon": "/assets/images/mode.svg"
     },
+    "spa_cooling_level_NIBE": {
+      "title": {
+        "en": "Price influence",
+        "sv": "Prispåverkan",
+        "de": "Preiseinfluss",
+        "nl": "Prijsinvloed",
+        "no": "Prispåvirkning",
+        "da": "Prispåvirkning"
+      },
+      "type": "enum",
+      "values": [
+        {
+          "id": "0",
+          "title": {
+            "en": "Off",
+            "sv": "Av",
+            "de": "Aus",
+            "nl": "Uit",
+            "no": "Av",
+            "da": "Fra"
+          }
+        },
+        {
+          "id": "2",
+          "title": {
+            "en": "Comfort",
+            "sv": "Komfort",
+            "de": "Komfort",
+            "nl": "Comfort",
+            "no": "Komfort",
+            "da": "Komfort"
+          }
+        },
+        {
+          "id": "6",
+          "title": {
+            "en": "Saving",
+            "sv": "Besparing",
+            "de": "Einsparung",
+            "nl": "Opslaan",
+            "no": "Besparelse",
+            "da": "Besparelse"
+          }
+        },
+        {
+          "id": "8",
+          "title": {
+            "en": "Saving PLUS",
+            "sv": "Besparing PLUS",
+            "de": "Einsparung PLUS",
+            "nl": "Opslaan PLUS",
+            "no": "Sparing PLUS",
+            "da": "Besparelse PLUS"
+          }
+        }
+      ],
+      "getable": true,
+      "setable": true,
+      "uiComponent": "picker",
+      "icon": "/assets/images/price.svg"
+    },
     "spa_heating_influence_NIBE": {
       "title": {
         "en": "Price influence",
@@ -9653,6 +9840,67 @@
             "no": "10",
             "da": "10",
             "sv": "10"
+          }
+        }
+      ],
+      "getable": true,
+      "setable": true,
+      "uiComponent": "picker",
+      "icon": "/assets/images/price.svg"
+    },
+    "spa_heating_level_NIBE": {
+      "title": {
+        "en": "Smart Price Adaption",
+        "sv": "Smart prisanpassning",
+        "de": "Smart Price Adaption",
+        "nl": "Smart Price Adaption",
+        "no": "Smart pristilpasning",
+        "da": "Smart pristilpasning"
+      },
+      "type": "enum",
+      "values": [
+        {
+          "id": "0",
+          "title": {
+            "en": "Off",
+            "sv": "Av",
+            "de": "Aus",
+            "nl": "Uit",
+            "no": "Av",
+            "da": "Fra"
+          }
+        },
+        {
+          "id": "1",
+          "title": {
+            "en": "Comfort",
+            "sv": "Komfort",
+            "de": "Komfort",
+            "nl": "Comfort",
+            "no": "Komfort",
+            "da": "Komfort"
+          }
+        },
+        {
+          "id": "2",
+          "title": {
+            "en": "Saving",
+            "sv": "Besparing",
+            "de": "Einsparung",
+            "nl": "Opslaan",
+            "no": "Besparelse",
+            "da": "Besparelse"
+          }
+        },
+        {
+          "id": "3",
+          "title": {
+            "en": "Saving PLUS",
+            "sv": "Besparing PLUS",
+            "de": "Einsparung PLUS",
+            "nl": "Opslaan PLUS",
+            "no": "Sparing PLUS",
+            "da": "Besparelse PLUS"
           }
         }
       ],

@@ -129,14 +129,17 @@ allowed to push each one around:
 
 | | On/off | How strongly the price may move it |
 | --- | --- | --- |
-| **Heating** | yes | 1–10 |
+| **Heating** | part of the level | Off, Comfort, Saving, Saving PLUS |
 | **Hot Water** | yes | 1–4 |
 | **Pool** | follows the master | 0–10 (0 = not at all) |
-| **Cooling** | yes | 0–10 |
+| **Cooling** | yes | Off, Comfort, Saving, Saving PLUS |
 
 The **master switch for the whole pump** lives on the Main device — turn that off and none of it applies.
 Pool is the one function without its own on/off, because Nibe doesn't publish one for it on any S-series
 model, so it follows the master.
+
+The levels are the ones in menu 4.2.5. From a Flow, set them as a number: heating is 0 Off, 1 Comfort,
+2 Saving, 3 Saving PLUS, and cooling is 0 Off, 2 Comfort, 6 Saving, 8 Saving PLUS.
 
 All of it works from a Flow, so you can tie the influence to something else you know — a price forecast,
 whether you're home, or the time of year.

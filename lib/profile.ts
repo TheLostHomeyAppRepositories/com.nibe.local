@@ -196,6 +196,9 @@ export interface ModelProfile {
     diagnosticSweep?: DiagnosticConfig;
     roomThermostat?: {sensor: string; enabled: string; target: string};
     writeRequirements?: Record<string, {register: string; values: number[]; message: LocalizedText}>;
+    // Why the pump refuses a setting while another one holds one of `values`. Only looked at after a
+    // failed write, so a model that accepts it anyway is never stopped.
+    refusedWhile?: Record<string, {register: string; values: number[]; message: LocalizedText}>;
     indoorSensorFeed?: boolean;
     // External power limitation: the registers that pick what the "AUX from Modbus" input does,
     // switch that input and hold the limit. `selected` is the function's code. See power-limit.ts.

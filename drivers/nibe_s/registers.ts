@@ -504,13 +504,19 @@ export const registers: Register[] = [
     {address: 6007, name: "power_limit.h6007_limit",                           direction: Dir.Out, group: "core",       role: "main", internal: true, flowOnly: true, scale: 0.01, min: 1100, max: 100000, roundDown: true,
      info: {en: "Highest power the heat pump may use", sv: "Högsta effekt som värmepumpen får använda"}},
     {address:  845, name: "spa_heating_influence_NIBE.h845_spa_heating_influence", direction: Dir.Out, group: "heating", enum: spaHeatingInfluenceMap, picker: true, pickerValues: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], // Prisanpassning värme grad av påverkan
-     info: {en: "How strongly the electricity price is allowed to move the indoor temperature (1-10)", sv: "Hur mycket elpriset får påverka inomhustemperaturen (1-10)"}},
-    // Per-function enable. 844 is documented 0..3 rather than the 0/1 its title implies, and the
-    // live S1155 read a steady 3 with heating price adaption switched on — so 3 is "on" and the
-    // register's documented minimum, 0, is "off". That matches 846 next door, which was watched
-    // going 0 -> 4 -> 0 as hot water price adaption was toggled on the pump's own panel: in both
-    // cases "on" is the register's documented maximum, not 1. `onValue`/`offValue` exist for
-    // exactly this (see 697, where the boost writes 2).
+     info: {en: "Older 1–10 scale, used only by existing Flows", sv: "Äldre skala 1–10, används bara av befintliga Flöden"}},
+    // 844 is Smart Price Adaption's level for heating, menu 4.2.5's "Affect heating": 0 Off, 1 Comfort,
+    // 2 Saving, 3 Saving PLUS. The S1155's display offers those four (2026-12-31) with Comfort as the
+    // factory setting, which is the register's documented default, 1; it read 3 in August and shows
+    // Saving PLUS. whatsinabyte/nibe-smo-mqtt-bridge selected each level on a controller and read the
+    // same four values. NIBE's release notes never say when the names replaced the switch and 1-10
+    // scale (845), and nothing on the pump tells which menu it has, so every pump gets the levels.
+    //
+    // The switch stays for the Flows, history and saved choices built on it, off the device. "On" is
+    // any level, and switching on goes back to the last one seen (see keepsLevel); `onValue` is the
+    // highest level, used when none has been seen. With the master (843) off the pump refuses all three.
+    // 846 next door is hot water's: watched going 0 -> 4 -> 0 as it was toggled on the pump's panel,
+    // whose menu offers only On and Off while hot water Smart control is off.
     //
     // The offsets these registers used to sit beside — 1914 heating, 1916 pool, 1917 cooling —
     // are deliberately NOT capabilities. 1914 does not answer on this firmware at all, which left
@@ -519,8 +525,10 @@ export const registers: Register[] = [
     // both Nibe's CSV and yozik04/nibe give 1916/1917 factor 1 while giving 1914 factor 10, and
     // neither states a unit, so their true scale was never settled. dev/probe-spa.mjs still reads
     // all of them if that changes.
-    {address:  844, name: "boolean_NIBE.h844_spa_heating_activated",          direction: Dir.Out, group: "heating",    bool: true, onValue: 3, offValue: 0, // Prisanpassning värme aktiverad
+    {address:  844, name: "boolean_NIBE.h844_spa_heating_activated",          direction: Dir.Out, group: "heating",    bool: true, onValue: 3, offValue: 0, keepsLevel: true, // Prisanpassning värme aktiverad
      info: {en: "Let Smart Price Adaption act on heating", sv: "Låt smart prisanpassning påverka värmen"}},
+    {address:  844, name: "spa_heating_level_NIBE.h844_spa_heating_level",     direction: Dir.Out, group: "heating",    picker: true, pickerValues: [0, 1, 2, 3], since: "1.6.5", // Prisanpassning värme, läge
+     info: {en: "How far the electricity price may move heating", sv: "Hur mycket elpriset får flytta värmen"}},
     // 1918, "Operating mode (Smart Price Adaption)", is deliberately not a capability — but the
     // decoding is recorded here so nobody has to derive it twice. It speaks the SAME code space as
     // the operating priority (1028): measured on a live S1155 it read 30 ("Heating") while SPA was
@@ -566,6 +574,10 @@ export const registers: Register[] = [
      info: {en: "Let Smart Price Adaption act on cooling", sv: "Låt smart prisanpassning påverka kylan"}},
     {address:  850, name: "spa_influence_NIBE.h850_spa_cooling_influence",    direction: Dir.Out, group: "cooling",    enum: spaInfluenceMap, picker: true, pickerValues: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], // Prisanpassning kyla grad av påverkan
      info: {en: "How strongly the electricity price is allowed to move cooling (0 = not at all)", sv: "Hur mycket elpriset får påverka kylan (0 = inte alls)"}},
+    // The same setting by menu 4.2.5's names, each selected on a controller and read back by
+    // whatsinabyte/nibe-smo-mqtt-bridge. Any other number shows no level.
+    {address:  850, name: "spa_cooling_level_NIBE.h850_spa_cooling_level",     direction: Dir.Out, group: "cooling",    picker: true, pickerValues: [0, 2, 6, 8], follows: "spa_influence_NIBE.h850_spa_cooling_influence", since: "1.6.5", // Prisanpassning kyla, läge
+     info: {en: "How far the electricity price may move cooling", sv: "Hur mycket elpriset får flytta kylan"}},
     // Why the setpoint above may appear to do nothing. On zone firmware this reads 0 and room
     // control runs through the zones; on older firmware it is what enables room-sensor
     // regulation at all. Read-only either way — writing it is the legacy path.
