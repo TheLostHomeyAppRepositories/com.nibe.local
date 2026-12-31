@@ -4,7 +4,7 @@
 that touches attribution, the power sources, the role mapping or the COP accumulators — not on every build.
 The [README](../README.md) links here and carries the user-facing summary.
 
-Reviewed for **1.6.4** on 31 December 2026. Hardware measurements below
+Reviewed for **1.6.5** on 31 December 2026. Hardware measurements below
 retain their original dates.
 
 ## Poll boundaries

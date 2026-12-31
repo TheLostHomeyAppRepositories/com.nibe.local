@@ -1744,7 +1744,7 @@ test('Repair binds one confirmation to the reviewed device, choices and actual r
 test('Repair marks what came after the last saved version and is not on the device, until it is saved', async () => {
     const {handlers, installed, store, d, driver} = await repairSession('main');
     d.hasCapability = (name: string) => installed.includes(name);
-    driver.homey.manifest = {version: '1.6.6'};
+    driver.homey.manifest = {version: '1.6.5'};
     const marked = async () => {
         const context = await handlers.get_context();
         return [...context.groups.flatMap((g: any) => g.registers).filter((r: any) => r.isNew).map((r: any) => r.name),
@@ -1769,7 +1769,7 @@ test('Repair marks what came after the last saved version and is not on the devi
     await handlers.start_detection();
     await nextTurn();
     await save();
-    assert.equal(store.get('featuresSeen'), '1.6.6');
+    assert.equal(store.get('featuresSeen'), '1.6.5');
     assert.deepEqual(await marked(), []);
 });
 

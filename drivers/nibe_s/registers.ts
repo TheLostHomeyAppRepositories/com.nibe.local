@@ -579,7 +579,7 @@ export const registers: Register[] = [
     {address:  850, name: "spa_cooling_level_NIBE.h850_spa_cooling_level",     direction: Dir.Out, group: "cooling",    picker: true, pickerValues: [0, 2, 6, 8], follows: "spa_influence_NIBE.h850_spa_cooling_influence", since: "1.6.5", // Prisanpassning kyla, läge
      info: {en: "How far the electricity price may move cooling", sv: "Hur mycket elpriset får flytta kylan"}},
     // Not here: 202 "Use room sensor climate system 1". An S1155 on zone software reads 1 there with
-    // room control off (2978 reads 0). Removed in 1.6.6; read 2978 for room control.
+    // room control off (2978 reads 0). Removed in 1.6.5; read 2978 for room control.
     // Menu 2.1 "More hot water". Nibe's Modbus manual (M12676EN) omits 697 entirely, and the
     // S1155 manual describes menu 2.1 as a fixed list ("Setting range: 3, 6 and 12 hours, as well
     // as the modes 'Off' and 'One-time increase'"), which makes it look like an enum. It isn't.
@@ -622,24 +622,24 @@ export const registers: Register[] = [
     // 140 is this heat pump's own compressor: 33 beside a current 32.9 Hz on an S1155 (2026-12-31).
     // The lists of the models with an outdoor unit (S2125, S320/S325, S330/S332) have only 301, the
     // first outdoor unit's. 301 answers 0 on that S1155, so it may only ever be the fallback.
-    {address:  140, name: "measure_frequency.i140_requested_compressor", since: '1.6.6', direction: Dir.In, group: "diagnostics", scale: 1, optIn: true, advanced: true, // Requested compressor frequency
+    {address:  140, name: "measure_frequency.i140_requested_compressor", since: '1.6.5', direction: Dir.In, group: "diagnostics", scale: 1, optIn: true, advanced: true, // Requested compressor frequency
      altAddresses: [301], altPlausible: {min: 0, max: 200},
      info: {en: "Compressor speed the heat pump is asking for", sv: "Kompressorfrekvens som värmepumpen begär"}},
     // The outdoor unit's own (EB101): only on the three lists above. An S1155 answers exception 1 on
     // 401, 1475, 1478 and 1622, but a flat 0 on 1805, hence foundWith. None has been read on an
     // outdoor unit yet (2026-12-31).
-    {address: 1805, name: "status_NIBE.i1805_defrosting", since: '1.6.6',            direction: Dir.In, group: "diagnostics", bool: true, optIn: true, foundWith: "measure_temperature.i1478_outdoor_supply", // Defrosting (EB101)
+    {address: 1805, name: "status_NIBE.i1805_defrosting", since: '1.6.5',            direction: Dir.In, group: "diagnostics", bool: true, optIn: true, foundWith: "measure_temperature.i1478_outdoor_supply", // Defrosting (EB101)
      info: {en: "Shows when the outdoor unit melts off ice", sv: "Visar när utedelen avfrostas"}},
-    {address:  401, name: "measure_count_NIBE.i401_outdoor_fan", since: '1.6.6',     direction: Dir.In, group: "diagnostics", scale: 1, optIn: true, advanced: true, // Fan speed (EB101), rpm
+    {address:  401, name: "measure_count_NIBE.i401_outdoor_fan", since: '1.6.5',     direction: Dir.In, group: "diagnostics", scale: 1, optIn: true, advanced: true, // Fan speed (EB101), rpm
      info: {en: "Fan in the outdoor unit", sv: "Fläkten i utedelen"}},
-    {address: 1478, name: "measure_temperature.i1478_outdoor_supply", since: '1.6.6', direction: Dir.In, group: "diagnostics", scale: 10, optIn: true, advanced: true, // Supply line (EB101-BT12)
+    {address: 1478, name: "measure_temperature.i1478_outdoor_supply", since: '1.6.5', direction: Dir.In, group: "diagnostics", scale: 10, optIn: true, advanced: true, // Supply line (EB101-BT12)
      info: {en: "Water leaving the outdoor unit", sv: "Vattnet som lämnar utedelen"}},
-    {address: 1475, name: "measure_temperature.i1475_outdoor_return", since: '1.6.6', direction: Dir.In, group: "diagnostics", scale: 10, optIn: true, advanced: true, // Return line (EB101-BT3)
+    {address: 1475, name: "measure_temperature.i1475_outdoor_return", since: '1.6.5', direction: Dir.In, group: "diagnostics", scale: 10, optIn: true, advanced: true, // Return line (EB101-BT3)
      info: {en: "Water returning to the outdoor unit", sv: "Vattnet som går tillbaka till utedelen"}},
-    {address: 1622, name: "measure_temperature.i1622_evaporator", since: '1.6.6',    direction: Dir.In, group: "diagnostics", scale: 10, optIn: true, advanced: true, // Evaporator (EB101-BT16)
+    {address: 1622, name: "measure_temperature.i1622_evaporator", since: '1.6.5',    direction: Dir.In, group: "diagnostics", scale: 10, optIn: true, advanced: true, // Evaporator (EB101-BT16)
      info: {en: "Refrigerant where heat is taken from the air", sv: "Köldmediet där värme tas ur luften"}},
     // Reads 0 while an S1155 heats the house (2026-12-31). On every S-series list.
-    {address: 2196, name: "status_NIBE.i2196_hotwater_valve", since: '1.6.6',        direction: Dir.In, group: "hotwater", bool: true, optIn: true, advanced: true, // Reversing valve hot water (QN10)
+    {address: 2196, name: "status_NIBE.i2196_hotwater_valve", since: '1.6.5',        direction: Dir.In, group: "hotwater", bool: true, optIn: true, advanced: true, // Reversing valve hot water (QN10)
      info: {en: "Shows when the valve sends the heat to hot water", sv: "Visar när ventilen styr värmen till varmvattnet"}},
     // Writable on paper, but no source documents what its values mean, so it stays a
     // read-only insight rather than a control we can't label honestly.

@@ -72,7 +72,7 @@ in Insights too. "Since" is empty for what the app has had since 1.0.
 | Outgoing hot water (BT70) | R | Standard | Yes | Yes | | | |
 | Immersion heater runtime | R | Advanced | | Yes | | | |
 | Compressor runtime | R | Advanced | | Yes | | | |
-| Valve to hot water (QN10) | R | Advanced | | Yes | | 1.6.6 | |
+| Valve to hot water (QN10) | R | Advanced | | Yes | | 1.6.5 | |
 | Periodic hot water | R/W | Advanced | | Yes | Yes | | |
 | Periodic hot water interval | R/W | Advanced | | | Yes | | |
 | Periodic hot water length | R/W | Advanced | | | Yes | | |
@@ -160,17 +160,17 @@ in Insights too. "Since" is empty for what the app has had since 1.0.
 | Name | Access | Level | Device | Insights | Flow card | Since | Exception |
 |---|---|---|---|---|---|---|---|
 | Compressor frequency | R | Standard | Yes | Yes | | | |
-| Defrosting | R | Standard | Yes | Yes | | 1.6.6 | |
+| Defrosting | R | Standard | Yes | Yes | | 1.6.5 | |
 | Compressor running | R | Standard | Yes | Yes | | | |
 | Inverter temperature | R | Advanced | | Yes | | | |
 | Discharge (BT14) | R | Advanced | | Yes | | | |
 | Liquid line (BT15) | R | Advanced | | Yes | | | |
 | Suction gas (BT17) | R | Advanced | | Yes | | | |
-| Requested compressor frequency | R | Advanced | | Yes | | 1.6.6 | |
-| Fan speed | R | Advanced | | Yes | | 1.6.6 | |
-| Supply line (BT12) | R | Advanced | | Yes | | 1.6.6 | |
-| Return line (BT3) | R | Advanced | | Yes | | 1.6.6 | |
-| Evaporator (BT16) | R | Advanced | | Yes | | 1.6.6 | |
+| Requested compressor frequency | R | Advanced | | Yes | | 1.6.5 | |
+| Fan speed | R | Advanced | | Yes | | 1.6.5 | |
+| Supply line (BT12) | R | Advanced | | Yes | | 1.6.5 | |
+| Return line (BT3) | R | Advanced | | Yes | | 1.6.5 | |
+| Evaporator (BT16) | R | Advanced | | Yes | | 1.6.5 | |
 
 ## Runtime statistics
 
