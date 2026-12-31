@@ -646,7 +646,7 @@ function NibeSetup(options) {
      *  devices follow (pairing: what gets added; Repair: what changes). */
     function review() {
         if (!sections.every(complete)) { hub(); return; }
-        clear(t('review'), t('review_hint'));
+        clear(t('review'), '');
         viewed('review');
         back(function () {
             if (sections.length === 1) open(sections[0]); else returnToTasks();

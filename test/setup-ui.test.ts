@@ -452,7 +452,7 @@ test('Repair says what a removal deletes, on the page and on the button that con
     t.after(() => f.dom.window.close());
     f.click('Continue'); await settle();
     const doc = f.win.document;
-    assert.match(doc.querySelector('.setup-preview').textContent, /history is deleted/);
+    assert.match(doc.querySelector('.setup-preview').textContent, /Insights history is deleted/);
     assert.match(doc.querySelector('.setup-preview').textContent, /Pool circulation/);
     assert.equal(doc.querySelector('.setup-preview input'), null);
     f.click('Remove and save'); await settle();
