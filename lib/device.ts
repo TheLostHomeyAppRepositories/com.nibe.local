@@ -149,7 +149,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         });
         const [limit, active] = await logs;
         if (watts !== undefined) await limit.createEntry(watts);
-        await active.createEntry(on);
+        await active.createEntry(on ? 1 : 0);
     }
 
     private powerLimitLogIds(): [string, string] {
@@ -165,7 +165,8 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         const open = (id: string, options: any) => this.homey.insights.getLog(id)
             .catch(() => this.homey.insights.createLog(id, options));
         return [await open(limit, {title: title('title'), type: 'number', units: 'W', decimals: 0}),
-            await open(active, {title: title('active_log'), type: 'boolean'})];
+            // 1 or 0: Homey refuses a boolean log from an app, whatever its own types say.
+            await open(active, {title: title('active_log'), type: 'number', decimals: 0})];
     }
 
     private async deletePowerLimitLogs() {

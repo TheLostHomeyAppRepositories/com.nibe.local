@@ -497,7 +497,8 @@ log says which of these it was.
 
 Which pump model and firmware you have (as the code the pump itself reports), which of the six devices you
 created — Main, Heating, Hot water, Pool, Cooling, Solar — which features you enabled on each, which Flow
-cards and buttons get used, whether register detection worked, and whether the connection to your pump drops.
+cards and buttons get used, whether the power limit is set up, which screens you see when you add or Repair a
+device and whether that worked, and whether the connection to your pump drops.
 Plus your Homey's version, model, timezone and language.
 
 It does **not** send any reading from your pump — no temperatures, no power, no hot water activity. That is a

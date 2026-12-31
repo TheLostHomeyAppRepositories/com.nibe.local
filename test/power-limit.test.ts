@@ -53,7 +53,12 @@ function pump(t: any, {code = 0, active = 0, limit = 42, offers = true, answers 
         homey: {...device.homey, __: (key: string) => key.split('.').reduce((o: any, k) => o?.[k], english) ?? key,
             insights: {
                 getLog: async (id: string) => logs.get(id) ? handle(id) : Promise.reject(new Error('Not found')),
-                createLog: async (id: string, options: any) => { logs.set(id, {options, entries: []}); return handle(id); },
+                createLog: async (id: string, options: any) => {
+                    // As the real Homey answers.
+                    if (options.type !== 'number') throw new Error(`Invalid Log Type: ${options.type}. Expected: number`);
+                    logs.set(id, {options, entries: []});
+                    return handle(id);
+                },
                 deleteLog: async (log: any) => { logs.delete(log.id); }
             }}
     });
@@ -133,9 +138,9 @@ test('the limit is logged in Insights without a capability, and the logs go with
     await p.settle(65_000);
     const [limit, active] = [...p.logs.values()];
     assert.deepEqual(limit.options, {title: 'Power limit', type: 'number', units: 'W', decimals: 0});
-    assert.deepEqual(active.options, {title: 'Power limit on', type: 'boolean'});
+    assert.deepEqual(active.options, {title: 'Power limit on', type: 'number', decimals: 0});
     assert.ok(limit.entries.length >= 2 && limit.entries.every(v => v === 1400));
-    assert.ok(active.entries.every(v => v === true));
+    assert.ok(active.entries.length >= 2 && active.entries.every(v => v === 1));
     for (const id of p.logs.keys()) assert.match(id, /^[a-z0-9]+$/);
     await p.device.deletePowerLimitLogs();
     assert.equal(p.logs.size, 0);
