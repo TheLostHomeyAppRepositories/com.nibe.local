@@ -99,6 +99,10 @@ function screen(title, line, back, art) {
     }
 }
 
+/** What the anonymous usage data gets: the screen by name, and whether Homey added the sensors. */
+function viewed(name) { Homey.emit('setup_screen', {screen: name}, function () {}); }
+function progressed(what) { Homey.emit('setup_progress', what, function () {}); }
+
 function reading(sensor) {
     var parts = [];
     if (typeof sensor.temperature === 'number') parts.push(sensor.temperature.toLocaleString(undefined, {minimumFractionDigits: 1, maximumFractionDigits: 1}) + ' °C');
@@ -113,6 +117,7 @@ function allSensors() {
 function explainer() {
     var moving = allSensors().filter(function (s) { return s.onHeating; }).length;
     screen(t('explainer_title'), moving === 1 ? t('explainer_intro_one') : t('explainer_intro_many', {count: moving}), undefined, 'moves');
+    viewed('sensors_intro');
     var list = el('ul', undefined, 'setup-review-list');
     [['moves', 'moves_desc'], ['history', 'history_desc'], ['flows', 'flows_desc']].forEach(function (row) {
         var item = el('li', undefined, 'setup-review-row');
@@ -155,6 +160,7 @@ function tile(sensor, boxes) {
 
 function picker(back) {
     screen(t('title'), t('intro'), back);
+    viewed('sensors_list');
     var several = pumps.length > 1;
     var boxes = [];
     pumps.forEach(function (pump) {
@@ -209,9 +215,12 @@ async function commit(add, devices) {
             if (created[devices[i].data.id]) continue;
             await Homey.createDevice(devices[i]);
             created[devices[i].data.id] = true;
+            progressed({added: true});
         }
+        progressed({finished: true});
         Homey.done();
     } catch (err) {
+        progressed({failed: true});
         picker();
         Homey.alert((err && err.message) || String(err), 'error');
     } finally {
@@ -226,8 +235,10 @@ function show() {
     var responding = pumps.filter(function (p) { return p.responding; });
     if (!pumps.length) {
         screen(t('no_pump_title'), t('no_pump_intro'), undefined, 'nopump');
+        viewed('sensors_no_pump');
     } else if (!responding.length) {
         screen(t('not_responding_title'), t('not_responding_intro'), undefined, 'down');
+        viewed('sensors_no_answer');
         footer(button(Homey.__('pair.detect.retry'), load, true));
     } else if (!sensors.length && responding.length < pumps.length) {
         picker();
@@ -235,6 +246,7 @@ function show() {
         var allAdded = responding.some(function (p) { return p.added > 0; });
         screen(allAdded ? t('all_added_title') : t('none_title'), allAdded ? t('all_added_intro') : t('none_intro'), undefined,
             allAdded ? 'added' : 'none');
+        viewed(allAdded ? 'sensors_all_added' : 'sensors_none');
     } else if (sensors.some(function (s) { return s.onHeating; })) {
         explainer();
     } else {
@@ -249,6 +261,7 @@ function load() {
     Homey.emit('get_sensors', {}, function (err, result) {
         if (err) {
             screen(t('not_responding_title'), (err && err.message) || String(err), undefined, 'down');
+            viewed('sensors_no_answer');
             footer(button(Homey.__('pair.detect.retry'), load, true));
             return;
         }

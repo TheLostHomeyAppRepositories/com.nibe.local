@@ -143,6 +143,10 @@ function enableIfConsented(host: AnalyticsHost): void {
     }
 }
 
+export function analyticsEnabled(): boolean {
+    return enabled !== null;
+}
+
 export function appVersion(): string {
     return enabled?.appVersion ?? 'unknown';
 }
@@ -165,6 +169,11 @@ export interface InstallProfile {
     // Enabled feature groups per role — the "which features within a function" question.
     // e.g. {main: ['diagnostics', 'ventilation'], heating: ['heating', 'energy'], hotwater: ['hotwater']}
     featuresByFunction: Record<string, string[]>;
+    // The individual features on each device, as capability ids: a group can be on with half of it
+    // switched off.
+    capabilitiesByFunction: Record<string, string[]>;
+    // Whether the pump's own power limit is set from Homey. Absent until the pump has said so.
+    powerLimit?: boolean;
 
     // The hub this is all running on. Same principle as pumpModelCode: send what the SDK reports,
     // not a marketing name derived from it. `platform` + `platformVersion` together identify the
@@ -216,7 +225,8 @@ export function reportInstallProfile(profile: InstallProfile): void {
                 homey_platform_version: snapshot.homeyPlatformVersion,
                 timezone: snapshot.timezone,
                 language: snapshot.language,
-                units: snapshot.units
+                units: snapshot.units,
+                power_limit: snapshot.powerLimit
             }))
                 if (value !== undefined)
                     identity.set(key, value);
@@ -224,6 +234,8 @@ export function reportInstallProfile(profile: InstallProfile): void {
             // single nested object would collapse into something you cannot group by.
             for (const [role, groups] of Object.entries(snapshot.featuresByFunction))
                 identity.set(`features_${role}`, groups);
+            for (const [role, capabilities] of Object.entries(snapshot.capabilitiesByFunction))
+                identity.set(`capabilities_${role}`, capabilities);
             enabled.client.identify(identity, {device_id: enabled.deviceId})
                 .promise
                 .catch((error) => logError('Analytics: install profile failed to send', error));
@@ -238,7 +250,8 @@ export function reportInstallProfile(profile: InstallProfile): void {
 // The one choke point. Fire-and-forget by design: this is called from poll chains, Flow run
 // listeners and capability listeners, and none of them should wait on a network round trip to
 // Amplitude. Failures are logged rather than swallowed, but can never reject into the caller.
-export function track(name: string, properties?: Record<string, any>): void {
+// `at` is when it happened, for an event held back until the owner answered the consent question.
+export function track(name: string, properties?: Record<string, any>, at?: number): void {
     if (!enabled)
         return;
     try {
@@ -246,7 +259,9 @@ export function track(name: string, properties?: Record<string, any>): void {
         // Amplitude project able to serve every Homey app. It goes AFTER the spread so a caller
         // cannot shadow it: `app` has to be authoritative, because every cross-app chart is
         // filtered on it and one mislabelled event is one attributed to the wrong product.
-        enabled.client.track(name, {...properties, app: enabled.appId}, {device_id: enabled.deviceId})
+        enabled.client.track(name, {...properties, app: enabled.appId}, {
+            device_id: enabled.deviceId, ...(at !== undefined && {time: at})
+        })
             .promise
             .then((result) => {
                 if (result.code >= 400)

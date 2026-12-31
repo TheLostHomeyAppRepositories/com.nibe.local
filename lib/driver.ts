@@ -3,6 +3,7 @@ import {Driver} from 'homey';
 import {PumpFlows} from './pump-flows';
 import {resolveSetup, unsupportedExtras} from './pump-setup';
 import PairSession from "homey/lib/PairSession";
+import {SetupRun, SetupSession} from './setup-run';
 import net from "net";
 import {isDeepStrictEqual} from 'node:util';
 import {randomUUID} from 'node:crypto';
@@ -25,7 +26,7 @@ import {
 } from './detection';
 import {Transport, clampPollSeconds, existingConnection} from './connection';
 import {DiscoveryOptions, choosePumpCandidate, diagnoseNoData, discoverPumps} from './discovery';
-import {CONSENT_SETTING, InstallProfile, analyticsConsent, reportInstallProfile, setAnalyticsConsent, track} from './analytics';
+import {CONSENT_SETTING, InstallProfile, analyticsConsent, reportInstallProfile, track} from './analytics';
 import {DEFAULT_INLET_C, MAX_TANK_LITRES, MIN_TANK_LITRES} from './hotwater';
 
 // Optional per-device transport entered during F pairing (the gateway port / unit id).
@@ -135,6 +136,8 @@ export abstract class NibePumpDriver extends Driver {
     collectInstallProfile(): InstallProfile {
         const devices = this.getDevices() as any[];
         const featuresByFunction: Record<string, string[]> = {};
+        const capabilitiesByFunction: Record<string, string[]> = {};
+        let powerLimit: boolean | undefined;
         let pumpModelCode: string | undefined;
         let firmware: string | undefined;
 
@@ -149,6 +152,8 @@ export abstract class NibePumpDriver extends Driver {
             featuresByFunction[role] = selection?.groups
                 ? Object.entries(selection.groups).filter(([, on]) => on).map(([id]) => id)
                 : [...roleGroups[role]];
+            capabilitiesByFunction[role] = [...device.getCapabilities?.() ?? []].sort();
+            powerLimit = powerLimit ?? device.powerLimitSetUp?.();
         }
 
         return {
@@ -160,6 +165,8 @@ export abstract class NibePumpDriver extends Driver {
             // is a no-op in practice and an honest shape regardless.
             roles: [...new Set(devices.map((device) => roleOf(device.getData())))].sort(),
             featuresByFunction,
+            capabilitiesByFunction,
+            powerLimit,
             ...this.hostFacts()
         };
     }
@@ -193,31 +200,12 @@ export abstract class NibePumpDriver extends Driver {
         reportInstallProfile(this.collectInstallProfile());
     }
 
-    // Consent and click reporting, shared by pairing and repair — both are PairSessions with
-    // buttons worth counting. The views run inside Homey's app, not in this process, so they can
-    // never reach the SDK themselves; every click they report arrives through here.
-    private registerAnalyticsHandlers(session: PairSession) {
-        session.setHandler('set_analytics_consent', async (consent: any) => {
-            setAnalyticsConsent(this.homey, consent === true);
-            this.log(`Analytics: consent ${consent === true ? 'granted' : 'declined'} during pairing`);
-            return true;
-        });
-
-        session.setHandler('track_ui', async (data: any) => {
-            track('Clicked Button', {
-                view: String(data?.view ?? 'unknown'),
-                button: String(data?.button ?? 'unknown')
-            });
-            return true;
-        });
-    }
-
     // Shared by the pairing and repair detection handlers: same measurement, different entry point.
-    private trackDetection(mode: 'pair' | 'repair', result: DetectionResult) {
+    private trackDetection(run: SetupRun, mode: 'pair' | 'repair', result: DetectionResult) {
         const recommended = Object.entries(result.recommendations)
             .filter(([, rec]) => rec?.recommended)
             .map(([group]) => group);
-        track('Completed Detection', {
+        run.track('Completed Detection', {
             mode,
             registers_responded: Object.values(result.samples).filter((s) => s.read).length,
             registers_total: this.profile.registers.length,
@@ -249,8 +237,8 @@ export abstract class NibePumpDriver extends Driver {
         return error?.message ?? String(error);
     }
 
-    private trackFailedDetection(mode: 'pair' | 'repair') {
-        track('Completed Detection', {
+    private trackFailedDetection(run: SetupRun, mode: 'pair' | 'repair') {
+        run.track('Completed Detection', {
             mode,
             registers_total: this.profile.registers.length,
             found_nothing: true
@@ -844,7 +832,7 @@ export abstract class NibePumpDriver extends Driver {
         if (!valid) throw new Error(this.homey.__('pair.setup.volume_range'));
     }
 
-    private registerIndoorHandlers(session: PairSession, device?: any, check = () => {}) {
+    private registerIndoorHandlers(session: SetupSession, device?: any, check = () => {}) {
         session.setHandler('get_indoor_sensors', async () => indoorInventory(this.homey));
         session.setHandler('validate_indoor_sensors', async (raw: any) => {
             const config = cleanIndoorConfig(raw);
@@ -860,7 +848,7 @@ export abstract class NibePumpDriver extends Driver {
 
     // Cache one completed probe per accepted endpoint. A cancelled probe can
     // finish late, even after its replacement has started in the same view.
-    private detectionSession(session: PairSession, mode: 'pair' | 'repair',
+    private detectionSession(session: SetupSession, run: SetupRun, mode: 'pair' | 'repair',
                              probe: (progress: (pass: number, passes: number) => void,
                                      signal: AbortSignal) => Promise<DetectionResult>,
                              checkEndpoint: () => void = () => {}) {
@@ -887,7 +875,7 @@ export abstract class NibePumpDriver extends Driver {
                 if (active === controller)
                     session.emit('detection_progress', {pass, passes}).catch(() => {});
             };
-            const run = async () => {
+            const detect = async () => {
                 try {
                     const detected = await probe(progress, controller.signal);
                     if (active !== controller) return;
@@ -896,18 +884,19 @@ export abstract class NibePumpDriver extends Driver {
                     const read = Object.values(result.samples).filter(s => s.read).length;
                     this.log(`${mode} detection done: ${read}/${this.profile.registers.length} registers responded — `
                         + this.recommendationSummary(result.recommendations));
-                    this.trackDetection(mode, result);
+                    this.trackDetection(run, mode, result);
                     session.emit('detection_done', {}).catch(() => {});
                 } catch (error) {
                     if (active !== controller) return;
                     this.error(`${mode} detection failed`, error);
-                    this.trackFailedDetection(mode);
+                    run.failed('detection');
+                    this.trackFailedDetection(run, mode);
                     session.emit('detection_failed', {message: this.detectionFailure(error)}).catch(() => {});
                 } finally {
                     if (active === controller) active = undefined;
                 }
             };
-            void run();
+            void detect();
             return true;
         });
         return {
@@ -916,12 +905,14 @@ export abstract class NibePumpDriver extends Driver {
         };
     }
 
-    async onPair(session: PairSession): Promise<void> {
+    async onPair(pairSession: PairSession): Promise<void> {
         this.log('onPair: pairing session started');
+        const run = new SetupRun(this.homey, 'pair', this.id);
+        const session = run.watch(pairSession);
         let ipAddress: string | null = null;
         let pumpId: string = randomUUID();
         let pairTransport: PairTransport = {};
-        const detection = this.detectionSession(session, 'pair', (onProgress, signal) => {
+        const detection = this.detectionSession(session, run, 'pair', (onProgress, signal) => {
             if (!ipAddress) throw new Error('Select a pump before starting detection.');
             const live = existingConnection(ipAddress);
             if (live && !live.matchesProfile(this.profile))
@@ -961,6 +952,7 @@ export abstract class NibePumpDriver extends Driver {
                 });
             }
             const pumps = [...byAddress.values()];
+            if (!pumps.length) run.failed('discover_none');
             this.log(`onPair discover: found ${pumps.length} pump(s):`, JSON.stringify(pumps));
             return pumps;
         });
@@ -983,7 +975,7 @@ export abstract class NibePumpDriver extends Driver {
             return true;
         });
 
-        this.registerAnalyticsHandlers(session);
+        run.registerHandlers(session, message => this.log(message));
         this.registerIndoorHandlers(session);
 
         session.setHandler('get_context', async () => ({
@@ -1029,8 +1021,10 @@ export abstract class NibePumpDriver extends Driver {
         });
     }
 
-    async onRepair(session: PairSession, device: any): Promise<void> {
+    async onRepair(repairSession: PairSession, device: any): Promise<void> {
         const role = roleOf(device.getData());
+        const run = new SetupRun(this.homey, 'repair', this.id, role);
+        const session = run.watch(repairSession);
         const endpoint = () => {
             const {address, port, unitId, addressMode} = device.getSettings();
             return JSON.stringify([address, port, unitId, addressMode]);
@@ -1042,10 +1036,10 @@ export abstract class NibePumpDriver extends Driver {
         };
         this.log(`onRepair: started for role ${role} —`,
             JSON.stringify(device.getStoreValue('selection') ?? null));
-        const detection = this.detectionSession(session, 'repair',
+        const detection = this.detectionSession(session, run, 'repair',
             (progress, signal) => device.probeForDetection(progress, signal), checkEndpoint);
 
-        this.registerAnalyticsHandlers(session);
+        run.registerHandlers(session, message => this.log(message));
         const checkSelection = () => {
             checkEndpoint();
             if (device.savingSelection || device.indoorBusy())

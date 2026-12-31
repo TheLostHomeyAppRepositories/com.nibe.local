@@ -25,8 +25,8 @@ So the questions the telemetry exists to answer are narrow and specific:
 
 1. **Which models are out there?** (`pump_model_code`)
 2. **Which of the six function devices do people actually create?** (`roles`)
-3. **Which feature groups within each function?** (`features_<role>`)
-4. **Where does setup fail on hardware the maintainer cannot test?** (`Completed Detection`, `Clicked Button`)
+3. **Which features within each function?** (`features_<role>`, `capabilities_<role>`, `power_limit`)
+4. **Where does setup fail or get abandoned?** (`Viewed Setup Screen`, `Ended Setup`, `Completed Detection`, `Clicked Button`)
 
 Everything else in the event list earns its place by serving one of those four. This is not engagement
 analytics, and it should not grow into it.
@@ -64,10 +64,13 @@ flowchart TD
   client. Old queues stay blocked. An upload already in flight cannot be recalled.
 - **SDK upgrades** must preserve the upload check. The transport subclasses the HTTP implementation
   bundled with the pinned Node SDK. Check that import, the retry path and the consent tests on upgrades.
-- **Granting is also immediate**, but the box is answered on the last pairing step, after detection.
-  A first pairing records the Add click, the added devices and the install profile. Its
-  `Completed Detection` and detect-view clicks are not recorded; `mode: pair` detections come only
-  from installs that had already consented (a second pump, a re-pair). Repair is unaffected.
+- **Granting is also immediate**, but the box is answered on the last pairing step. Until then
+  [`SetupRun`](../lib/setup-run.ts) holds that run's events in memory. Agreeing in the same run sends
+  them with the times they happened. Declining or closing the view forgets them, and agreeing later in
+  app settings does not bring them back.
+- **Pairings that never reach the question** are counted on the Homey, in the app setting
+  `setup_unfinished`. The number leaves the Homey only as `unfinished_before`, when a later pairing adds
+  a device with consent given. A pairing that adds a device sets it back to zero either way.
 
 ### Where the data goes
 
@@ -129,7 +132,7 @@ This list is as load-bearing as the event table. Adding anything here is a decis
 
 ## The events
 
-Ten names with rich properties, rather than one event name per Flow card. The S-series has over 50 action cards
+Twelve names with rich properties, rather than one event name per Flow card. The S-series has over 50 action cards
 alone; a name each would produce a taxonomy nobody can use.
 
 The three Flow events are named after **Homey's own WHEN / AND / THEN wording**, not Amplitude's
@@ -141,6 +144,8 @@ Flow it refers to. (They were briefly called `Fired Flow Trigger`, `Evaluated Fl
 | --- | --- | --- | --- |
 | `Started App` | App boots | `app_version` | [`app.ts`](../app.ts) `onInit()` |
 | `Clicked Button` | A click on one of the buttons listed under Notes | `view`, `button` | [`registerAnalyticsHandlers`](../lib/driver.ts) via `track_ui` |
+| `Viewed Setup Screen` | A screen of pairing or Repair opens. Drawing the same screen again is not a new view | `screen`, `mode`, `driver_id`; `role` | [`SetupRun.screen`](../lib/setup-run.ts) via `setup_screen` |
+| `Ended Setup` | Once per pairing or Repair, however it ends | `mode`, `driver_id`, `outcome`, `duration`; `role`, `last_screen`, `error_step`, `unfinished_before` | [`SetupRun.end`](../lib/setup-run.ts) |
 | `Changed Capability` | A slider/toggle moved from outside the app — tile, mobile app, web API — **after** the write succeeds | `capability`, `role` | The capability listeners in [`lib/device.ts`](../lib/device.ts), the mirrors' included |
 | `Ran THEN Card` | Any per-register action card or one of the 3 generic ones runs | `card`, `register`, `role`, `ok` | [`PumpFlows.tracked`](../lib/pump-flows.ts) |
 | `Checked AND Card` | Any condition card is evaluated, except `hotwater_volume_below` and `heat_recovery_below`⁵ | `card`, `register`, `role`, `ok`, `result`¹ | same wrapper |
@@ -175,6 +180,12 @@ These descriptions are also set on the properties in Amplitude itself, so the UI
 | `ok` | Whether the card's run succeeded. `false` = it threw, usually because the model lacks that register or the value was out of range. A card with a high false rate is a model-compatibility bug. |
 | `result` | What an AND card evaluated to — i.e. whether the Flow carried on past that row. Absent when `ok: false`: a listener that threw evaluated nothing. |
 | `view` / `button` | Which web view, and which button in it. |
+| `screen` / `last_screen` | One screen of pairing or Repair, from `setupScreens` in [`lib/setup-run.ts`](../lib/setup-run.ts). Any other name is dropped. |
+| `driver_id` | Which Homey driver is being set up: `nibe_s`, `nibe_f` or `nibe_s_sensor`. |
+| `outcome` | `saved`: a device was added, or Repair changed something. `failed`: nothing was saved and an error was the last thing shown. `closed`: nothing was saved otherwise. |
+| `error_step` | The last step that failed during the run, also when it was solved afterwards. Never the error text. |
+| `duration` | How long the run was open: `under_1_min`, `1_5_min`, `5_15_min`, `over_15_min`. |
+| `unfinished_before` | Pairings on this Homey closed before the consent question, without a device added. |
 | `capability` | The capability changed by hand. |
 | `code` | The Nibe alarm code, numeric and language-independent. |
 | `mode` | `pair` (first setup) or `repair` (changing an existing device). |
@@ -204,11 +215,29 @@ emits no click events. Changing consent in either settings view is never tracked
 The views run inside Homey's app, not in the app process, so they can never reach the SDK. They report
 via `Homey.emit('track_ui', …)` to a handler in the driver
 ([`assets/pair/detect.js`](../assets/pair/detect.js), [`devices.js`](../assets/pair/devices.js)
-and [`features.js`](../assets/pair/features.js)). The firmware, IP address, Device Setup
-and Room sensor views emit nothing.
+and [`features.js`](../assets/pair/features.js)).
 
-**Room sensor devices** (`nibe_s_sensor`, 1.5.7) send nothing: no event on add or remove, no entry
-in `roles` or `role_count`, and their pairing view has no consent box.
+**`Viewed Setup Screen` and `Ended Setup`** cover both pump drivers and the Room sensor driver. The
+views report each screen by name, and pairing also reports whether Homey added the device, which only
+the view knows. The driver sees the rest itself: a request that throws sets `error_step` to its name
+(`ip_address_entered`, `selection_done`, …). Three steps have names of their own: `detection`,
+`discover_none` (the search ran and found no heat pump) and `create_device`.
+
+| `screen` | Where |
+| --- | --- |
+| `firmware`, `ip_address`, `detect`, `devices` | Pairing, in this order |
+| `detect`, `features` | Repair, in this order |
+| `setup_tasks`, `review` | Both: Device Setup and the last screen |
+| `heating_zone`, `heating_indoor`, `heating_sensors`, `heating_check`, `heating_checked`, `heating_handover` | Heating Setup |
+| `hotwater_tank` | Hot water Setup |
+| `sensors_intro`, `sensors_list`, `sensors_none`, `sensors_all_added`, `sensors_no_pump`, `sensors_no_answer` | Room sensor pairing |
+
+To see how often Repair is used, count `Ended Setup` with `mode: repair`. `Changed Device Set` counts
+only the runs that saved.
+
+**Room sensor devices** (`nibe_s_sensor`, 1.5.7) send only the two setup events above, and only with
+consent already given: their pairing view has no consent box. There is no event on add or remove and no
+entry in `roles` or `role_count`.
 
 **`Ran THEN Card` / `Checked AND Card`** come from the shared `tracked()` wrapper in
 [`lib/pump-flows.ts`](../lib/pump-flows.ts). Per-register cards inherit this behaviour.
@@ -280,6 +309,8 @@ produce one identify rather than six.
 | `roles` | `["cooling","heating","hotwater","main"]` | Which functions people use |
 | `role_count` | `4` | Convenience for segmenting (Amplitude cannot group by array length) |
 | `features_<role>` | `features_heating: ["heating","energy"]` | Which features within each function. Since 1.4.7 `ventilation` reports under `features_main`, not `features_heating` |
+| `capabilities_<role>` | `capabilities_hotwater: ["measure_temperature.i8_warmwater_top", …]` | Which individual features each device carries. The names only, as Homey has them, up to about 1.5 kB for Main |
+| `power_limit` | `true` | Whether the heat pump's own power limit is set from Homey. Never the limit. Absent until the pump has answered |
 | `app_version` | `"1.0.1"` | Version segmentation |
 | `homey_version` | `"12.4.1"` | Which Homey software versions are in the field |
 | `homey_platform` | `"local"` / `"cloud"` | Homey Pro vs Homey Cloud (i.e. behind a Bridge) |
@@ -315,21 +346,22 @@ These are user properties rather than event properties on purpose. The questions
 *"of the S1255 installs, how many run cooling?"* — and that is a segmentation, not an event count. As
 event properties they would only describe whichever event happened to carry them.
 
-Re-sent whenever the shape may have changed: a device added or deleted, a Repair applied, or
+Re-sent whenever the shape may have changed: a device added or deleted, a Repair applied, the power
+limit set up or removed, or
 `updatePumpInfo()` finally getting an answer from the pump (which is when the model code first becomes
 known — at `onInit` there is no model yet).
 
 ## Where the code lives
 
-All of it is in [`lib/analytics.ts`](../lib/analytics.ts) — one file to read when asking what the app
-sends, and one file to delete if the answer should become "nothing". Everything else is a single
+The client, consent and the install profile are in [`lib/analytics.ts`](../lib/analytics.ts). Pairing
+and Repair report through [`lib/setup-run.ts`](../lib/setup-run.ts). Everything else is a single
 `track(...)` line at a call site.
 
 `track()` is fire-and-forget by design: it is called from poll chains, Flow run listeners and capability
 listeners, none of which should wait on a network round trip. Failures are logged rather than swallowed,
 but can never reject into the caller.
 
-**To remove analytics entirely:** delete `lib/analytics.ts`, drop `@amplitude/analytics-node` from
+**To remove analytics entirely:** delete `lib/analytics.ts` and `lib/setup-run.ts`, drop `@amplitude/analytics-node` from
 `package.json`, and remove the `track`/`initAnalytics`/`refreshConsent` imports and call sites listed in
 the tables above. The consent UI goes with it: the consent block in both pump drivers' `pair/devices.html`, its handling
 in `assets/pair/devices.js` and `assets/pair/setup.js`, the `analyticsConsent` setting in
@@ -356,4 +388,4 @@ local only. The standalone BT50 Flow card was removed to avoid a competing write
 Pairing consent now appears once at final review after Device Setup. It remains unchecked unless
 previously granted. The explanation leads with the single-developer/one-pump rationale and explains
 model compatibility, setup reliability and feature prioritization, followed by concrete sent/not-sent
-examples and the existing device settings → Privacy withdrawal route. The telemetry scope is unchanged.
+examples and the existing device settings → Privacy withdrawal route.

@@ -7,6 +7,7 @@
 /* global Homey */
 
 Homey.setTitle(Homey.__('pair.detect.title'));
+Homey.emit('setup_screen', {screen: 'detect'}, function () {});
 
 var statusEl = document.getElementById('status');
 // Unique id per view: ip_address.html's discovery bar is "discovery-bar" and both

@@ -168,6 +168,8 @@ function NibeSetup(options) {
         for (var node = hero.parentElement; node; node = node.parentElement) node.scrollTop = 0;
         error = el('p', '', 'setup-error'); error.setAttribute('role', 'alert'); shell.appendChild(error);
     }
+    /** Which screen is open, for the anonymous usage data (lib/setup-run.ts has the names). */
+    function viewed(screen, role) { Homey.emit('setup_screen', {screen: screen, role: role}, function () {}); }
     function fail(err) { error.textContent = err && err.message || String(err); }
     function emit(event, data) {
         return new Promise(function (resolve, reject) {
@@ -227,6 +229,7 @@ function NibeSetup(options) {
     /** The heat pump's own sensor, or Homey sensors sent to it as BT50. */
     function temperature() {
         clear(t('indoor_row'), '');
+        viewed('heating_indoor', 'heating');
         indoorChoice(function (homey) {
             if (!homey && active) { handover(); return; }
             if (!homey) validated = false;
@@ -317,6 +320,7 @@ function NibeSetup(options) {
     // pump with two or more zones. Continue stays disabled until a zone is picked.
     function zones() {
         clear(t('zone_row'), '');
+        viewed('heating_zone', 'heating');
         shell.append(heating.zones, footnote(t('thermostat_zone_intro')));
         var next = button(t('next'), temperature, true);
         var update = function () { next.disabled = !heating.zones.querySelector('input:checked'); };
@@ -332,6 +336,7 @@ function NibeSetup(options) {
      *  row moves while ticking. Only Done keeps the choice. */
     function picker() {
         clear(t('choose_sensors'), '');
+        viewed('heating_sensors', 'heating');
         var chosen = selected.slice(), first = selected.slice();
         var has = function (refs, s) { return refs.some(function (r) { return key(r) === key(s); }); };
         var search = document.createElement('input'); search.type = 'search'; search.placeholder = t('search');
@@ -389,6 +394,7 @@ function NibeSetup(options) {
     }
     function prepare() {
         clear(t('setup_pump'), '');
+        viewed('heating_check', 'heating');
         var steps = el('ul', undefined, 'setup-card setup-checklist');
         steps.append(checkRow(null, t('enable_title'), t('enable_detail')), checkRow(null, t('zone_title'), t('zone_detail')),
             checkRow(null, t('control_title'), t('control_detail')));
@@ -435,6 +441,7 @@ function NibeSetup(options) {
             activeMessage = 'active_note';
             active = true; config = draft(); config.state = 'active';
             clear(t('heating'), '');
+            viewed('heating_checked', 'heating');
             var success = el('section', undefined, 'setup-success'); success.setAttribute('role', 'status');
             var check = el('div', '', 'setup-success-check'); check.setAttribute('aria-hidden', 'true');
             success.append(check, el('h2', t('success_title')), el('p', t('success_description')));
@@ -451,6 +458,7 @@ function NibeSetup(options) {
     }
     function handover() {
         clear(t('return_nibe'), t('handover_hint'));
+        viewed('heating_handover', 'heating');
         var stop = button(t('verify'), function () { busy(stop, async function () {
             await emit('deactivate_indoor'); active = false; config = null; useHomey = false;
             var previous = heating.sources.querySelector('input[data-source][value="' + (options.indoorNativeAddress || 116) + '"]');
@@ -586,6 +594,7 @@ function NibeSetup(options) {
             return;
         }
         clear(section.title, '');
+        viewed('hotwater_tank', 'hotwater');
         var restore = keepTank(section.content);
         var save = button(t(options.mode === 'repair' ? 'review_changes' : 'save_section'), function () { finish(section); }, true);
         tankRows(section.content, function () { save.disabled = !valid(section); });
@@ -601,6 +610,7 @@ function NibeSetup(options) {
         generation++;
         view.querySelector('.pair-hero').classList.remove('setup-hero', 'setup-source-hero');
         heading(originalTitle, originalIntro);
+        viewed(options.mode === 'pair' ? 'devices' : 'features');
         options.restore?.();
     }
     function returnToTasks() {
@@ -617,6 +627,7 @@ function NibeSetup(options) {
     }
     function hub() {
         clear(t('title'), t('intro'));
+        viewed('setup_tasks');
         sections.forEach(function (s) {
             var subtitle = complete(s) ? describe(s) : s.role === 'heating' ? t('source_homey_desc') : t('tank_detail');
             if (s.content && !valid(s)) subtitle = t('volume_range');
@@ -632,6 +643,7 @@ function NibeSetup(options) {
     function review() {
         if (!sections.every(complete)) { hub(); return; }
         clear(t('review'), t('review_hint'));
+        viewed('review');
         back(function () {
             if (sections.length === 1) open(sections[0]); else returnToTasks();
         });

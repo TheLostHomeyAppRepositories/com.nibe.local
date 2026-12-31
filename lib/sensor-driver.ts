@@ -8,6 +8,7 @@ import {editingPump, sharedPumpId} from './pump-settings';
 import {ModelProfile} from './profile';
 import {SENSOR_CAPABILITIES, SENSOR_CAPABILITY_OPTIONS, heatingSlotCapabilities, sensorDeviceId} from './room-sensors';
 import {roleOf} from './roles';
+import {SetupRun} from './setup-run';
 
 export interface PairingSensor {
     slot: number;
@@ -116,7 +117,11 @@ export abstract class NibeSensorDriver extends Driver {
         return pumps;
     }
 
-    async onPair(session: PairSession): Promise<void> {
+    async onPair(pairSession: PairSession): Promise<void> {
+        const run = new SetupRun(this.homey, 'pair', this.id);
+        const session = run.watch(pairSession);
+        run.registerHandlers(session, message => this.log(message));
+        session.setHandler('disconnect', async () => {});
         session.setHandler('get_sensors', async () => this.pairingPumps());
     }
 }

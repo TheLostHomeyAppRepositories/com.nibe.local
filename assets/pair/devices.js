@@ -4,6 +4,7 @@
 /* global Homey */
 
 Homey.setTitle(Homey.__('pair.devices.title'));
+Homey.emit('setup_screen', {screen: 'devices'}, function () {});
 
 var candidates = [];
 var setup;
@@ -234,7 +235,7 @@ function updateAdd() {
         var finish = document.createElement('button');
         finish.type = 'button'; finish.id = 'finish-partial'; finish.className = 'homey-button-secondary';
         finish.textContent = Homey.__('pair.setup.done');
-        finish.onclick = function () { Homey.done(); };
+        finish.onclick = function () { progressed({finished: true}); Homey.done(); };
         add.before(finish);
     }
 }
@@ -277,10 +278,13 @@ async function commitDevices(progress) {
                 Homey.emit('resolve_pairing_device', choices, function (err, result) {
                     if (err) reject(err); else resolve(result);
                 });
-            }).then(function (device) { return Homey.createDevice(device); }).catch(function (err) {
+            }).then(function (device) {
+                return Homey.createDevice(device).catch(function (err) { progressed({failed: true}); throw err; });
+            }).catch(function (err) {
                 throw new Error(Homey.__('pair.setup.failed') + ' · ' + current.name + '. ' + (err.message || String(err)));
             });
             createdIds.add(choices.role);
+            progressed({added: true});
             var done = [];
             candidates.forEach(function (c, i) {
                 if (!createdIds.has(c.role)) return;
@@ -292,9 +296,13 @@ async function commitDevices(progress) {
             });
             progress(done, selectedDevices().map(function (c) { return c.name; }));
         }
+        progressed({finished: true});
         Homey.done();
     } finally { Homey.hideLoadingOverlay(); }
 }
+
+// Homey itself adds the device, so only this view knows how that went.
+function progressed(what) { Homey.emit('setup_progress', what, function () {}); }
 
 var initialConsent;
 document.getElementById('add').onclick = function (e) {

@@ -59,6 +59,8 @@ driver hosts both the grid sensor and solar sensors paired before solar got its 
 | `Checked AND Card` | both | `card`, `role`, `ok`, `result`¹; `register` (nibe) |
 | `Fired WHEN Card` | nibe | `card`, `register`, `role` |
 | `Clicked Button` | nibe | `view`, `button` |
+| `Viewed Setup Screen` | nibe | `screen`, `mode`, `driver_id`; `role`⁸ |
+| `Ended Setup` | nibe | `mode`, `driver_id`, `outcome`, `duration`; `role`⁸, `last_screen`, `error_step`, `unfinished_before`⁹ |
 | `Changed Capability` | both | `capability`, `role`; `control_mode`, `applied`, `direction`² (homevolt) |
 | `Changed Device Set` | both | `action`, `role`; `groups_enabled`³ (nibe) |
 | `Completed Detection` | both | `mode`, `found_nothing`; `registers_responded`, `registers_total`, `groups_recommended` (nibe); `method`, `found` (homevolt) |
@@ -78,6 +80,9 @@ homevolt any of the three roles can report an unrecognised operating state.
 homevolt each device polls and tracks its own reachability, so the failure *has* a role. In nibe the
 event comes from `PumpConnection`, which is shared per host and is not a Homey device at all — there
 is no role at that layer to report, and inventing one would be a lie.
+⁸ In Repair, the device being repaired. In pairing, only on a screen that sets up one device.
+⁹ `error_step` only when a step failed, whatever the outcome. `unfinished_before` only on the first
+pairing that adds a device after such attempts.
 
 **Not instrumented, deliberately:** Flow *trigger* run listeners. Homey calls them once per
 subscribed Flow, so wrapping them counts subscriptions rather than fires. Homevolt's one trigger
@@ -114,6 +119,13 @@ so it has no listener at all.
 | `op_state` | **string** | firmware operating state the app does not recognise | homevolt |
 | `view` | string | which of the app's own web views | nibe |
 | `button` | string | which button | nibe |
+| `screen` | string | one screen of pairing or Repair, from a fixed list in the app. Finer than `view`: one web view can hold several | nibe |
+| `last_screen` | string | a `screen`, the last one open | nibe |
+| `driver_id` | string | the Homey driver being paired or repaired: `nibe_s`, `nibe_f`, `nibe_s_sensor`. Not a `role` | nibe |
+| `outcome` | string | `saved`, `closed` (nothing saved), `failed` (nothing saved, and an error was the last thing shown) | nibe |
+| `error_step` | string | the last step that failed in the run, from a fixed list in the app. Never the error text | nibe |
+| `duration` | string | `under_1_min`, `1_5_min`, `5_15_min`, `over_15_min` | nibe |
+| `unfinished_before` | number | pairings on this Homey closed without adding a device, before the owner was asked about sharing | nibe |
 
 `code` and `op_state` are separate names on purpose: one is a number, one a free-form string, and one
 property cannot usefully be both.
@@ -146,6 +158,8 @@ once collapse into one call.
 | `units` | string | metric / imperial | both |
 | `pump_model_code` | string | heat-pump type register, unmapped | nibe |
 | `features_<role>` | string[] | feature groups on per role | nibe |
+| `capabilities_<role>` | string[] | capability ids on the device with that role | nibe |
+| `power_limit` | boolean | the heat pump's own power limit is set from Homey. Whether, never how much | nibe |
 | `battery_packs` | number | count of battery packs | homevolt |
 | `rated_capacity_kwh` | number | summed pack capacity | homevolt |
 | `rated_power_w` | number | summed inverter rated power | homevolt |

@@ -5,6 +5,7 @@
 /* global Homey */
 
 Homey.setTitle(Homey.__('pair.features.title'));
+Homey.emit('setup_screen', {screen: 'features'}, function () {});
 
 var context = null;
 var detection = null;

@@ -93,6 +93,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
     // Unset on every other device and on a model without the function.
     private powerLimit?: PowerLimit;
     private powerLimitLogs?: Promise<any[]>;
+    private powerLimitReported?: boolean;
 
     private startPowerLimit() {
         const config = this.profile.powerLimit;
@@ -173,6 +174,19 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
             const log = await this.homey.insights.getLog(id).catch(() => null); // none was ever made
             if (log) await this.homey.insights.deleteLog(log).catch(this.error);
         }
+    }
+
+    // Undefined until the pump has answered.
+    powerLimitSetUp(): boolean | undefined {
+        return this.powerLimit?.current?.setUp;
+    }
+
+    // The install profile goes out at start, before the first answer from the pump.
+    private reportPowerLimit() {
+        const setUp = this.powerLimitSetUp();
+        if (setUp === undefined || setUp === this.powerLimitReported) return;
+        this.powerLimitReported = setUp;
+        (this.driver as any).syncInstallProfile?.();
     }
 
     async powerLimitStatus(): Promise<PowerLimitState> {
@@ -1554,7 +1568,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
                     .catch(this.error).finally(() => { this.thermostatSync = null; });
             }
         }
-        this.powerLimit?.poll().catch(error => this.debug('Power limit was not read:', error?.message ?? error));
+        this.powerLimit?.poll().then(() => this.reportPowerLimit()).catch(error => this.debug('Power limit was not read:', error?.message ?? error));
         this.observeTank(poll);
         this.updateHeatRecovery(poll);
         const produced = this.profile.role.producedRegisterForRole[this.role];

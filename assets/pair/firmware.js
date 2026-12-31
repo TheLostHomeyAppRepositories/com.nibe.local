@@ -8,6 +8,7 @@
    driver gets a pointer to the manual instead of steps that would be wrong for some pumps. */
 
 Homey.setTitle(document.getElementById('options-s').hidden ? 'NIBE F-Series' : 'NIBE S-Series');
+Homey.emit('setup_screen', {screen: 'firmware'}, function () {});
 
 document.getElementById('continue').onclick = function (e) {
     e.preventDefault();

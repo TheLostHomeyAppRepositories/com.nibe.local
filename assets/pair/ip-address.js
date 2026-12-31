@@ -4,6 +4,7 @@
     var statusEl = document.getElementById('discovery-status');
     var gateway = statusEl.dataset.series === 'f';
     Homey.setTitle(gateway ? 'NIBE F-Series' : 'NIBE S-Series');
+    Homey.emit('setup_screen', {screen: 'ip_address'}, function () {});
     if (gateway) {
         var heading = document.querySelector('#discovery-status').parentElement.querySelector('.pair-hero-title');
         heading.removeAttribute('data-i18n');

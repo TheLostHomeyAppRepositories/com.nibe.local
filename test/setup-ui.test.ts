@@ -475,6 +475,9 @@ test('zero tasks lead to review, partial retry excludes added roles and retains 
     f.click('Add remaining (2)'); await settle();
     assert.deepEqual(attempts, ['main','pool','pool','solar']);
     assert.deepEqual(f.emitted.filter(e => e.name === 'set_analytics_consent').map(e => e.data), [true]);
+    assert.deepEqual(f.emitted.filter(e => e.name === 'setup_screen').map(e => e.data.screen), ['devices', 'review']);
+    assert.deepEqual(f.emitted.filter(e => e.name === 'setup_progress').map(e => Object.keys(e.data)[0]),
+        ['added', 'failed', 'added', 'added', 'finished']);
 });
 
 test('a removed heating role is absent from both review and creation', async t => {
@@ -581,7 +584,7 @@ test('failed context lookup has a retry and cannot change consent or add anythin
     const f = fixture('pair', 'main', 0, undefined, [], {get_context: false});
     t.after(() => f.dom.window.close());
     f.click('Retry');
-    assert.deepEqual(f.emitted.map(e => e.name), ['get_context','get_context']);
+    assert.deepEqual(f.emitted.map(e => e.name), ['setup_screen','get_context','get_context']);
     assert.equal(f.created.length, 0);
 });
 
