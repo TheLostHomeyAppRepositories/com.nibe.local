@@ -468,7 +468,7 @@ test('the review lists each change on a row of its own, and no row takes the but
     f.click('Continue'); await settle();
     f.click('Review changes'); await settle();
     assert.equal(f.title(), 'Review setup');
-    assert.deepEqual(f.captions(), ['Features to add']);
+    assert.deepEqual(f.captions(), ['New features']);
     assert.deepEqual(f.rows().slice(-2), ['Compressor runtime|', 'Valve to hot water (QN10)|']);
     assert.ok(f.$$('button.setup-row').length);
     assert.ok(f.$$('button.setup-row').every((n: any) => n.classList.contains('hy-nostyle')));
@@ -693,7 +693,7 @@ test('Power limit is offered unselected, and selecting it changes the heat pump 
     const toggle = f.win.document.querySelector('#power-limit');
     assert.equal(toggle.checked, false);
     toggle.click(); f.click('Continue'); await settle();
-    assert.equal(previewText(f), 'Features to addPower limit');
+    assert.equal(previewText(f), 'New featuresPower limit');
     assert.equal(f.emitted.some(e => e.name === 'set_power_limit'), false);
     f.click('Save changes'); await settle();
     const names = f.emitted.map(e => e.name);
@@ -709,7 +709,7 @@ test('a power limit in use is selected, left alone by a Repair that does not tou
         assert.equal(toggle.checked, true);
         if (off) toggle.click();
         f.click('Continue'); await settle();
-        assert.equal(previewText(f), off ? 'Features to removePower limit' : 'No features will be added or removed.');
+        assert.equal(previewText(f), off ? 'Removed featuresPower limit' : 'No features will be added or removed.');
         f.click(off ? 'Save changes' : 'Done'); await settle();
         assert.equal(f.emitted.find(e => e.name === 'set_power_limit')?.data.on, off ? false : undefined);
         assert.ok(f.emitted.some(e => e.name === 'selection_done'));
