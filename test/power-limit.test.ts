@@ -132,17 +132,28 @@ test('the two cards set the limit and turn it on and off, and the log says who d
     assert.equal(p.said('Power limit').at(-1), 'Power limit: turned off at 1.4 kW, not from Homey.');
 });
 
-test('the limit is logged in Insights without a capability, and the logs go with the device', async t => {
+test('one Insights log holds the limit in force, 0 while it is off, and goes with the device', async t => {
     const p = pump(t, {code: 66, active: 1, limit: 14});
     await p.settle(300);
+    assert.equal(p.logs.size, 1);
+    const [[id, log]] = [...p.logs];
+    assert.match(id, /^[a-z0-9]+$/);
+    assert.deepEqual(log.options, {title: 'Power limit', type: 'number', units: 'W', decimals: 0});
     await p.settle(65_000);
-    const [limit, active] = [...p.logs.values()];
-    assert.deepEqual(limit.options, {title: 'Power limit', type: 'number', units: 'W', decimals: 0});
-    assert.deepEqual(active.options, {title: 'Power limit on', type: 'number', decimals: 0});
-    assert.ok(limit.entries.length >= 2 && limit.entries.every(v => v === 1400));
-    assert.ok(active.entries.length >= 2 && active.entries.every(v => v === 1));
-    for (const id of p.logs.keys()) assert.match(id, /^[a-z0-9]+$/);
-    await p.device.deletePowerLimitLogs();
+    assert.ok(log.entries.length >= 2 && log.entries.every(v => v === 1400));
+    await p.set('power_limit.h2741_active', false);
+    await p.settle();
+    assert.equal(log.entries.at(-1), 0);
+    await p.set('power_limit.h6007_limit', 2000);
+    await p.settle();
+    assert.equal(log.entries.at(-1), 0, 'a limit set while off is not in force');
+    await p.set('power_limit.h2741_active', true);
+    await p.settle();
+    assert.equal(log.entries.at(-1), 2000);
+    await p.until(p.device.setUpPowerLimit(false));
+    await p.settle();
+    assert.equal(log.entries.at(-1), 0, 'no longer set from Homey');
+    await p.device.deletePowerLimitLog();
     assert.equal(p.logs.size, 0);
 });
 

@@ -252,7 +252,6 @@
     },
     "power_limit": {
       "title": "Leistungsbegrenzung",
-      "active_log": "Leistungsbegrenzung ein",
       "detail": "Höchste Leistung, die Ihre Wärmepumpe nutzen darf, einstellbar über Flows.",
       "other_function": "AUX von Modbus wird für eine andere Funktion verwendet. Stellen Sie den Eingang in Menü 7.4 der Wärmepumpe auf „Nicht verwendet“.",
       "not_offered": "Ihre Wärmepumpe bietet keine Leistungsbegrenzung. Prüfen Sie, ob ihre Software aktuell ist."

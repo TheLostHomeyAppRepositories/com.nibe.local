@@ -243,7 +243,6 @@
     },
     "power_limit": {
       "title": "Vermogensbegrenzing",
-      "active_log": "Vermogensbegrenzing aan",
       "detail": "Hoogste vermogen dat je warmtepomp mag gebruiken, in te stellen via Flows.",
       "other_function": "AUX via Modbus wordt voor een andere functie gebruikt. Zet deze op Niet gebruikt in menu 7.4 op je warmtepomp.",
       "not_offered": "Je warmtepomp heeft geen vermogensbegrenzing. Controleer of de software up-to-date is."

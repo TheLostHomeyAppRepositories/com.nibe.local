@@ -479,7 +479,7 @@ your heat pump has the function. Two Flow cards then work: **Set power limit** a
 heat pump keeps the limit until it is turned off, also while Homey is offline.
 
 The lowest limit is 1,100 W and the pump counts in steps of 100 W. A limit below what the compressor needs
-stops it, and heating and hot water with it. In **Insights** you can follow the limit and when it was on.
+stops it, and heating and hot water with it. **Insights** shows the limit, and 0 while it is off.
 
 If Repair says that AUX from Modbus is used for another function, set it to **Not used** in menu 7.4 on
 the heat pump first. If **Power limit** is not listed, or Repair says that your heat pump doesn't offer it, update its software.

@@ -243,7 +243,6 @@
     },
     "power_limit": {
       "title": "Effektbegränsning",
-      "active_log": "Effektbegränsning på",
       "detail": "Högsta effekt som värmepumpen får använda, ställs in från Flöden.",
       "other_function": "AUX från Modbus används till en annan funktion. Ställ den på Ej använd i meny 7.4 på värmepumpen.",
       "not_offered": "Värmepumpen har ingen effektbegränsning. Kontrollera att dess programvara är uppdaterad."

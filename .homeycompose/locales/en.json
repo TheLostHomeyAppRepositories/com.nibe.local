@@ -243,7 +243,6 @@
     },
     "power_limit": {
       "title": "Power limit",
-      "active_log": "Power limit on",
       "detail": "Highest power your heat pump may use, set from Flows.",
       "other_function": "AUX from Modbus is used for another function. Set it to Not used in menu 7.4 on your heat pump.",
       "not_offered": "Your heat pump doesn’t offer a power limit. Check that its software is up to date."

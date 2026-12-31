@@ -171,6 +171,7 @@ export class PowerLimit {
             this.access.log(next.reason === 'not_offered' ? 'Power limit: this heat pump does not offer it.'
                 : next.reason === 'not_used' ? 'Power limit: not set up. AUX from Modbus is not used.'
                     : `Power limit: not available. AUX from Modbus is used for function ${next.code}.`);
+            if (before?.setUp) this.access.record({on: false}); // no longer in force
         }
         return next;
     }

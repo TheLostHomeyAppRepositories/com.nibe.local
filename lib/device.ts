@@ -92,7 +92,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
 
     // Unset on every other device and on a model without the function.
     private powerLimit?: PowerLimit;
-    private powerLimitLogs?: Promise<any[]>;
+    private powerLimitLog?: Promise<any>;
     private powerLimitReported?: boolean;
 
     private startPowerLimit() {
@@ -140,41 +140,35 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         throw new Error(this.homey.__('pair.not_connected'));
     }
 
-    // Two app logs in Homey Insights, made the first time there is a limit to log. A log needs no
-    // capability, so nothing is added to the device.
+    // One app log in Homey Insights, made the first time there is something to log: the limit in
+    // force, 0 while it is off. A log needs no capability, so nothing is added to the device.
     private async recordPowerLimit({on, watts}: {on: boolean; watts?: number}) {
-        const logs = this.powerLimitLogs ??= this.openPowerLimitLogs().catch(error => {
-            this.powerLimitLogs = undefined;
+        const value = on ? watts : 0;
+        if (value === undefined) return; // on, but the pump has not said at what
+        const log = await (this.powerLimitLog ??= this.openPowerLimitLog().catch(error => {
+            this.powerLimitLog = undefined;
             throw error;
-        });
-        const [limit, active] = await logs;
-        if (watts !== undefined) await limit.createEntry(watts);
-        await active.createEntry(on ? 1 : 0);
+        }));
+        await log.createEntry(value);
     }
 
-    private powerLimitLogIds(): [string, string] {
+    private powerLimitLogId(): string {
         // Per pump, and from the id Homey gave at pairing, which outlives a change of address.
-        const pump = createHash('sha1').update(String(this.getData().id)).digest('hex').slice(0, 8);
-        return [`powerlimit${pump}`, `powerlimitactive${pump}`];
+        return `powerlimit${createHash('sha1').update(String(this.getData().id)).digest('hex').slice(0, 8)}`;
     }
 
-    private async openPowerLimitLogs(): Promise<any[]> {
+    private openPowerLimitLog(): Promise<any> {
         const several = this.driver.getDevices().filter(d => roleOf(d.getData()) === 'main').length > 1;
-        const title = (key: string) => this.homey.__(`pair.power_limit.${key}`) + (several ? ` · ${this.getName()}` : '');
-        const [limit, active] = this.powerLimitLogIds();
-        const open = (id: string, options: any) => this.homey.insights.getLog(id)
-            .catch(() => this.homey.insights.createLog(id, options));
-        return [await open(limit, {title: title('title'), type: 'number', units: 'W', decimals: 0}),
-            // 1 or 0: Homey refuses a boolean log from an app, whatever its own types say.
-            await open(active, {title: title('active_log'), type: 'number', decimals: 0})];
+        const title = this.homey.__('pair.power_limit.title') + (several ? ` · ${this.getName()}` : '');
+        const id = this.powerLimitLogId();
+        return this.homey.insights.getLog(id)
+            .catch(() => this.homey.insights.createLog(id, {title, type: 'number', units: 'W', decimals: 0}));
     }
 
-    private async deletePowerLimitLogs() {
+    private async deletePowerLimitLog() {
         if (!this.powerLimit) return;
-        for (const id of this.powerLimitLogIds()) {
-            const log = await this.homey.insights.getLog(id).catch(() => null); // none was ever made
-            if (log) await this.homey.insights.deleteLog(log).catch(this.error);
-        }
+        const log = await this.homey.insights.getLog(this.powerLimitLogId()).catch(() => null); // none was ever made
+        if (log) await this.homey.insights.deleteLog(log).catch(this.error);
     }
 
     // Undefined until the pump has answered.
@@ -1857,7 +1851,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         const siblings = Object.values(this.homey.drivers.getDrivers()).flatMap(driver => driver.getDevices())
             .filter(d => d !== this && d.getSettings().address === this.host());
         await finishPumpEdits([this, ...siblings]).catch(this.error);
-        await this.deletePowerLimitLogs().catch(this.error);
+        await this.deletePowerLimitLog().catch(this.error);
         this.log('Nibe device has been deleted');
         track('Changed Device Set', {action: 'removed', role: roleOf(this.getData())});
         this.connection?.detach(this);
