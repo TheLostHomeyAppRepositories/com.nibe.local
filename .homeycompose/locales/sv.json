@@ -40,7 +40,16 @@
       "intro": "Välj vilka funktioner du vill använda i Homey.",
       "insights_note": "Om en funktion stängs av tas dess värden bort, inklusive Insights-historiken.",
       "no_data": "Inga data från din värmepump",
-      "new": "Nytt"
+      "new": "Nytt",
+      "show_advanced": "Visa avancerat",
+      "advanced": "Avancerat",
+      "advanced_found_one": "1 värde hittades på din värmepump",
+      "advanced_found": "__count__ värden hittades på din värmepump",
+      "advanced_count": "__count__ avancerade",
+      "yes": "Ja",
+      "no": "Nej",
+      "on": "På",
+      "off": "Av"
     },
     "evidence": {
       "moving": "värden ändras",
@@ -65,7 +74,8 @@
       "select_one": "Välj minst en enhet att lägga till.",
       "main_desc": "Översikt: driftprioritering och driftläge, samt diagnostik och statistik",
       "analytics": "Dela anonym användningsdata",
-      "analytics_desc": "Hjälper apputvecklaren att se vilka värmepumpsmodeller och funktioner som faktiskt används, och var installationen går fel. Ingen personlig information, inga mätvärden från ditt hem, inga nätverksuppgifter. Du kan ändra detta senare i appens inställningar."
+      "analytics_desc": "Hjälper apputvecklaren att se vilka värmepumpsmodeller och funktioner som faktiskt används, och var installationen går fel. Ingen personlig information, inga mätvärden från ditt hem, inga nätverksuppgifter. Du kan ändra detta senare i appens inställningar.",
+      "more_later": "Fler värden kan läggas till senare under Reparera."
     },
     "discover": {
       "title": "Hitta din värmepump",

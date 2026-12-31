@@ -40,7 +40,16 @@
       "intro": "Choose the features to use in Homey.",
       "insights_note": "Disabling a feature removes its capabilities, including their Insights history.",
       "no_data": "No data from your heat pump",
-      "new": "New"
+      "new": "New",
+      "show_advanced": "Show advanced",
+      "advanced": "Advanced",
+      "advanced_found_one": "1 reading found on your heat pump",
+      "advanced_found": "__count__ readings found on your heat pump",
+      "advanced_count": "__count__ advanced",
+      "yes": "Yes",
+      "no": "No",
+      "on": "On",
+      "off": "Off"
     },
     "evidence": {
       "moving": "values changing",
@@ -65,7 +74,8 @@
       "select_one": "Select at least one device to add.",
       "main_desc": "Overview: operating priority and mode, plus diagnostics and statistics",
       "analytics": "Share anonymous usage data",
-      "analytics_desc": "Helps the app author see which pump models and features are actually used, and where setup fails. No personal data, no readings from your home, no network details. You can change this later under app settings."
+      "analytics_desc": "Helps the app author see which pump models and features are actually used, and where setup fails. No personal data, no readings from your home, no network details. You can change this later under app settings.",
+      "more_later": "More readings can be added later in Repair."
     },
     "discover": {
       "title": "Find your heat pump",

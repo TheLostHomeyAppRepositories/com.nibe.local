@@ -40,7 +40,16 @@
       "intro": "Wählen Sie die Funktionen, die Sie in Homey verwenden möchten.",
       "insights_note": "Wird eine Funktion deaktiviert, werden ihre Fähigkeiten entfernt – einschließlich des Insights-Verlaufs.",
       "no_data": "Keine Daten von Ihrer Wärmepumpe",
-      "new": "Neu"
+      "new": "Neu",
+      "show_advanced": "Erweitert anzeigen",
+      "advanced": "Erweitert",
+      "advanced_found_one": "1 Wert auf Ihrer Wärmepumpe gefunden",
+      "advanced_found": "__count__ Werte auf Ihrer Wärmepumpe gefunden",
+      "advanced_count": "__count__ erweitert",
+      "yes": "Ja",
+      "no": "Nein",
+      "on": "Ein",
+      "off": "Aus"
     },
     "evidence": {
       "moving": "Werte ändern sich",
@@ -61,7 +70,8 @@
       "select_one": "Wählen Sie mindestens ein Gerät aus.",
       "main_desc": "Übersicht: Betriebspriorität und Betriebsmodus sowie Diagnose und Statistik",
       "analytics": "Anonyme Nutzungsdaten teilen",
-      "analytics_desc": "Hilft dem App-Autor zu sehen, welche Wärmepumpenmodelle und Funktionen tatsächlich genutzt werden und wo die Einrichtung scheitert. Keine personenbezogenen Daten, keine Messwerte aus Ihrem Zuhause, keine Netzwerkdaten. Sie können dies später in den App-Einstellungen ändern."
+      "analytics_desc": "Hilft dem App-Autor zu sehen, welche Wärmepumpenmodelle und Funktionen tatsächlich genutzt werden und wo die Einrichtung scheitert. Keine personenbezogenen Daten, keine Messwerte aus Ihrem Zuhause, keine Netzwerkdaten. Sie können dies später in den App-Einstellungen ändern.",
+      "more_later": "Weitere Werte können später unter Reparieren hinzugefügt werden."
     },
     "discover": {
       "title": "Wärmepumpe suchen",

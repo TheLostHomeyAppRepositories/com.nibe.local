@@ -47,7 +47,16 @@
       "intro": "Vælg de funktioner, du vil bruge i Homey.",
       "insights_note": "Hvis du deaktiverer en funktion, fjernes dens egenskaber, inklusive deres Insights-historik.",
       "no_data": "Ingen data fra din varmepumpe",
-      "new": "Ny"
+      "new": "Ny",
+      "show_advanced": "Vis avanceret",
+      "advanced": "Avanceret",
+      "advanced_found_one": "1 måling fundet på din varmepumpe",
+      "advanced_found": "__count__ målinger fundet på din varmepumpe",
+      "advanced_count": "__count__ avancerede",
+      "yes": "Ja",
+      "no": "Nej",
+      "on": "Til",
+      "off": "Fra"
     },
     "evidence": {
       "moving": "værdier ændrer sig",
@@ -68,7 +77,8 @@
       "select_one": "Vælg mindst én enhed, der skal tilføjes.",
       "main_desc": "Oversigt: driftsprioritering og driftsindstilling samt diagnostik og statistik",
       "analytics": "Del anonyme brugsdata",
-      "analytics_desc": "Hjælper appens udvikler med at se, hvilke varmepumpemodeller og funktioner der reelt bruges, og hvor opsætningen fejler. Ingen personlige oplysninger, ingen målinger fra dit hjem, ingen netværksoplysninger. Du kan ændre dette senere i appens indstillinger."
+      "analytics_desc": "Hjælper appens udvikler med at se, hvilke varmepumpemodeller og funktioner der reelt bruges, og hvor opsætningen fejler. Ingen personlige oplysninger, ingen målinger fra dit hjem, ingen netværksoplysninger. Du kan ændre dette senere i appens indstillinger.",
+      "more_later": "Flere målinger kan tilføjes senere under Reparer."
     },
     "discover": {
       "title": "Find din varmepumpe",

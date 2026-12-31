@@ -5,6 +5,8 @@ import Module from 'node:module';
 import {sProfile} from '../drivers/nibe_s/profile';
 import {capabilitySyncPlan} from '../lib/roles';
 import {addedAfter} from '../lib/registers';
+import {buildDetectionResult} from '../lib/detection';
+import {resolveSetup} from '../lib/pump-setup';
 const {JSDOM} = require('jsdom');
 // The real driver, with only the Homey runtime boundary replaced, so a test can hand the view
 // what pairing actually sends it.
@@ -37,7 +39,10 @@ function fixture(mode = 'pair', role = 'hotwater', zoneCount = 0, storedZone?: n
     const candidates = ['heating', 'hotwater'].map((role, i) => ({role, name: role, description: role + ' description', detected: true,
         device: {name: role, data: {id: role}, store: {selection: {addresses: {measure_temperature: 116}}}},
         groups: [group], choices: i ? {} : heatingChoices, tanks: i ? tanks : null}));
-    win.Homey = {__: (key: string) => key.split('.').reduce((o: any, k: string) => o?.[k], english) ?? key,
+    win.Homey = {__: (key: string, tokens: Record<string, unknown> = {}) => {
+            const text = key.split('.').reduce((o: any, k: string) => o?.[k], english) ?? key;
+            return Object.entries(tokens).reduce((out, [name, value]) => out.replace(`__${name}__`, String(value)), text);
+        },
         setTitle() {}, showLoadingOverlay() {}, hideLoadingOverlay() {}, done() {}, alert(message: string) { throw new Error(message); },
         createDevice: async (d: any) => { created.push(d); },
         emit(name: string, data: any, callback: any) {
@@ -747,6 +752,105 @@ test('Repair marks what is new, on its row and its group, only when the heat pum
     assert.deepEqual(marked(skipped), []);
     assert.deepEqual(marked(seen), ['Ventilation', 'fan', 'Energy', 'Power limit']);
     assert.deepEqual(marked(inUse), []);
+});
+
+// The real driver's groups and a scan of a heat pump with an outdoor unit, or of a ground-source one.
+function advancedContext(sampled: Record<number, number>) {
+    const driver = new DriverClass();
+    const manifest = JSON.parse(readFileSync('app.json', 'utf8'));
+    Object.assign(driver, {profile: sProfile, getDevices: () => [], log: () => {}, error: () => {},
+        manifest: manifest.drivers.find((d: any) => d.id === 'nibe_s'),
+        homey: {manifest, i18n: {getLanguage: () => 'en'},
+            __: (key: string) => key.split('.').reduce((o: any, k: string) => o?.[k], english) ?? key}});
+    const probes = Object.fromEntries(sProfile.registers.map(r => [r.name,
+        r.direction === 0 && r.address in sampled ? {reads: 5, moved: true, last: sampled[r.address]} : {reads: 0, moved: false}]));
+    const result = buildDetectionResult(sProfile, probes);
+    return {context: {role: 'main', installed: [], groups: driver.groupInfo('main'),
+        selection: {groups: {alarm: true, diagnostics: true, statistics: true, energy: true}, overrides: {}}},
+        answers: {get_detection: {...result, choices: {}, unsupported: driver.unsupportedCapabilities('main', result),
+            values: driver.foundValues('main', result)}}};
+}
+const outdoorUnit = {1046: 32.9, 1100: 1, 13: 61.8, 14: 33, 16: 1.2, 1047: 31.4,
+    140: 33, 1805: 0, 401: 520, 1478: 36.9, 1475: 31.7, 1622: -2.6};
+const advancedNames = sProfile.registers.filter(r => r.advanced && r.group === 'diagnostics').map(r => r.name);
+const shown = (f: any, name: string) => { const row = f.$(`input[data-register="${name}"]`)?.closest('.register-label'); return !!row && !row.hidden; };
+
+test('Repair offers the advanced readings it found behind a switch, none of them selected', async t => {
+    const f = fixture('repair', 'main', 0, undefined, advancedContext(outdoorUnit));
+    t.after(() => f.dom.window.close());
+    assert.match(f.$('.advanced-switch').textContent, /Show advanced6 readings found on your heat pump/);
+    assert.deepEqual(advancedNames.filter(name => shown(f, name)), []);
+    f.$('#show-advanced').click();
+    assert.deepEqual(advancedNames.filter(name => shown(f, name)), advancedNames);
+    assert.ok(advancedNames.every(name => !f.$(`input[data-register="${name}"]`).checked));
+    const text = (name: string) => f.$(`input[data-register="${name}"]`).closest('.register-label').textContent;
+    assert.match(text('measure_temperature.i1478_outdoor_supply'), /36\.9 °C · Water leaving/);
+    assert.match(text('measure_count_NIBE.i401_outdoor_fan'), /520 rpm/);
+    assert.match(text('status_NIBE.i1805_defrosting'), /No · /);
+    assert.match(text('measure_frequency.i1046_compressor'), /32\.9 Hz · /);
+
+    const [chosen] = advancedNames;
+    f.$(`input[data-register="${chosen}"]`).click();
+    f.$('#show-advanced').click();
+    assert.deepEqual(advancedNames.filter(name => shown(f, name)), [chosen], 'a selected one stays listed');
+    f.click('Continue'); await settle(); f.click('Save changes'); await settle();
+    const saved = f.emitted.find((e: any) => e.name === 'selection_done').data;
+    assert.deepEqual(advancedNames.filter(name => saved.overrides[name]), [chosen]);
+});
+
+test('a feature checkbox never selects its advanced readings, and clearing it clears them', t => {
+    const f = fixture('repair', 'main', 0, undefined, advancedContext(outdoorUnit));
+    t.after(() => f.dom.window.close());
+    const group = f.$('input[data-group="diagnostics"]');
+    const picked = () => advancedNames.filter(name => f.$(`input[data-register="${name}"]`).checked);
+    assert.equal(group.checked, true); assert.equal(group.indeterminate, false);
+    f.$('#show-advanced').click();
+    f.$(`input[data-register="${advancedNames[0]}"]`).click();
+    assert.equal(group.indeterminate, false, 'an advanced one does not make a full feature mixed');
+    group.click();
+    assert.deepEqual(picked(), []);
+    group.click();
+    assert.deepEqual(picked(), [advancedNames[0]], 'changing your mind restores them');
+    group.click();
+    f.$(`input[data-register="${advancedNames[1]}"]`).click();
+    assert.equal(group.indeterminate, true, 'one selected under a cleared feature shows as mixed');
+});
+
+test('a ground-source heat pump is offered no outdoor unit readings, and an empty scan no switch', t => {
+    // 1805 answers a flat 0 on an S1155, which has no outdoor unit to defrost.
+    const f = fixture('repair', 'main', 0, undefined, advancedContext({1046: 32.9, 140: 33, 1805: 0}));
+    t.after(() => f.dom.window.close());
+    f.$('#show-advanced').click();
+    assert.deepEqual(advancedNames.filter(name => shown(f, name)), ['measure_frequency.i140_requested_compressor']);
+    assert.match(f.$('.advanced-switch').textContent, /1 reading found/);
+    const none = fixture('repair', 'main', 0, undefined, advancedContext({1046: 32.9}));
+    t.after(() => none.dom.window.close());
+    assert.equal(none.$('.advanced-switch'), null);
+});
+
+test('a skipped scan lists every advanced reading without claiming any was found', t => {
+    const settings: any = advancedContext(outdoorUnit);
+    settings.answers.get_detection = null;
+    const f = fixture('repair', 'main', 0, undefined, settings);
+    t.after(() => f.dom.window.close());
+    assert.equal(f.$('.advanced-switch').textContent, 'Show advanced');
+    f.$('#show-advanced').click();
+    assert.deepEqual(advancedNames.filter(name => shown(f, name)), advancedNames);
+});
+
+test('advanced readings are never part of pairing, and only their own choice turns them on', () => {
+    const samples = Object.fromEntries(sProfile.registers.map(r => [r.name, {read: true, moved: true, value: 1}]));
+    const names = sProfile.registers.filter(r => r.advanced).map(r => r.name);
+    for (const role of ['main', 'hotwater'] as const) {
+        const paired = resolveSetup(sProfile, role, {mode: 'pair', samples, recommendations: {}});
+        const wanted = (selection: any) => capabilitySyncPlan(sProfile, role, selection, []).wanted.filter(n => names.includes(n));
+        assert.deepEqual(wanted(paired), []);
+        assert.deepEqual(wanted(null), [], 'nor do devices that never stored a selection get them');
+        const mine = sProfile.registers.find(r => r.advanced && r.group === (role === 'main' ? 'diagnostics' : 'hotwater'))!;
+        const repaired = resolveSetup(sProfile, role, {mode: 'repair', stored: paired, samples,
+            choices: {groups: {...paired.groups, [mine.group]: false}, overrides: {[mine.name]: true}}});
+        assert.deepEqual(wanted(repaired), [mine.name]);
+    }
 });
 
 test('a feature is new when it arrived after the version last saved', () => {

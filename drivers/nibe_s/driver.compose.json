@@ -139,7 +139,14 @@
     "measure_hour_NIBE.i279_compressor_usage_cooling",
     "meter_kwh_NIBE.i1579_cooling_produced",
     "meter_power.solar",
-    "measure_power.i2176_solar_current"
+    "measure_power.i2176_solar_current",
+    "measure_frequency.i140_requested_compressor",
+    "status_NIBE.i1805_defrosting",
+    "measure_count_NIBE.i401_outdoor_fan",
+    "measure_temperature.i1478_outdoor_supply",
+    "measure_temperature.i1475_outdoor_return",
+    "measure_temperature.i1622_evaporator",
+    "status_NIBE.i2196_hotwater_valve"
   ],
   "capabilitiesOptions": {
     "meter_power.total": {
@@ -1547,6 +1554,89 @@
         "nl": "Gewenste luchtvochtigheid",
         "no": "Ønsket luftfuktighet",
         "da": "Ønsket luftfugtighed"
+      }
+    },
+    "measure_frequency.i140_requested_compressor": {
+      "title": {
+        "en": "Requested compressor frequency",
+        "sv": "Begärd kompressorfrekvens",
+        "de": "Angeforderte Verdichterfrequenz",
+        "nl": "Gevraagde compressorfrequentie",
+        "no": "Ønsket kompressorfrekvens",
+        "da": "Ønsket kompressorfrekvens"
+      }
+    },
+    "status_NIBE.i1805_defrosting": {
+      "setable": false,
+      "getable": true,
+      "title": {
+        "en": "Defrosting",
+        "sv": "Avfrostning",
+        "de": "Abtauung",
+        "nl": "Ontdooien",
+        "no": "Avriming",
+        "da": "Afrimning"
+      }
+    },
+    "measure_count_NIBE.i401_outdoor_fan": {
+      "title": {
+        "en": "Fan speed",
+        "sv": "Fläkthastighet",
+        "de": "Ventilatordrehzahl",
+        "nl": "Ventilatorsnelheid",
+        "no": "Viftehastighet",
+        "da": "Blæserhastighed"
+      },
+      "decimals": 0,
+      "units": {
+        "en": "rpm",
+        "sv": "varv/min",
+        "de": "U/min",
+        "nl": "tpm",
+        "no": "o/min",
+        "da": "o/min"
+      }
+    },
+    "measure_temperature.i1478_outdoor_supply": {
+      "title": {
+        "en": "Supply line (BT12)",
+        "sv": "Framledning (BT12)",
+        "de": "Vorlauf (BT12)",
+        "nl": "Aanvoer (BT12)",
+        "no": "Turledning (BT12)",
+        "da": "Fremløb (BT12)"
+      }
+    },
+    "measure_temperature.i1475_outdoor_return": {
+      "title": {
+        "en": "Return line (BT3)",
+        "sv": "Returledning (BT3)",
+        "de": "Rücklauf (BT3)",
+        "nl": "Retour (BT3)",
+        "no": "Returledning (BT3)",
+        "da": "Returløb (BT3)"
+      }
+    },
+    "measure_temperature.i1622_evaporator": {
+      "title": {
+        "en": "Evaporator (BT16)",
+        "sv": "Förångare (BT16)",
+        "de": "Verdampfer (BT16)",
+        "nl": "Verdamper (BT16)",
+        "no": "Fordamper (BT16)",
+        "da": "Fordamper (BT16)"
+      }
+    },
+    "status_NIBE.i2196_hotwater_valve": {
+      "setable": false,
+      "getable": true,
+      "title": {
+        "en": "Valve to hot water (QN10)",
+        "sv": "Ventil mot varmvatten (QN10)",
+        "de": "Ventil auf Brauchwasser (QN10)",
+        "nl": "Klep naar warm water (QN10)",
+        "no": "Ventil til varmtvann (QN10)",
+        "da": "Ventil til varmt vand (QN10)"
       }
     }
   },

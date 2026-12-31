@@ -14,6 +14,8 @@ var setupSections = [];
 // The power limit as the heat pump has it: a feature of the heat pump, not of its device. Null when
 // it is not offered. See lib/power-limit.ts.
 var powerLimit = null;
+// Whether the advanced readings the owner has not selected are listed.
+var showAdvanced = false;
 
 function groupChecked(group) {
     // Repair: start from the current selection. Pair with detection: start
@@ -37,7 +39,7 @@ function registerChecked(group, register, checked) {
     if (overrides && typeof overrides[register.name] === 'boolean'
         && (overrides[register.name] || !register.optIn))
         return overrides[register.name];
-    if (checked && unsupported(register))
+    if (register.advanced || (checked && unsupported(register)))
         return false;
     // Opt-in registers (wireless sensor slots) are off unless this detection pass read them.
     if (register.optIn)
@@ -121,8 +123,20 @@ function renderSources(register, parent) {
     parent.appendChild(box);
 }
 
+// An advanced reading is listed when the scan found it or it is selected already. Without a scan
+// nothing is known, so all of them can be chosen.
+function listed(group, register) {
+    return !register.advanced || !detection || registerChecked(group, register, false)
+        || !!(detection.samples && detection.samples[register.name] && detection.samples[register.name].read);
+}
+
+function advancedIn(group) {
+    return group.registers.filter(function (r) { return r.advanced && listed(group, r); });
+}
+
 // Detection ran and nothing in this group answered.
 function withoutData(group) {
+    if (advancedIn(group).length) return false;
     var found = detection && detection.recommendations && detection.recommendations[group.id];
     return !!found && (found.evidence === 'none' || found.evidence === 'unsupported');
 }
@@ -174,6 +188,34 @@ function powerLimitRow() {
     return label;
 }
 
+// Shown only when there is something to show. The number is what the scan found, selected or not.
+function advancedSwitch(changed) {
+    var count = context.groups.reduce(function (sum, group) { return sum + advancedIn(group).length; }, 0);
+    if (!count) return null;
+    var label = document.createElement('label');
+    label.className = 'advanced-switch';
+    var text = document.createElement('span');
+    text.className = 'register-text';
+    var title = document.createElement('span');
+    title.className = 'register-title';
+    title.textContent = Homey.__('pair.features.show_advanced');
+    text.appendChild(title);
+    if (detection) text.appendChild(caption(count === 1 ? Homey.__('pair.features.advanced_found_one')
+        : Homey.__('pair.features.advanced_found', {count: count}), 'register-desc'));
+    var toggle = document.createElement('input');
+    toggle.type = 'checkbox';
+    toggle.id = 'show-advanced';
+    toggle.setAttribute('role', 'switch');
+    toggle.checked = showAdvanced;
+    toggle.onchange = function () {
+        showAdvanced = toggle.checked;
+        changed();
+        if (showAdvanced) Homey.emit('track_ui', {view: 'repair_features', button: 'show_advanced'}, function () {});
+    };
+    label.append(text, toggle);
+    return label;
+}
+
 // Whether Repair turns the power limit on (true) or off (false). Null leaves it as it is.
 function powerLimitChange() {
     var toggle = document.getElementById('power-limit');
@@ -188,6 +230,9 @@ function render() {
         intro.textContent = Homey.__('pair.setup.skipped_repair');
     }
     list.innerHTML = '';
+    var refreshers = [];
+    var advanced = advancedSwitch(function () { refreshers.forEach(function (refresh) { refresh(); }); });
+    if (advanced) list.appendChild(advanced);
     var found = context.groups.filter(function (g) { return !withoutData(g); });
     var empty = context.groups.filter(withoutData);
     found.concat(empty).forEach(function (group, index) {
@@ -208,14 +253,19 @@ function render() {
         toggle.checked = checked;
         toggle.dataset.group = group.id;
         label.appendChild(toggle);
-        label.appendChild(document.createTextNode(' ' + group.name));
+        var name = document.createElement('span');
+        name.textContent = group.name;
+        label.appendChild(name);
         row.appendChild(label);
 
         item.appendChild(row);
 
         var details = document.createElement('div');
         details.className = 'registers';
-        group.registers.forEach(function (register) {
+        var extra = advancedIn(group);
+        var divider = caption(Homey.__('pair.features.advanced'), 'advanced-divider');
+        group.registers.filter(function (r) { return !r.advanced; }).concat(extra).forEach(function (register) {
+            if (register === extra[0]) details.appendChild(divider);
             // A retired register (Heating's old room sensor rows) is shown only while it is on,
             // so it can be switched off; it is never offered again.
             var overrides = context.selection && context.selection.overrides;
@@ -236,7 +286,15 @@ function render() {
             text.appendChild(title);
             // The F-series table describes most registers with their own title.
             var description = register.description !== register.title && (register.description || '').replace(/\.$/, '');
-            if (description) text.appendChild(caption(description, 'register-desc'));
+            var value = detection && detection.values && detection.values[register.name];
+            if (value) {
+                var line = caption(description ? ' · ' + description : '', 'register-desc');
+                var reading = document.createElement('span');
+                reading.className = 'register-value';
+                reading.textContent = value;
+                line.prepend(reading);
+                text.appendChild(line);
+            } else if (description) text.appendChild(caption(description, 'register-desc'));
             // Under a group with no data the caption above already says it.
             if (unsupported(register) && !withoutData(group))
                 text.appendChild(caption(Homey.__('pair.features.no_data'), 'register-desc register-missing'));
@@ -253,26 +311,48 @@ function render() {
             Homey.emit('track_ui', {view: 'repair_features', button: 'expand_group'}, function () {});
         }));
 
-        var boxes = Array.from(details.querySelectorAll('input'));
+        // The advanced ones do not count toward the group's own checkbox: selecting the group leaves
+        // them alone, and clearing it clears them too, so nothing stays on under an empty checkbox.
+        var isExtra = function (b) { return extra.some(function (r) { return r.name === b.dataset.register; }); };
+        var all = Array.from(details.querySelectorAll('input'));
+        var boxes = all.filter(function (b) { return !isExtra(b); });
+        var extraBoxes = all.filter(isExtra);
+        var extraCount = caption(Homey.__('pair.features.advanced_count', {count: extra.length}), 'advanced-count');
+        if (extra.length) name.appendChild(extraCount);
         var previous;
         function update() {
             var count = boxes.filter(function (b) { return b.checked; }).length;
-            toggle.indeterminate = count > 0 && count < boxes.length;
+            var extras = extraBoxes.filter(function (b) { return b.checked; }).length;
+            toggle.indeterminate = (count > 0 && count < boxes.length) || (!count && extras > 0);
         }
+        // A selected one stays in the list when the others are hidden.
+        function refresh() {
+            var first = extraBoxes.find(function (b) { return showAdvanced || b.checked; });
+            extraBoxes.forEach(function (b) {
+                var row = b.closest('.register-label');
+                row.hidden = !showAdvanced && !b.checked;
+                row.classList.toggle('advanced-first', b === first);
+            });
+            divider.hidden = !first;
+            extraCount.hidden = !showAdvanced;
+        }
+        refreshers.push(refresh);
         // Keep the group's enabled flag distinct from its individual overrides.
         // A mixed checkbox may be backed by either flag. A round trip restores all exceptions.
         toggle.onchange = function () {
             if (previous && previous.enabled === toggle.checked) {
-                boxes.forEach(function (b, i) { b.checked = previous.values[i]; });
+                all.forEach(function (b, i) { b.checked = previous.values[i]; });
                 previous = null;
             } else {
-                previous = {enabled: !toggle.checked, values: boxes.map(function (b) { return b.checked; })};
+                previous = {enabled: !toggle.checked, values: all.map(function (b) { return b.checked; })};
                 boxes.forEach(function (b) { b.checked = toggle.checked; });
+                if (!toggle.checked) extraBoxes.forEach(function (b) { b.checked = false; });
             }
             update();
         };
         details.onchange = function () { previous = null; update(); };
         update();
+        refresh();
         // After the boxes above are collected: selecting all of Energy must not change the heat pump.
         if (group.id === 'energy' && powerLimit) details.appendChild(powerLimitRow());
         if (details.querySelector('.feature-new')) label.appendChild(newMark());

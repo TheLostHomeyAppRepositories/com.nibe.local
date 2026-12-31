@@ -743,6 +743,29 @@ html.is-dark .access-write { color: #76c1ff; }
     font-size: 12px; font-weight: 600; line-height: 1; }
 html.is-dark .feature-new { background: #2fa866; color: #06210f; }
 .register-title .feature-new { margin-left: .6em; vertical-align: 1px; }
+.register-value { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Repair's advanced readings: a switch above the features, and a divider inside each one. */
+#nibe-repair-setup [hidden] { display: none !important; }
+#nibe-repair-setup form label.advanced-switch { display: flex; align-items: center; gap: .8em; min-height: 44px; margin: 0 0 .9em;
+    padding: 0 .15em; opacity: 1; font-size: 1em; font-weight: 400; line-height: 1.35; cursor: pointer; }
+.advanced-switch .register-title { font-size: 1.06em; font-weight: 600; }
+.advanced-switch .register-desc { margin: .1em 0 0; font-size: .87em; line-height: 1.4; opacity: .7; }
+.advanced-switch > input[type=checkbox] { appearance: none; -webkit-appearance: none; flex: none; position: relative; box-sizing: border-box;
+    width: 48px; height: 28px; margin: 0; border: 0; border-radius: 14px; background: rgba(120, 120, 128, .36); box-shadow: none;
+    -webkit-mask-image: none !important; mask-image: none !important; cursor: pointer; transition: background .2s; }
+.advanced-switch > input[type=checkbox]::before { content: none !important; display: none !important; }
+.advanced-switch > input[type=checkbox]::after { content: ""; position: absolute; left: 2px; top: 2px; width: 24px; height: 24px;
+    border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .2s; }
+.advanced-switch > input[type=checkbox]:checked { background: #0a6cff; }
+.advanced-switch > input[type=checkbox]:checked::after { transform: translateX(20px); }
+.advanced-switch > input:focus-visible { outline: 2px solid var(--sel); outline-offset: 3px; }
+#nibe-repair-setup .advanced-count { margin: .1em 0 0; font-size: .82em; font-weight: 400; letter-spacing: normal; opacity: .7; }
+#nibe-repair-setup .advanced-divider { display: flex; align-items: center; gap: .7em; margin: 1.1em 0 .3em; font-size: .87em;
+    font-weight: 600; opacity: .75; }
+#nibe-repair-setup .register-label.advanced-first { border-top: 0; }
+.advanced-divider::after { content: ""; flex: 1; height: 1px; background: currentColor; opacity: .3; }
+@media (prefers-reduced-motion: reduce) { .advanced-switch > input[type=checkbox], .advanced-switch > input[type=checkbox]::after { transition: none; } }
 
 /* Checkboxes: a tick, or a dash when only some of a feature's readings are on. Homey's base
    stylesheet masks every checkbox without `hy-nostyle` with an icon of its own, hence the resets. */

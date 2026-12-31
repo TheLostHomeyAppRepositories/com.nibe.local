@@ -10,7 +10,7 @@ import {randomUUID} from 'node:crypto';
 import {applyPumpEdit, editingPump, sharedPumpId} from './pump-settings';
 import {
     Dir, GroupId, Register, RegisterInfo, Selection,
-    addedAfter, groupIds, isAdjustable, isSelectableRegister, signedValue
+    addedAfter, enumLabel, groupIds, isAdjustable, isSelectableRegister, signedValue
 } from './registers';
 import {
     ACTIVE_POWER_CAPABILITY, ENERGY_CAPABILITIES, FUNCTION_COP_CAPABILITY,
@@ -28,6 +28,12 @@ import {Transport, clampPollSeconds, existingConnection} from './connection';
 import {DiscoveryOptions, choosePumpCandidate, diagnoseNoData, discoverPumps} from './discovery';
 import {CONSENT_SETTING, InstallProfile, analyticsConsent, reportInstallProfile, track} from './analytics';
 import {DEFAULT_INLET_C, MAX_TANK_LITRES, MIN_TANK_LITRES} from './hotwater';
+
+// Units of the Homey capability types our registers use, which the app's manifest does not define.
+const officialUnits: Record<string, string> = {
+    measure_temperature: '°C', target_temperature: '°C', measure_frequency: 'Hz', measure_current: 'A',
+    measure_power: 'W', meter_power: 'kWh', measure_water: 'L/min'
+};
 
 // Optional per-device transport entered during F pairing (the gateway port / unit id).
 interface PairTransport {port?: number; unitId?: number; addressMode?: string}
@@ -264,6 +270,45 @@ export abstract class NibePumpDriver extends Driver {
         return [...names, ...unsupportedExtras(this.profile, role, detection.samples)];
     }
 
+    // What the scan read for each capability of a role, as text, so an owner can compare it with the
+    // heat pump's display. Left out where the raw reading is not what the device shows: counters
+    // that start at zero on the device, and the alarm code, which has words of its own.
+    private foundValues(role: Role, detection: DetectionResult): Record<string, string> {
+        const language = this.homey.i18n.getLanguage();
+        const values: Record<string, string> = {};
+        for (const register of roleRegisters(this.profile, role)) {
+            const {name} = register;
+            const sample = detection.samples[name];
+            if (!sample?.read || sample.value === undefined || register.relative || register.writeOnly
+                || name === this.profile.alarm?.registerName)
+                continue;
+            values[name] = this.readingText(register, sample.value, language);
+        }
+        return values;
+    }
+
+    private readingText(register: Register, value: number, language: string): string {
+        const text = (translated: any): string | undefined => translated?.[language] ?? translated?.en;
+        const type = register.name.split('.')[0];
+        const definition = (this.homey.manifest as any)?.capabilities?.[type];
+        const option = definition?.values?.find((entry: any) => entry.id === String(value));
+        if (option) return text(option.title) ?? String(value);
+        if (register.enum) return enumLabel(register, value, (key) => this.homey.__(key));
+        if (register.bool) {
+            const on = value !== (register.offValue ?? 0);
+            return this.homey.__(`pair.features.${type === 'status_NIBE' ? (on ? 'yes' : 'no') : (on ? 'on' : 'off')}`);
+        }
+        const options: any = this.options(register.name);
+        // Homey's fan speed is a share of full speed, which it shows as a percentage.
+        const percent = type === 'fan_speed';
+        const scale = register.scale ?? 1;
+        const decimals = percent ? 0
+            : options?.decimals ?? definition?.decimals ?? (scale > 1 ? Math.min(1, Math.round(Math.log10(scale))) : 0);
+        const units = percent ? '%' : text(options?.units) ?? text(definition?.units) ?? officialUnits[type] ?? '';
+        const number = (percent ? value * 100 : value).toFixed(decimals);
+        return `${language === 'en' ? number : number.replace('.', ',')} ${units}`.trim();
+    }
+
     // Stored on a device when its features are chosen, so a later Repair can mark what is new since.
     private appVersion(): string | undefined {
         return (this.homey.manifest as any)?.version;
@@ -293,8 +338,10 @@ export abstract class NibePumpDriver extends Driver {
                     writeOnly: !!register.writeOnly,
                     optIn: !!register.optIn,
                     retired: !!register.retired,
-                    // The scan cannot tell whether the heat pump has a manual-only one, so it is never marked.
-                    since: register.manualOnly ? undefined : register.since,
+                    advanced: !!register.advanced,
+                    // The scan cannot tell whether the heat pump has a manual-only one, so it is never
+                    // marked. "Show advanced" announces the advanced ones.
+                    since: register.manualOnly || register.advanced ? undefined : register.since,
                     description: (register.info as any)[language] || register.info.en
                 }));
             // Derived, so it is in no register group — listed here so Repair can switch it off
@@ -308,6 +355,7 @@ export abstract class NibePumpDriver extends Driver {
                     writeOnly: false,
                     optIn: false,
                     retired: false,
+                    advanced: false,
                     since: '1.2.0',
                     description: this.homey.__('pair.setup.tank_detail')
                 });
@@ -569,7 +617,7 @@ export abstract class NibePumpDriver extends Driver {
             const caps = this.profile.registers
                 .filter((register) => register.group === id
                     && (!register.role || register.role === role)
-                    && !register.retired
+                    && !register.retired && !register.advanced
                     && isSelectableRegister(register, this.profile.pickerPrimary))
                 .sort((a, b) => rank(a.name) - rank(b.name))
                 .map((register) => ({
@@ -1087,6 +1135,7 @@ export abstract class NibePumpDriver extends Driver {
                 ? {
                     ...result,
                     unsupported: this.unsupportedCapabilities(role, result),
+                    values: this.foundValues(role, result),
                     // Overwrite the raw choices with the role-filtered, localised form the view
                     // expects — same shape the pairing flow hands over in `pairingCandidates`.
                     choices: this.choicesForRole(role, result.choices)

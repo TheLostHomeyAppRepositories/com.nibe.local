@@ -621,6 +621,29 @@ export const registers: Register[] = [
      info: {en: "Refrigerant liquid line temperature (BT15)", sv: "Köldmediets vätskeledningstemperatur (BT15)"}},
     {address:   16, name: "measure_temperature.i16_suction_gas",    direction: Dir.In,  group: "diagnostics", scale:  10, // Suggas BT17
      info: {en: "Refrigerant suction gas temperature (BT17)", sv: "Köldmediets suggastemperatur (BT17)"}},
+    // Advanced readings, asked for by an S2125 owner with a VVM S320 (GitHub issue 10).
+    // 140 is this heat pump's own compressor: 33 beside a current 32.9 Hz on an S1155 (2026-12-31).
+    // The lists of the models with an outdoor unit (S2125, S320/S325, S330/S332) have only 301, the
+    // first outdoor unit's. 301 answers 0 on that S1155, so it may only ever be the fallback.
+    {address:  140, name: "measure_frequency.i140_requested_compressor", since: '1.6.6', direction: Dir.In, group: "diagnostics", scale: 1, advanced: true, // Requested compressor frequency
+     altAddresses: [301], altPlausible: {min: 0, max: 200},
+     info: {en: "Compressor speed the heat pump is asking for", sv: "Kompressorfrekvens som värmepumpen begär"}},
+    // The outdoor unit's own (EB101): only on the three lists above. An S1155 answers exception 1 on
+    // 401, 1475, 1478 and 1622, but a flat 0 on 1805, hence foundWith. None has been read on an
+    // outdoor unit yet (2026-12-31).
+    {address: 1805, name: "status_NIBE.i1805_defrosting", since: '1.6.6',            direction: Dir.In, group: "diagnostics", bool: true, advanced: true, foundWith: "measure_temperature.i1478_outdoor_supply", // Defrosting (EB101)
+     info: {en: "Shows when the outdoor unit melts off ice", sv: "Visar när utedelen avfrostas"}},
+    {address:  401, name: "measure_count_NIBE.i401_outdoor_fan", since: '1.6.6',     direction: Dir.In, group: "diagnostics", scale: 1, advanced: true, // Fan speed (EB101), rpm
+     info: {en: "Fan in the outdoor unit", sv: "Fläkten i utedelen"}},
+    {address: 1478, name: "measure_temperature.i1478_outdoor_supply", since: '1.6.6', direction: Dir.In, group: "diagnostics", scale: 10, advanced: true, // Supply line (EB101-BT12)
+     info: {en: "Water leaving the outdoor unit", sv: "Vattnet som lämnar utedelen"}},
+    {address: 1475, name: "measure_temperature.i1475_outdoor_return", since: '1.6.6', direction: Dir.In, group: "diagnostics", scale: 10, advanced: true, // Return line (EB101-BT3)
+     info: {en: "Water returning to the outdoor unit", sv: "Vattnet som går tillbaka till utedelen"}},
+    {address: 1622, name: "measure_temperature.i1622_evaporator", since: '1.6.6',    direction: Dir.In, group: "diagnostics", scale: 10, advanced: true, // Evaporator (EB101-BT16)
+     info: {en: "Refrigerant where heat is taken from the air", sv: "Köldmediet där värme tas ur luften"}},
+    // Reads 0 while an S1155 heats the house (2026-12-31). On every S-series list.
+    {address: 2196, name: "status_NIBE.i2196_hotwater_valve", since: '1.6.6',        direction: Dir.In, group: "hotwater", bool: true, advanced: true, // Reversing valve hot water (QN10)
+     info: {en: "Shows when the valve sends the heat to hot water", sv: "Visar när ventilen styr värmen till varmvattnet"}},
     // Writable on paper, but no source documents what its values mean, so it stays a
     // read-only insight rather than a control we can't label honestly.
     // Register 19 "Holiday function status" is deliberately not mapped. Nibe documents no value

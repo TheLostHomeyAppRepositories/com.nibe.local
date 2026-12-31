@@ -69,6 +69,7 @@ function pairDefaults(profile: ModelProfile, role: Role, input: Pair): Choices {
     }
     for (const register of roleRegisters(profile, role)) {
         const sample = input.samples[register.name];
+        if (register.advanced) continue;
         if (register.optIn) {
             if (sample?.read && !register.retired) overrides[register.name] = true;
         } else if (register.group !== 'core' && groups[register.group] && sample && !sample.read
@@ -104,7 +105,7 @@ export function resolveSetup(profile: ModelProfile, role: Role, input: SetupV1):
     for (const register of profile.registers) {
         const {name, group, sources} = register;
         if (group !== 'core' && (!register.retired || stored?.overrides?.[name] === true))
-            keep(name, group, !!register.optIn);
+            keep(name, group, !!(register.optIn || register.advanced));
         if (!sources?.length) continue;
         const chosen = Number(raw?.sources?.[name]);
         const saved = stored?.addresses?.[name];

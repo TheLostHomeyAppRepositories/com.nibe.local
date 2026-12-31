@@ -47,7 +47,16 @@
       "intro": "Kies welke functies je in Homey wilt gebruiken.",
       "insights_note": "Als je een functie uitschakelt, worden de bijbehorende mogelijkheden verwijderd, inclusief hun Insights-geschiedenis.",
       "no_data": "Geen gegevens van je warmtepomp",
-      "new": "Nieuw"
+      "new": "Nieuw",
+      "show_advanced": "Geavanceerd tonen",
+      "advanced": "Geavanceerd",
+      "advanced_found_one": "1 meting gevonden op je warmtepomp",
+      "advanced_found": "__count__ metingen gevonden op je warmtepomp",
+      "advanced_count": "__count__ geavanceerd",
+      "yes": "Ja",
+      "no": "Nee",
+      "on": "Aan",
+      "off": "Uit"
     },
     "evidence": {
       "moving": "waarden veranderen",
@@ -68,7 +77,8 @@
       "select_one": "Selecteer minstens één apparaat om toe te voegen.",
       "main_desc": "Overzicht: bedrijfsprioriteit en bedrijfsstand, plus diagnose en statistieken",
       "analytics": "Anonieme gebruiksgegevens delen",
-      "analytics_desc": "Helpt de maker van de app te zien welke warmtepompmodellen en functies echt gebruikt worden, en waar het instellen misgaat. Geen persoonlijke gegevens, geen metingen uit je huis, geen netwerkgegevens. Je kunt dit later wijzigen in de app-instellingen."
+      "analytics_desc": "Helpt de maker van de app te zien welke warmtepompmodellen en functies echt gebruikt worden, en waar het instellen misgaat. Geen persoonlijke gegevens, geen metingen uit je huis, geen netwerkgegevens. Je kunt dit later wijzigen in de app-instellingen.",
+      "more_later": "Meer metingen kun je later toevoegen via Repareren."
     },
     "discover": {
       "title": "Zoek je warmtepomp",

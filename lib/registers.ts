@@ -171,6 +171,13 @@ export interface Register  {
     // with no humidity sensor. Never counted as found, so never ticked for the owner; they tick
     // it in Repair, and that stored "on" is what keeps it.
     manualOnly?: boolean;
+    // A technical reading most owners have no use for. Off until the owner selects it in Repair, where
+    // "Show advanced" lists the ones the scan found. Pairing never adds or lists one, and only its own
+    // checkbox decides: a feature group switched on or off does not carry it along.
+    advanced?: boolean;
+    // Counts as found only when this other register was found too. For an address that answers a flat
+    // 0 on a heat pump without the part it describes, which no band can tell from a real 0.
+    foundWith?: string;
     // Kept working on devices that carry it, never offered for a new selection: pairing leaves it
     // out and Repair shows it only while it is ticked. Heating's per-slot room sensor rows, which
     // moved to Room sensor devices (see room-sensors.ts).
@@ -507,6 +514,8 @@ export function isRegisterEnabled(
     pickerPrimary: Record<string, string>
 ): boolean {
     const key = pickerPrimary[register.name] ?? register.name;
+    if (register.advanced)
+        return selection?.overrides?.[key] === true;
     if (register.optIn)
         return selection?.overrides?.[key] === true && selection.groups?.[register.group] !== false;
     if (register.group === "core" || !selection)
