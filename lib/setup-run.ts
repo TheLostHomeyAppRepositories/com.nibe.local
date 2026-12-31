@@ -20,6 +20,8 @@ export type SetupScreen = typeof setupScreens[number];
 
 // Requests that change something, so a run with one of them is not one closed without saving.
 const SAVING = new Set(['selection_done', 'set_power_limit', 'activate_indoor', 'pause_indoor', 'deactivate_indoor']);
+// Requests the views do without when they fail, so the owner sees no error.
+const QUIET = new Set(['power_limit_status', 'indoor_status']);
 // Requests after which the view closes itself.
 const CLOSING = new Set(['selection_done', 'pause_indoor']);
 // A first pairing holds about twenty events. This only stops a view that never closes.
@@ -65,7 +67,7 @@ export class SetupRun {
                         if (CLOSING.has(event)) this.end();
                         return result;
                     } catch (error) {
-                        this.failed(event);
+                        if (!QUIET.has(event)) this.failed(event);
                         throw error;
                     } finally {
                         if (event === 'disconnect') this.end();

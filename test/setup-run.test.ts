@@ -145,21 +145,23 @@ test('a run ends as failed only while the error is the last thing the owner saw'
 
 test('Repair reports its device, and closes as saved only when something was', async () => {
     analytics.setAnalyticsConsent(homey, true);
-    for (const save of [false, true]) {
+    for (const save of [undefined, false, true]) {
         const {handlers, session: s} = session();
         const run = new runs.SetupRun(homey, 'repair', 'nibe_s', 'main', () => 0);
         const watched = run.watch(s);
         run.registerHandlers(watched, () => {});
         watched.setHandler('set_power_limit', async () => { throw new Error('refused'); });
         watched.setHandler('selection_done', async () => true);
+        watched.setHandler('power_limit_status', async () => { throw new Error('no answer'); });
         watched.setHandler('disconnect', async () => {});
         await handlers.setup_screen({screen: 'features'});
+        await assert.rejects(handlers.power_limit_status());
         if (save) await handlers.selection_done();
-        else await assert.rejects(handlers.set_power_limit());
+        else if (save === false) await assert.rejects(handlers.set_power_limit());
         await handlers.disconnect();
     }
     assert.deepEqual(ended().map(e => [e.mode, e.role, e.outcome, e.error_step]),
-        [['repair', 'main', 'failed', 'set_power_limit'], ['repair', 'main', 'saved', undefined]]);
+        [['repair', 'main', 'closed', undefined], ['repair', 'main', 'failed', 'set_power_limit'], ['repair', 'main', 'saved', undefined]]);
     assert.deepEqual([0, 60_000, 300_000, 900_000].map(runs.setupDuration), ['under_1_min', '1_5_min', '5_15_min', 'over_15_min']);
 });
 
