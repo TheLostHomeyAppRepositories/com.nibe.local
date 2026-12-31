@@ -77,7 +77,7 @@ function fixture(mode = 'pair', role = 'hotwater', zoneCount = 0, storedZone?: n
         assert.ok(b, 'Visible button: ' + text); assert.equal(b.disabled, false, text + ' should be enabled'); b.click();
     };
     const menu = (text: string) => {
-        const b = [...win.document.querySelectorAll('.setup-menu')].find((n: any) => n.textContent.includes(text)) as any;
+        const b = [...win.document.querySelectorAll('.is-section')].find((n: any) => n.textContent.includes(text)) as any;
         assert.ok(b); b.click();
     };
     /** The view in use: the hidden previous one keeps its own. */
@@ -222,7 +222,7 @@ test('pump instructions are grouped and successful verification celebrates confi
     const success = f.$('.setup-success');
     assert.ok(success); assert.match(success.textContent, /Temperature updates are active/);
     assert.match(success.textContent, /21 °C/); assert.match(success.textContent, /1 sensor connected/);
-    f.click('Continue'); assert.ok(f.win.document.querySelector('.setup-menu'));
+    f.click('Continue'); assert.ok(f.win.document.querySelector('.is-section'));
     f.dom.window.close();
 });
 
@@ -446,19 +446,33 @@ test('the room sensor migration explanation preserves the owner’s exclusions',
     assert.deepEqual([...win.document.querySelectorAll('.sensor-tile-input')].map((n: any) => n.checked), [false, true]);
 });
 
-test('Repair requires an explicit confirmation for the reviewed removal list', async t => {
+test('Repair says what a removal deletes, on the page and on the button that confirms it', async t => {
     const f = fixture('repair', 'pool', 0, undefined, undefined,
         {preview_selection: {token: 'pool-review', remove: ['Pool circulation'], add: []}});
     t.after(() => f.dom.window.close());
     f.click('Continue'); await settle();
     const doc = f.win.document;
-    assert.equal(doc.querySelector('.setup-shell .homey-button-primary-full').disabled, true);
+    assert.match(doc.querySelector('.setup-preview').textContent, /history is deleted/);
     assert.match(doc.querySelector('.setup-preview').textContent, /Pool circulation/);
-    doc.querySelector('.setup-preview input').click();
-    f.click('Save changes'); await settle();
+    assert.equal(doc.querySelector('.setup-preview input'), null);
+    f.click('Remove and save'); await settle();
     const save = f.emitted.find(e => e.name === 'selection_done')!;
     assert.equal(save.data.token, 'pool-review');
     assert.equal(save.data.confirmRemoval, true);
+});
+
+test('the review lists each change on a row of its own, and no row takes the button style of Homey', async t => {
+    const f = fixture('repair', 'hotwater', 0, undefined, {context: {address: '192.0.2.10'}, answers:
+        {preview_selection: {token: 'r', add: ['Compressor runtime', 'Valve to hot water (QN10)'], remove: []}}});
+    t.after(() => f.dom.window.close());
+    f.click('Continue'); await settle();
+    f.click('Review changes'); await settle();
+    assert.equal(f.title(), 'Review setup');
+    assert.deepEqual(f.captions(), ['Features to add']);
+    assert.deepEqual(f.rows().slice(-2), ['Compressor runtime|', 'Valve to hot water (QN10)|']);
+    assert.ok(f.$$('button.setup-row').length);
+    assert.ok(f.$$('button.setup-row').every((n: any) => n.classList.contains('hy-nostyle')));
+    assert.doesNotMatch(f.$('.setup-shell').textContent, /192\.0\.2\.10/);
 });
 
 test('zero tasks lead to review, partial retry excludes added roles and retains the consent choice', async t => {
@@ -679,7 +693,7 @@ test('Power limit is offered unselected, and selecting it changes the heat pump 
     const toggle = f.win.document.querySelector('#power-limit');
     assert.equal(toggle.checked, false);
     toggle.click(); f.click('Continue'); await settle();
-    assert.equal(previewText(f), 'Features to add · Power limit');
+    assert.equal(previewText(f), 'Features to addPower limit');
     assert.equal(f.emitted.some(e => e.name === 'set_power_limit'), false);
     f.click('Save changes'); await settle();
     const names = f.emitted.map(e => e.name);
@@ -695,7 +709,7 @@ test('a power limit in use is selected, left alone by a Repair that does not tou
         assert.equal(toggle.checked, true);
         if (off) toggle.click();
         f.click('Continue'); await settle();
-        assert.equal(previewText(f), off ? 'Features to remove · Power limit' : 'No features will be added or removed.');
+        assert.equal(previewText(f), off ? 'Features to removePower limit' : 'No features will be added or removed.');
         f.click(off ? 'Save changes' : 'Done'); await settle();
         assert.equal(f.emitted.find(e => e.name === 'set_power_limit')?.data.on, off ? false : undefined);
         assert.ok(f.emitted.some(e => e.name === 'selection_done'));

@@ -575,7 +575,7 @@ function NibeSetup(options) {
             return item && item.name;
         }).filter(Boolean);
         var nativeLabel = source ? source.closest('label')?.textContent.trim() || t('nibe')
-            : s.sources.querySelector('.register-desc')?.textContent || t('nibe');
+            : s.sources.querySelector('.register-desc')?.textContent.replace(Homey.__('pair.sources.using'), '').trim() || t('nibe');
         return [zoneLabel() && t('thermostat_zone_review').replace('__zone__', zoneLabel()),
             useHomey ? sensors.join(', ') || t('homey') : nativeLabel].filter(Boolean).join(' · ');
     }
@@ -616,23 +616,27 @@ function NibeSetup(options) {
     function returnToTasks() {
         if (sections.length > 1) hub(); else selection();
     }
-    function sectionLink(section, subtitle, marker) {
-        var menu = button('', function () { open(section); });
-        menu.className = 'setup-menu';
-        menu.dataset.role = section.role;
-        var text = el('span');
-        text.append(el('strong', section.title), el('small', subtitle));
-        menu.append(nibeIcon(section.role), text, el('span', marker));
-        shell.appendChild(menu);
+    /** A section to open: what was chosen in it, at the end of the row or on one line under its name if
+     *  it is long, else what is left to do. `hy-nostyle` keeps Homey's own button style off. */
+    function sectionRow(section) {
+        var row = el('button', undefined, 'setup-row is-nav is-section hy-nostyle'); row.type = 'button';
+        row.onclick = function () { open(section); };
+        row.dataset.role = section.role;
+        var chosen = section.content && !valid(section) ? t('volume_range') : complete(section) ? describe(section) : '';
+        var long = chosen.length > 16;
+        row.append(nibeIcon(section.role), rowText(section.title, long && chosen),
+            el('span', long ? '' : chosen || t('needs_setup'), 'setup-row-value'));
+        return row;
+    }
+    function deviceRow(item) {
+        var row = el('div', undefined, 'setup-row');
+        row.append(nibeIcon(item.role), rowText(item.name));
+        return row;
     }
     function hub() {
         clear(t('title'), t('intro'));
         viewed('setup_tasks');
-        sections.forEach(function (s) {
-            var subtitle = complete(s) ? describe(s) : s.role === 'heating' ? t('source_homey_desc') : t('tank_detail');
-            if (s.content && !valid(s)) subtitle = t('volume_range');
-            sectionLink(s, subtitle, complete(s) ? t('ready') : t('needs_setup'));
-        });
+        shell.appendChild(card.apply(null, sections.map(sectionRow)));
         var next = button(t('review'), review, true);
         next.disabled = !sections.every(complete);
         shell.appendChild(next);
@@ -648,16 +652,12 @@ function NibeSetup(options) {
             if (sections.length === 1) open(sections[0]); else returnToTasks();
         });
         var summary = options.summary();
-        summary.forEach(function (item) {
+        shell.appendChild(card.apply(null, summary.map(function (item) {
             var section = sections.find(function (s) { return s.role === item.role; });
-            if (section) sectionLink(section, describe(section), '');
-            else {
-                var row = el('div', undefined, 'review-device');
-                row.append(nibeIcon(item.role), el('strong', item.name));
-                shell.appendChild(row);
-            }
-        });
-        if (options.address) shell.appendChild(el('p', options.address, 'register-desc'));
+            return section ? sectionRow(section) : deviceRow(item);
+        })));
+        // Tells two heat pumps apart. Repair was opened from the device, so it is known there.
+        if (options.address && options.mode === 'pair') shell.appendChild(footnote(options.address));
         if (selectedHeating() && (useHomey || discardPending)) {
             var message = discardPending ? t('discard_pending') : active ? t(activeMessage) : options.mode === 'pair' ? t('pending_hint') : t('pending_note');
             shell.appendChild(el('p', message, 'setup-notice'));
@@ -681,7 +681,7 @@ function NibeSetup(options) {
                     sections = sections.filter(function (section) {
                         return options.summary().some(function (current) { return current.role === section.role; });
                     });
-                    shell.querySelectorAll('.setup-menu').forEach(function (menu) {
+                    shell.querySelectorAll('.is-section').forEach(function (menu) {
                         if (!sections.some(function (s) { return s.role === menu.dataset.role; })) {
                             menu.disabled = true;
                             menu.lastElementChild.textContent = t('added');
@@ -709,24 +709,22 @@ function NibeSetup(options) {
             var plan = await emit('preview_selection', draft);
             if (viewId !== generation) return;
             retry.remove();
-            var confirm;
             // The heat pump's own power limit has no history on the device to lose, so turning it off
             // is listed without the confirmation the device's features need.
             var power = options.powerLimitChange ? options.powerLimitChange() : null;
-            if (power !== null) panel.appendChild(el('p', t(power ? 'additions' : 'removals') + ' · ' + Homey.__('pair.power_limit.title')));
-            if (plan.add.length) panel.appendChild(el('p', t('additions') + ' · ' + plan.add.join(', ')));
+            var limit = power === null ? [] : [Homey.__('pair.power_limit.title')];
+            var list = function (key, names) {
+                if (names.length) panel.append(caption(t(key)), card.apply(null, names.map(function (name) { return factRow(name); })));
+            };
+            list('additions', (power ? limit : []).concat(plan.add));
+            list('removals', (power ? [] : limit).concat(plan.remove));
             if (plan.remove.length) {
-                panel.appendChild(el('p', t('removals') + ' · ' + plan.remove.join(', '), 'setup-notice warning'));
-                panel.appendChild(el('p', Homey.__('pair.features.insights_note')));
-                var label = el('label', undefined, 'setup-option');
-                confirm = document.createElement('input'); confirm.type = 'checkbox';
-                label.append(confirm, el('span', t('confirm_remove')));
-                panel.appendChild(label);
-            } else if (!plan.add.length && power === null) panel.appendChild(el('p', t('no_features')));
-            var save = button(t(plan.unchanged && power === null ? 'done' : 'save_changes'), function () {
+                panel.appendChild(footnote(t('remove_note')));
+            } else if (!plan.add.length && power === null) panel.appendChild(footnote(t('no_features')));
+            var save = button(t(plan.remove.length ? 'remove_save' : plan.unchanged && power === null ? 'done' : 'save_changes'), function () {
                 busy(save, async function () {
                     try {
-                        await options.commit(Object.assign({}, draft, {token: plan.token, confirmRemoval: !!confirm?.checked}));
+                        await options.commit(Object.assign({}, draft, {token: plan.token, confirmRemoval: plan.remove.length > 0}));
                     } catch (err) {
                         // A partial apply can change the next plan. Never replay a stale confirmation.
                         save.remove();
@@ -737,10 +735,7 @@ function NibeSetup(options) {
                     }
                 });
             }, true);
-            if (confirm) {
-                save.disabled = true;
-                confirm.onchange = function () { save.disabled = !confirm.checked; };
-            }
+            if (plan.remove.length) save.classList.add('is-danger');
             shell.appendChild(save);
         });
     }
