@@ -15,7 +15,21 @@ export interface Announcement {
 }
 
 // Opt in deliberately at release time. Keep only the latest announcement, never a backlog.
-export const CURRENT_ANNOUNCEMENT: Announcement | null = null;
+export const CURRENT_ANNOUNCEMENT: Announcement | null = {
+    id: '1.6.4-power-limit',
+    snippets: [{
+        driverIds: ['nibe_s'],
+        roles: ['main'],
+        text: {
+            en: 'You can now limit how much power your heat pump uses, for example when electricity is expensive. Run Repair on your Nibe Main device and select Power limit, then set it from Flows.',
+            sv: 'Nu kan du begränsa hur mycket effekt värmepumpen använder, till exempel när elen är dyr. Kör Reparera på din Nibe Main-enhet och välj Effektbegränsning. Ställ sedan in den från Flöden.',
+            de: 'Du kannst jetzt begrenzen, wie viel Leistung deine Wärmepumpe aufnimmt, zum Beispiel wenn Strom teuer ist. Führe Reparieren auf deinem Nibe-Main-Gerät aus und wähle Leistungsbegrenzung. Danach stellst du sie über Flows ein.',
+            nl: 'Je kunt nu begrenzen hoeveel vermogen je warmtepomp gebruikt, bijvoorbeeld als stroom duur is. Voer Repareren uit op je Nibe Main-apparaat en kies Vermogensbegrenzing. Daarna stel je die in via Flows.',
+            no: 'Nå kan du begrense hvor mye effekt varmepumpen bruker, for eksempel når strømmen er dyr. Kjør Reparer på Nibe Main-enheten din og velg Effektbegrensning. Deretter stiller du den inn fra Flows.',
+            da: 'Nu kan du begrænse, hvor meget effekt varmepumpen bruger, for eksempel når strømmen er dyr. Kør Reparer på din Nibe Main-enhed, og vælg Effektbegrænsning. Derefter indstiller du den fra Flows.'
+        }
+    }]
+};
 export const ANNOUNCEMENT_SETTING = 'releaseAnnouncementsHandled';
 
 type Device = {driverId: string; role: string};

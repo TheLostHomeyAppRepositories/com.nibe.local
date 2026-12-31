@@ -32,6 +32,14 @@ Notification errors are logged and retry on the next app start. Delivery and set
 an atomic transaction: a crash after Homey accepts a notification but before its ID is saved can repeat it.
 This is a timeline entry; phone push behavior follows Homey's notification settings.
 
+## Announcement in 1.6.4
+
+`1.6.4-power-limit` has one snippet, for S-series Main: the power limit has to be selected in Repair
+before its Flow cards work. The app cannot tell which heat pumps offer it before Repair has run, so
+every S-series Main owner gets it. The New marks, clearer Flow names and usage data are in the changelog.
+
+You can now limit how much power your heat pump uses, for example when electricity is expensive. Run Repair on your Nibe Main device and select Power limit, then set it from Flows.
+
 ## 1.6.3
 
 No Timeline message is active. The changelog covers pairing and Repair, the refactor, address
