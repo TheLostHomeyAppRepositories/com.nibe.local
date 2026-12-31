@@ -578,11 +578,8 @@ export const registers: Register[] = [
     // whatsinabyte/nibe-smo-mqtt-bridge. Any other number shows no level.
     {address:  850, name: "spa_cooling_level_NIBE.h850_spa_cooling_level",     direction: Dir.Out, group: "cooling",    picker: true, pickerValues: [0, 2, 6, 8], follows: "spa_influence_NIBE.h850_spa_cooling_influence", since: "1.6.5", // Prisanpassning kyla, läge
      info: {en: "How far the electricity price may move cooling", sv: "Hur mycket elpriset får flytta kylan"}},
-    // Why the setpoint above may appear to do nothing. On zone firmware this reads 0 and room
-    // control runs through the zones; on older firmware it is what enables room-sensor
-    // regulation at all. Read-only either way — writing it is the legacy path.
-    {address:  202, name: "boolean_NIBE.h202_use_room_sensor",                direction: Dir.Out, group: "heating",    bool: true, noAction: true, // Använd rumsgivare klimatsystem 1
-     info: {en: "Whether room sensor regulation is switched on for climate system 1", sv: "Om rumsgivarreglering är påslagen för klimatsystem 1"}},
+    // Not here: 202 "Use room sensor climate system 1". An S1155 on zone software reads 1 there with
+    // room control off (2978 reads 0). Removed in 1.6.6; read 2978 for room control.
     // Menu 2.1 "More hot water". Nibe's Modbus manual (M12676EN) omits 697 entirely, and the
     // S1155 manual describes menu 2.1 as a fixed list ("Setting range: 3, 6 and 12 hours, as well
     // as the modes 'Off' and 'One-time increase'"), which makes it look like an enum. It isn't.

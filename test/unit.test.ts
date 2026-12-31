@@ -1323,18 +1323,18 @@ test('a noAction register is never offered as something a Flow can write', () =>
     // The real predicates lib/driver.ts binds to the cards, not copies of them. This test used
     // to re-declare its own pair, which meant changing the shipped predicate left it green — the
     // one thing a test of a predicate must not do. The bool cards originally checked only
-    // writeOnly, which would have put "Room sensor regulation active" — a legacy register the
-    // app reads for context and must never write — into enable/disable Flows.
+    // writeOnly, which would have put a register the app reads for context and must never write
+    // into enable/disable Flows.
     const {numericAction, boolAction} = flowPredicates;
 
     for (const register of registers.filter((r) => r.noAction)) {
         assert.ok(!numericAction(register), `${register.name} is writable via set_numeric_value`);
         assert.ok(!boolAction(register), `${register.name} is writable via enable/disable_feature`);
     }
+});
 
-    // The read-side condition card is deliberately unaffected: asking whether the flag is on is
-    // exactly what it is exposed for.
-    assert.ok(flowPredicates.boolState(sProfile.registerByName['boolean_NIBE.h202_use_room_sensor']));
+test('room control is never read from 202, which reads on with room control off', () => {
+    assert.ok(!registers.some((r) => r.address === 202 && r.direction === Dir.Out));
 });
 
 test('immersion heater wording is used consistently, and not on the master permits', () => {

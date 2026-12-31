@@ -44,6 +44,9 @@ This repository is public: nothing about a particular home, its people or its ne
   what the heat pump has and the device lacks, and goes away when Repair is saved after a scan. (2026-12-31)
 - **Advanced readings are off until chosen.** Readings most owners have no use for are listed under Show advanced in
   Repair, never in pairing, and only when the scan found them. Repair shows the value the scan read. (2026-12-31)
+- **Room sensor regulation active (register 202) is removed.** It read on while room control was off on an S1155
+  with zones. Room control is read from 2978. Mention the removal in the changelog: a Flow that checks it no longer
+  finds it on. (2026-12-31)
 - **Every release checks NIBE's register lists and release notes** with `npm run check:nibe`, and changes that fail
   on a device are counted by kind, so a renamed or changed setting shows up before an owner writes in. (2026-12-31)
 - **Smart Price Adaption uses the heat pump's own level names.** The device shows the names; Flow cards take a number,

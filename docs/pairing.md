@@ -88,7 +88,7 @@ Indoor temperature is the example, and the reason this exists:
 | 26 | Roomsensor 1-1 — one individual wired sensor, not a system average |
 
 **Nibe's CSV calls 116 "(BT50)" and that is legacy wording, not a fact.** The maintainer's S1155 has no wired
-room sensor at all — 26/25/24 all answer with a Modbus exception and "Use room sensor CS1" reads 0 — yet 116
+room sensor at all — 26/25/24 all answer with a Modbus exception — yet 116
 reports a real, independently moving value, because it comes from the wireless room unit assigned to the zone.
 Native-source labels distinguish climate-system averages from individual sensors. The external-sensor setup explicitly names BT50, whose effective reading is input 26.
 

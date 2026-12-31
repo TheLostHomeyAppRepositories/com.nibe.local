@@ -75,7 +75,6 @@
     "measure_degree_minutes_NIBE.h11_degree_minutes",
     "measure_degree_minutes_NIBE.h97_dm_start_compressor",
     "measure_degree_minutes_NIBE.h679_dm_diff_start_addition",
-    "boolean_NIBE.h202_use_room_sensor",
     "boolean_NIBE.h844_spa_heating_activated",
     "spa_heating_level_NIBE.h844_spa_heating_level",
     "spa_heating_influence_NIBE.h845_spa_heating_influence",
@@ -842,19 +841,6 @@
         "da": "Ønsket indetemperatur"
       },
       "step": 0.5
-    },
-    "boolean_NIBE.h202_use_room_sensor": {
-      "uiComponent": null,
-      "insights": false,
-      "setable": false,
-      "title": {
-        "en": "Room sensor regulation active",
-        "sv": "Rumsgivarreglering aktiv",
-        "de": "Raumfühlerregelung aktiv",
-        "nl": "Ruimtevoelerregeling actief",
-        "no": "Romfølerregulering aktiv",
-        "da": "Rumfølerregulering aktiv"
-      }
     },
     "measure_temperature.i27_pool": {
       "title": {
