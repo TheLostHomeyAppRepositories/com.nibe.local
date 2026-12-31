@@ -189,9 +189,10 @@ maps one Nibe Modbus register to one Homey capability:
   registers, e.g. address `26` and `30`, `56`, `92`, `109`, `5351`, intentionally appear twice in the table:
   once as a `measure_*`/`onoff` capability and once as a picker-style capability).
 - `min`/`max` — valid range enforced when writing via the `set_numeric_value` flow action.
-- `advanced` — a reading most owners have no use for: off until chosen under Show advanced in Repair, and
-  never part of pairing. `foundWith` names a register that has to be found first, for one that answers 0 on
-  models without the part.
+- `advanced` — a reading or setting most owners have no use for: off until chosen under Show advanced in
+  Repair, and never part of pairing. A device that already carries one keeps it (`keepInstalled()`); a reading
+  added later is hidden on the device and kept in Insights (`insightsOnly()`). `foundWith` names a register that
+  has to be found first, for one that answers 0 on models without the part.
 - `noAction` — register is read/displayed but excluded from the generic `set_numeric_value` flow action.
 
 Capability *names* generally follow the convention `<capability_type>.<i|h><register_address>_<description>` — `i`

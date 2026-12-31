@@ -124,9 +124,11 @@ function renderSources(register, parent) {
 }
 
 // An advanced reading is listed when the scan found it or it is selected already. Without a scan
-// nothing is known, so all of them can be chosen.
+// nothing is known, so all of them can be chosen. The scan cannot vouch for a manual-only one, so it is
+// listed where the rest of its feature has data.
 function listed(group, register) {
     return !register.advanced || !detection || registerChecked(group, register, false)
+        || (register.manualOnly && !withoutEvidence(group))
         || !!(detection.samples && detection.samples[register.name] && detection.samples[register.name].read);
 }
 
@@ -134,11 +136,14 @@ function advancedIn(group) {
     return group.registers.filter(function (r) { return r.advanced && listed(group, r); });
 }
 
-// Detection ran and nothing in this group answered.
-function withoutData(group) {
-    if (advancedIn(group).length) return false;
+function withoutEvidence(group) {
     var found = detection && detection.recommendations && detection.recommendations[group.id];
     return !!found && (found.evidence === 'none' || found.evidence === 'unsupported');
+}
+
+// Detection ran and nothing in this group answered.
+function withoutData(group) {
+    return !advancedIn(group).length && withoutEvidence(group);
 }
 
 function caption(text, className) {
@@ -190,8 +195,9 @@ function powerLimitRow() {
 
 // Shown only when there is something to show. The number is what the scan found, selected or not.
 function advancedSwitch(changed) {
-    var count = context.groups.reduce(function (sum, group) { return sum + advancedIn(group).length; }, 0);
-    if (!count) return null;
+    var all = context.groups.reduce(function (list, group) { return list.concat(advancedIn(group)); }, []);
+    if (!all.length) return null;
+    var count = all.filter(function (r) { return !r.manualOnly; }).length;
     var label = document.createElement('label');
     label.className = 'advanced-switch';
     var text = document.createElement('span');
@@ -200,8 +206,7 @@ function advancedSwitch(changed) {
     title.className = 'register-title';
     title.textContent = Homey.__('pair.features.show_advanced');
     text.appendChild(title);
-    if (detection) text.appendChild(caption(count === 1 ? Homey.__('pair.features.advanced_found_one')
-        : Homey.__('pair.features.advanced_found', {count: count}), 'register-desc'));
+    if (detection && count) text.appendChild(caption(Homey.__('pair.features.advanced_found', {count: count}), 'register-desc'));
     var toggle = document.createElement('input');
     toggle.type = 'checkbox';
     toggle.id = 'show-advanced';
@@ -264,8 +269,11 @@ function render() {
         details.className = 'registers';
         var extra = advancedIn(group);
         var divider = caption(Homey.__('pair.features.advanced'), 'advanced-divider');
+        // One already on the device keeps its place there.
+        var hint = extra.some(function (r) { return r.insightsOnly && !context.installed?.includes(r.name); })
+            && caption(Homey.__('pair.features.insights_only'), 'register-desc advanced-hint');
         group.registers.filter(function (r) { return !r.advanced; }).concat(extra).forEach(function (register) {
-            if (register === extra[0]) details.appendChild(divider);
+            if (register === extra[0]) details.append(divider, hint || '');
             // A retired register (Heating's old room sensor rows) is shown only while it is on,
             // so it can be switched off; it is never offered again.
             var overrides = context.selection && context.selection.overrides;
@@ -334,6 +342,7 @@ function render() {
                 row.classList.toggle('advanced-first', b === first);
             });
             divider.hidden = !first;
+            if (hint) hint.hidden = !showAdvanced;
             extraCount.hidden = !showAdvanced;
         }
         refreshers.push(refresh);

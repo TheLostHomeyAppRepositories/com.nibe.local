@@ -303,11 +303,11 @@ export function recommendGroups(profile: ModelProfile, probes: ProbeSamples): Re
 
     const recommendations: Recommendations = {};
     for (const groupId of groupIds) {
-        // An opt-in or advanced register is an optional extra of a function, never the evidence that the
+        // An opt-in register is an optional extra of a function, never the evidence that the
         // function exists: an address a model does not document can still answer, and a moving
         // value there would otherwise switch the whole group on.
         const groupProbes = profile.registers
-            .filter((register) => register.group === groupId && !register.optIn && !register.advanced)
+            .filter((register) => register.group === groupId && !register.optIn)
             .map((register) => probes[register.name]);
         // A group with no registers has nothing to detect: leave it out of the
         // recommendations entirely so callers fall back to their "enabled" default.

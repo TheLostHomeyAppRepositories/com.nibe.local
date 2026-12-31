@@ -42,6 +42,18 @@ export function unsupportedExtras(profile: ModelProfile, role: Role, samples: Sa
         .filter(name => name !== HEAT_RECOVERY_CAPABILITY && support[name] === false);
 }
 
+// A register that became advanced is off without a choice of its own, so a device that carries one gets
+// that choice stored: an update must not remove a reading, or its Insights history. A device paired or
+// saved in Repair since then carries only the ones its owner chose. No stored selection means
+// everything is on, which stays true for the rest.
+export function keepInstalled(profile: ModelProfile, stored: Selection | null, installed: string[]): Selection | null {
+    const kept = profile.registers.filter(r => r.advanced && installed.includes(r.name)
+        && stored?.overrides?.[r.name] !== true);
+    if (!kept.length) return stored;
+    const base = stored ?? {groups: Object.fromEntries(groupIds.map(id => [id, true])), overrides: {}};
+    return {...base, overrides: {...base.overrides, ...Object.fromEntries(kept.map(r => [r.name, true]))}};
+}
+
 // Startup has no new detection evidence. Preserve unknown fields, existing
 // volumes, legacy group defaults and the original object on a no-op migration.
 function restore(profile: ModelProfile, role: Role, input: Restore): Selection {

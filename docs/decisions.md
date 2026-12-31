@@ -42,8 +42,13 @@ This repository is public: nothing about a particular home, its people or its ne
   (2026-12-31)
 - **Repair marks new features.** A register added after 1.0 carries the version that first had it. The mark shows only
   what the heat pump has and the device lacks, and goes away when Repair is saved after a scan. (2026-12-31)
-- **Advanced readings are off until chosen.** Readings most owners have no use for are listed under Show advanced in
-  Repair, never in pairing, and only when the scan found them. Repair shows the value the scan read. (2026-12-31)
+- **Advanced readings and settings are off until chosen.** What most owners have no use for is listed under Show
+  advanced in Repair, never in pairing, and only when the scan found it. Repair shows the value the scan read. The
+  hot water start and stop temperatures stay standard, since price Flows use them. (2026-12-31)
+- **A reading that becomes advanced stays on the devices that have it**, where it was. The split decides only what a
+  new pairing starts with. (2026-12-31)
+- **An advanced reading added in Repair shows in Insights, not on the device.** Settings stay on the device.
+  (2026-12-31)
 - **Room sensor regulation active (register 202) is removed.** It read on while room control was off on an S1155
   with zones. Room control is read from 2978. Mention the removal in the changelog: a Flow that checks it no longer
   finds it on. (2026-12-31)

@@ -42,7 +42,7 @@ function device() {
     const store = new Map<string, any>();
     Object.assign(d, {
         profile: sProfile, role: 'hotwater',
-        hasCapability: () => true,
+        hasCapability: () => true, getCapabilities: () => [],
         getCapabilityValue: (name: string) => caps.get(name),
         setCapabilityValue: async (name: string, value: any) => { caps.set(name, value); },
         getStoreValue: (name: string) => store.get(name),
@@ -1718,7 +1718,7 @@ async function repairSession(role: string) {
 
 test('Repair binds one confirmation to the reviewed device, choices and actual removal list', async () => {
     const {handlers, installed, applied, store, settings} = await repairSession('pool');
-    const key = 'status_NIBE.i1828_pool_circulation';
+    const key = 'measure_temperature.i27_pool';
     installed.push(key);
     const groups = {pool: true, energy: true};
     store.set('selection', {groups, overrides: {}});
@@ -1744,7 +1744,7 @@ test('Repair binds one confirmation to the reviewed device, choices and actual r
 test('Repair marks what came after the last saved version and is not on the device, until it is saved', async () => {
     const {handlers, installed, store, d, driver} = await repairSession('main');
     d.hasCapability = (name: string) => installed.includes(name);
-    driver.homey.manifest = {version: '1.6.4'};
+    driver.homey.manifest = {version: '1.6.6'};
     const marked = async () => {
         const context = await handlers.get_context();
         return [...context.groups.flatMap((g: any) => g.registers).filter((r: any) => r.isNew).map((r: any) => r.name),
@@ -1756,7 +1756,7 @@ test('Repair marks what came after the last saved version and is not on the devi
     assert.ok(all.includes('measure_temperature.i42_ers_supply_air') && all.includes('power limit'));
     assert.equal(all.includes('target_percentage_NIBE.h997_humidity_setpoint'), false, 'a scan cannot tell');
     store.set('featuresSeen', '1.6.3');
-    assert.deepEqual(await marked(), ['power limit']);
+    assert.deepEqual(await marked(), ['status_NIBE.i1805_defrosting', 'power limit']);
     const draft = {groups: {energy: true}, overrides: {}};
     const save = async () => {
         const {token} = await handlers.preview_selection(draft);
@@ -1769,7 +1769,7 @@ test('Repair marks what came after the last saved version and is not on the devi
     await handlers.start_detection();
     await nextTurn();
     await save();
-    assert.equal(store.get('featuresSeen'), '1.6.4');
+    assert.equal(store.get('featuresSeen'), '1.6.6');
     assert.deepEqual(await marked(), []);
 });
 

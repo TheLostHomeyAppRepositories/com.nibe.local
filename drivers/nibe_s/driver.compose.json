@@ -658,6 +658,7 @@
       }
     },
     "fuse_NIBE.h103_fuse": {
+      "insights": false,
       "title": {
         "en": "Fuse incoming",
         "sv": "Inkommande säkring",

@@ -764,6 +764,7 @@ html.is-dark .feature-new { background: #2fa866; color: #06210f; }
 #nibe-repair-setup .advanced-divider { display: flex; align-items: center; gap: .7em; margin: 1.1em 0 .3em; font-size: .87em;
     font-weight: 600; opacity: .75; }
 #nibe-repair-setup .register-label.advanced-first { border-top: 0; }
+#nibe-repair-setup .advanced-hint { margin: 0 0 .5em; font-size: .87em; line-height: 1.4; opacity: .7; }
 .advanced-divider::after { content: ""; flex: 1; height: 1px; background: currentColor; opacity: .3; }
 @media (prefers-reduced-motion: reduce) { .advanced-switch > input[type=checkbox], .advanced-switch > input[type=checkbox]::after { transition: none; } }
 

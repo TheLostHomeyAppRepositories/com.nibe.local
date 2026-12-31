@@ -12,10 +12,10 @@ import {performance} from 'node:perf_hooks';
 import {editingPump, finishPumpEdits, recoverPumpEdit} from './pump-settings';
 import {analyticsConsent, setAnalyticsConsent, track} from './analytics';
 import {
-    Dir, Register, Selection, encodeRegisterValue, toNumericValue, enumLabel, isPollable, isUnavailableRaw,
+    Dir, Register, Selection, encodeRegisterValue, toNumericValue, enumLabel, insightsOnly, isPollable, isUnavailableRaw,
     resolvedAddress, signedValue, withResolvedAddresses
 } from './registers';
-import {resolveSetup} from './pump-setup';
+import {keepInstalled, resolveSetup} from './pump-setup';
 import {
     ACTIVE_POWER_CAPABILITY, ALARM_ACTIVE_CAPABILITY, ALARM_TEXT_CAPABILITY,
     FUNCTION_COP_CAPABILITY, HEAT_RECOVERY_CAPABILITY, HOTWATER_VOLUME_CAPABILITY, METER_CAPABILITY,
@@ -304,6 +304,19 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         return (this.profile.compose.capabilitiesOptions as any)[name];
     }
 
+    // One that was on the device before it became advanced stays visible: what the device shows now decides.
+    private registerOptions(register: Register, adding: boolean): any {
+        const options = this.options(register.name);
+        if (!insightsOnly(register, options)) return options;
+        let shown = !adding;
+        if (shown) {
+            try {
+                shown = this.getCapabilityOptions(register.name)?.uiComponent !== null;
+            } catch { /* no options stored yet */ }
+        }
+        return shown ? options : {...options, uiComponent: null};
+    }
+
     private getSelection(): Selection | null {
         return (this.getStoreValue('selection') ?? null) as Selection | null;
     }
@@ -316,8 +329,8 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
 
     private async restoreStoredSetup() {
         const stored = this.getSelection();
-        if (!stored) return;
-        const next = resolveSetup(this.profile, this.role, {mode: 'restore', stored});
+        const next = keepInstalled(this.profile,
+            stored && resolveSetup(this.profile, this.role, {mode: 'restore', stored}), this.getCapabilities());
         if (next !== stored) await this.setStoreValue('selection', next).catch(this.error);
     }
 
@@ -1010,11 +1023,12 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         }
 
         for (const register of roleRegs) {
-            if (!this.hasCapability(register.name)) {
+            const adding = !this.hasCapability(register.name);
+            if (adding) {
                 this.debug(`Adding capability ${register.name}`);
                 await this.addCapability(register.name).catch(note(register.name, 'add'));
             }
-            await this.ensureCapabilityOptions(register.name, this.options(register.name))
+            await this.ensureCapabilityOptions(register.name, this.registerOptions(register, adding))
                 .catch(note(register.name, 'set options on'));
         }
         for (const extra of extras) {

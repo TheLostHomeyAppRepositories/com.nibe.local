@@ -4,20 +4,21 @@ import {readFileSync} from 'node:fs';
 import Module from 'node:module';
 import {sProfile} from '../drivers/nibe_s/profile';
 import {capabilitySyncPlan} from '../lib/roles';
-import {addedAfter} from '../lib/registers';
+import {addedAfter, insightsOnly} from '../lib/registers';
 import {buildDetectionResult} from '../lib/detection';
-import {resolveSetup} from '../lib/pump-setup';
+import {keepInstalled, resolveSetup} from '../lib/pump-setup';
 const {JSDOM} = require('jsdom');
 // The real driver, with only the Homey runtime boundary replaced, so a test can hand the view
 // what pairing actually sends it.
 const loader = Module as any;
 const originalLoad = loader._load;
-let DriverClass: any;
+let DriverClass: any, DeviceClass: any;
 try {
     loader._load = function (id: string, ...args: any[]) {
         return id === 'homey' ? {Device: class {}, Driver: class {}} : originalLoad.call(this, id, ...args);
     };
     DriverClass = require('../lib/driver').NibePumpDriver;
+    DeviceClass = require('../lib/device').NibePumpDevice;
 } finally {
     loader._load = originalLoad;
 }
@@ -298,15 +299,14 @@ test('skipping detection pairs each device with everything its role carries', ()
     f.dom.window.close();
 });
 
-// Detection found an ERS: all four air temperatures and both fans answer. The pairing view rebuilds
+// Detection found an ERS: all four air temperatures answer. The pairing view rebuilds
 // the selection from its checkboxes, and an opt-in register is off without an explicit "on", so the
 // rebuilt selection has to carry the ones detection read or the device's first init removes them.
 test('pairing keeps the opt-in sensors detection read, and the ERS efficiency rides them', () => {
     const driver = new DriverClass();
     Object.assign(driver, {profile: sProfile, getDevices: () => [], log: () => {}, error: () => {},
         homey: {__: (key: string) => key, i18n: {getLanguage: () => 'en'}}});
-    const ers = ['measure_temperature.i42_ers_supply_air', 'measure_temperature.i107_ers_outdoor_air',
-        'measure_percentage_NIBE.i2251_ers_extract_fan', 'measure_percentage_NIBE.i2252_ers_supply_fan'];
+    const ers = ['measure_temperature.i42_ers_supply_air', 'measure_temperature.i107_ers_outdoor_air'];
     const samples: Record<string, any> = {};
     for (const register of sProfile.registers)
         samples[register.name] = {read: !register.optIn || ers.includes(register.name), moved: false, value: 20};
@@ -778,7 +778,7 @@ const shown = (f: any, name: string) => { const row = f.$(`input[data-register="
 test('Repair offers the advanced readings it found behind a switch, none of them selected', async t => {
     const f = fixture('repair', 'main', 0, undefined, advancedContext(outdoorUnit));
     t.after(() => f.dom.window.close());
-    assert.match(f.$('.advanced-switch').textContent, /Show advanced6 readings found on your heat pump/);
+    assert.match(f.$('.advanced-switch').textContent, /Show advanced9 found on your heat pump/);
     assert.deepEqual(advancedNames.filter(name => shown(f, name)), []);
     f.$('#show-advanced').click();
     assert.deepEqual(advancedNames.filter(name => shown(f, name)), advancedNames);
@@ -788,6 +788,10 @@ test('Repair offers the advanced readings it found behind a switch, none of them
     assert.match(text('measure_count_NIBE.i401_outdoor_fan'), /520 rpm/);
     assert.match(text('status_NIBE.i1805_defrosting'), /No · /);
     assert.match(text('measure_frequency.i1046_compressor'), /32\.9 Hz · /);
+    assert.equal(f.$('input[data-register="status_NIBE.i1805_defrosting"]').checked, true, 'an outdoor unit defrosts');
+    const hint = f.$('[data-group="diagnostics"]').closest('.feature-group').querySelector('.advanced-hint');
+    assert.match(hint.textContent, /show in Insights/);
+    assert.equal(hint.hidden, false);
 
     const [chosen] = advancedNames;
     f.$(`input[data-register="${chosen}"]`).click();
@@ -822,7 +826,7 @@ test('a ground-source heat pump is offered no outdoor unit readings, and an empt
     t.after(() => f.dom.window.close());
     f.$('#show-advanced').click();
     assert.deepEqual(advancedNames.filter(name => shown(f, name)), ['measure_frequency.i140_requested_compressor']);
-    assert.match(f.$('.advanced-switch').textContent, /1 reading found/);
+    assert.match(f.$('.advanced-switch').textContent, /1 found/);
     const none = fixture('repair', 'main', 0, undefined, advancedContext({1046: 32.9}));
     t.after(() => none.dom.window.close());
     assert.equal(none.$('.advanced-switch'), null);
@@ -851,6 +855,52 @@ test('advanced readings are never part of pairing, and only their own choice tur
             choices: {groups: {...paired.groups, [mine.group]: false}, overrides: {[mine.name]: true}}});
         assert.deepEqual(wanted(repaired), [mine.name]);
     }
+});
+
+test('an update keeps the advanced readings a device already has, and adds none', () => {
+    const had = ['measure_temperature.i13_discharge', 'fuse_NIBE.h103_fuse', 'measure_temperature.i10_source_in'];
+    const wanted = (selection: any) => capabilitySyncPlan(sProfile, 'main', selection, had);
+    const stored = {groups: {diagnostics: true, electrical: false, groundsource: true}, overrides: {}};
+    const kept = keepInstalled(sProfile, stored, had)!;
+    assert.deepEqual(kept.overrides, {'measure_temperature.i13_discharge': true, 'fuse_NIBE.h103_fuse': true});
+    assert.deepEqual(wanted(kept).toRemove, []);
+    assert.equal(wanted(kept).wanted.includes('measure_temperature.i14_liquid_line'), false);
+    assert.equal(keepInstalled(sProfile, kept, had), kept, 'and stores nothing the next time');
+    // A device from before selections were stored has everything on, and stays that way.
+    const legacy = keepInstalled(sProfile, null, had)!;
+    assert.deepEqual(wanted(legacy).toRemove, []);
+    assert.ok(wanted(legacy).wanted.includes('measure_temperature.i19_return_air'));
+    assert.equal(keepInstalled(sProfile, null, []), null);
+});
+
+test('a reading added from advanced goes to Insights only, and one from before stays on the device', async () => {
+    const d = new DeviceClass();
+    const options: Record<string, any> = {'measure_temperature.i14_liquid_line': {title: {}}};
+    Object.assign(d, {profile: sProfile, role: 'main', log: () => {}, error: () => {}, debug: () => {},
+        getCapabilities: () => Object.keys(options), hasCapability: (name: string) => name in options,
+        addCapability: async (name: string) => { options[name] = {}; },
+        removeCapability: async (name: string) => { delete options[name]; },
+        getCapabilityOptions: (name: string) => options[name],
+        setCapabilityOptions: async (name: string, value: any) => { options[name] = value; },
+        getStoreValue: () => ({groups: {}, overrides: Object.fromEntries(['measure_temperature.i13_discharge',
+            'measure_temperature.i14_liquid_line', 'fuse_NIBE.h103_fuse', 'boolean_NIBE.h4089_bypass_during_heating']
+            .map(name => [name, true]))})});
+    for (let start = 0; start < 2; start++) {
+        await d.syncCapabilities();
+        assert.equal(options['measure_temperature.i13_discharge'].uiComponent, null);
+        assert.equal(options['measure_temperature.i13_discharge'].title.en, 'Discharge (BT14)');
+        assert.notEqual(options['measure_temperature.i14_liquid_line'].uiComponent, null);
+        assert.notEqual(options['fuse_NIBE.h103_fuse'].uiComponent, null, 'no log, so it stays in view');
+    }
+});
+
+test('every reading shown in Insights only has an Insights log', () => {
+    const {capabilities} = JSON.parse(readFileSync('app.json', 'utf8'));
+    const options = sProfile.compose.capabilitiesOptions as any;
+    const hidden = sProfile.registers.filter(r => insightsOnly(r, options[r.name]));
+    assert.ok(hidden.length > 20);
+    for (const {name} of hidden)
+        assert.notEqual(capabilities[name.split('.')[0]]?.insights, false, name);
 });
 
 test('a feature is new when it arrived after the version last saved', () => {
