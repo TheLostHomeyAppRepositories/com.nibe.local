@@ -7,8 +7,9 @@ import {
     BORDER_SHARE, TOP_COOLING_K_PER_H, TopPlateau, cleanTankChoice, dayNumber, learnedInletC, usableLitres
 } from '../lib/hotwater';
 import {sProfile} from '../drivers/nibe_s/profile';
+import {resolveSetup} from '../lib/pump-setup';
 import {
-    HOTWATER_VOLUME_CAPABILITY, allRoles, extraCapabilities, extraCapabilityOptions,
+    HOTWATER_INLET_CAPABILITY, HOTWATER_VOLUME_CAPABILITY, allRoles, capabilitySyncPlan, extraCapabilities, extraCapabilityOptions,
     possibleExtraCapabilities
 } from '../lib/roles';
 
@@ -258,6 +259,22 @@ test('the capability requires a chosen tank', () => {
 test('the superset still lists it, so its options are always prepared', () => {
     assert.ok(possibleExtraCapabilities(sProfile, 'hotwater').includes(HOTWATER_VOLUME_CAPABILITY));
     assert.ok(extraCapabilityOptions('hotwater', HOTWATER_VOLUME_CAPABILITY)?.title);
+});
+
+test('incoming water is advanced: only its own choice adds it, and only with a tank', () => {
+    const picked = {groups: {}, overrides: {}, hotwater: PICKED};
+    const chosen = {[HOTWATER_INLET_CAPABILITY]: true};
+    const has = (selection: any) => capabilitySyncPlan(sProfile, 'hotwater', selection, [])
+        .extras.includes(HOTWATER_INLET_CAPABILITY);
+    assert.equal(has(picked), false);
+    assert.equal(has({...picked, overrides: chosen}), true);
+    assert.equal(has({groups: {}, overrides: chosen}), false, 'nothing to learn from without a tank');
+    const saved = resolveSetup(sProfile, 'hotwater', {mode: 'repair', stored: picked as any, samples: {},
+        choices: {groups: {hotwater: true}, overrides: chosen}} as any);
+    assert.equal(saved.overrides[HOTWATER_INLET_CAPABILITY], true, 'Repair stores the choice');
+    assert.equal(extraCapabilityOptions('hotwater', HOTWATER_INLET_CAPABILITY)?.title?.en, 'Incoming water');
+    for (const role of allRoles)
+        assert.equal(possibleExtraCapabilities(sProfile, role).includes(HOTWATER_INLET_CAPABILITY), role === 'hotwater');
 });
 
 test('the litres estimate lands on the hot water device and nowhere else', () => {

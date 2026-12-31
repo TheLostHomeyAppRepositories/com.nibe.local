@@ -6544,6 +6544,7 @@
         "onoff.h195_enable_hotwater",
         "measure_temperature.i9_hot_water",
         "measure_volume_NIBE.hotwater_estimate",
+        "measure_temperature.hotwater_inlet",
         "measure_temperature.i8_warmwater_top",
         "hotwater_demand_NIBE.h56_hotwater_demand_mode",
         "boolean_NIBE.h697_more_hotwater",

@@ -51,6 +51,8 @@ This repository is public: nothing about a particular home, its people or its ne
   the device and in Insights. A standard setting has a control on the device and a Flow card. An advanced reading
   shows only in Insights, and an advanced setting only has its Flow card. Exceptions carry a reason in
   `dev/readings.mjs`, and [readings.md](readings.md) lists everything. (2026-12-31)
+- **Incoming water is an advanced reading.** The app learns the temperature for the litres estimate either way, and the
+  capability adds its history in Insights. (2026-12-31)
 - **The maintainer answers both for every new capability** before it is added: standard or advanced, and R or R/W. The answers
   are recorded, and a test fails without them. (2026-12-31)
 - **Room sensor regulation active (register 202) is removed.** It read on while room control was off on an S1155

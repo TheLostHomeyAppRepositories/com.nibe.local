@@ -4,7 +4,7 @@ import {cleanTankChoice} from './hotwater';
 import {GroupId, groupIds, isSelectableRegister, migrateSelection, Selection} from './registers';
 import {dropMovedSensors} from './room-sensors';
 import {
-    ENERGY_CAPABILITIES, FUNCTION_COP_CAPABILITY, HEAT_RECOVERY_CAPABILITY, HOTWATER_VOLUME_CAPABILITY,
+    ENERGY_CAPABILITIES, FUNCTION_COP_CAPABILITY, HEAT_RECOVERY_CAPABILITY, HOTWATER_INLET_CAPABILITY, HOTWATER_VOLUME_CAPABILITY,
     TOTAL_COP_CAPABILITY, Role, adoptMovedGroup, extraCapabilitySupport, possibleExtraCapabilities,
     roleGroups, roleRegisters, roomThermostatActive
 } from './roles';
@@ -128,6 +128,7 @@ export function resolveSetup(profile: ModelProfile, role: Role, input: SetupV1):
     for (const name of [...ENERGY_CAPABILITIES, TOTAL_COP_CAPABILITY, FUNCTION_COP_CAPABILITY])
         keep(name, 'energy');
     keep(HOTWATER_VOLUME_CAPABILITY, 'hotwater');
+    keep(HOTWATER_INLET_CAPABILITY, 'hotwater', true);
     const selection: Selection = {groups, overrides};
     if (input.mode === 'repair' && input.indoorActive && role === 'heating') {
         addresses.measure_temperature = 26;

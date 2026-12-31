@@ -755,7 +755,7 @@ test('Repair marks what is new, on its row and its group, only when the heat pum
 });
 
 // The real driver's groups and a scan of a heat pump with an outdoor unit, or of a ground-source one.
-function advancedContext(sampled: Record<number, number>) {
+function advancedContext(sampled: Record<number, number>, role = 'main') {
     const driver = new DriverClass();
     const manifest = JSON.parse(readFileSync('app.json', 'utf8'));
     Object.assign(driver, {profile: sProfile, getDevices: () => [], log: () => {}, error: () => {},
@@ -765,10 +765,10 @@ function advancedContext(sampled: Record<number, number>) {
     const probes = Object.fromEntries(sProfile.registers.map(r => [r.name,
         r.direction === 0 && r.address in sampled ? {reads: 5, moved: true, last: sampled[r.address]} : {reads: 0, moved: false}]));
     const result = buildDetectionResult(sProfile, probes);
-    return {context: {role: 'main', installed: [], groups: driver.groupInfo('main'),
+    return {context: {role, installed: [], groups: driver.groupInfo(role),
         selection: {groups: {alarm: true, diagnostics: true, statistics: true, energy: true}, overrides: {}}},
-        answers: {get_detection: {...result, choices: {}, unsupported: driver.unsupportedCapabilities('main', result),
-            values: driver.foundValues('main', result)}}};
+        answers: {get_detection: {...result, choices: {}, unsupported: driver.unsupportedCapabilities(role, result),
+            values: driver.foundValues(role, result)}}};
 }
 const outdoorUnit = {1046: 32.9, 1100: 1, 13: 61.8, 14: 33, 16: 1.2, 1047: 31.4,
     140: 33, 1805: 0, 401: 520, 1478: 36.9, 1475: 31.7, 1622: -2.6};
@@ -830,6 +830,19 @@ test('a ground-source heat pump is offered no outdoor unit readings, and an empt
     const none = fixture('repair', 'main', 0, undefined, advancedContext({1046: 32.9}));
     t.after(() => none.dom.window.close());
     assert.equal(none.$('.advanced-switch'), null);
+});
+
+test('Repair offers the learned cold water temperature where the scan read what it is learned from', t => {
+    const inlet = 'measure_temperature.hotwater_inlet';
+    const open = (sampled: Record<number, number>) => {
+        const f = fixture('repair', 'hotwater', 0, undefined, advancedContext(sampled, 'hotwater'));
+        t.after(() => f.dom.window.close());
+        f.$('#show-advanced')?.click();
+        return f;
+    };
+    const f = open({8: 50, 9: 40, 1575: 2000});
+    assert.ok(shown(f, inlet) && !f.$(`input[data-register="${inlet}"]`).checked);
+    assert.equal(shown(open({8: 50}), inlet), false);
 });
 
 test('a skipped scan lists every advanced reading without claiming any was found', t => {

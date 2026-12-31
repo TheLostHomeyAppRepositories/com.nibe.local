@@ -125,10 +125,12 @@ function renderSources(register, parent) {
 
 // An advanced reading is listed when the scan found it or it is selected already. Without a scan
 // nothing is known, so all of them can be chosen. The scan cannot vouch for a manual-only one, so it is
-// listed where the rest of its feature has data.
+// listed where the rest of its feature has data. A calculated one has no reading of its own: it is there when
+// the scan read what it is calculated from.
 function listed(group, register) {
     return !register.advanced || !detection || registerChecked(group, register, false)
         || (register.manualOnly && !withoutEvidence(group))
+        || (register.calculated && !unsupported(register))
         || !!(detection.samples && detection.samples[register.name] && detection.samples[register.name].read);
 }
 

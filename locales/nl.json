@@ -168,6 +168,7 @@
       "review_again": "Instellingen gewijzigd. Controleer opnieuw voordat je opslaat.",
       "gateway_check": "Controleer de gatewayverbinding, registeradressering, TCP-poort en Modbus-ID.",
       "tank_detail": "Kies een vat om de resterende liters water van 40 °C te schatten of sla de schatting over.",
+      "inlet_detail": "Temperatuur van het inkomende koude water, geleerd van de onderste vatsensor. Vereist een gekozen vat.",
       "discard_pending": "Opslaan verwijdert de openstaande Homey-sensorinstellingen. Je NIBE-sensor blijft actief.",
       "saved_retry": "Instellingen opgeslagen. Probeer deze functies opnieuw",
       "restart": "Pompinstellingen gewijzigd. Start Repareren opnieuw.",

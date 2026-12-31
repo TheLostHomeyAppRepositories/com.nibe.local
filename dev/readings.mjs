@@ -7,6 +7,7 @@
 import {readFileSync, writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {sProfile} from '../drivers/nibe_s/profile.ts';
+import {ADVANCED_EXTRAS} from '../lib/roles.ts';
 import {groupIds, hiddenOnDevice, isAdjustable, isSelectableRegister} from '../lib/registers.ts';
 
 export const ANSWERS_PATH = 'dev/readings-answers.json';
@@ -33,7 +34,7 @@ export function current() {
         ?? types[name.split('.')[0]]?.setable ?? name.startsWith('target_');
     return Object.fromEntries(sProfile.compose.capabilities.map((name) => {
         const register = sProfile.registerByName[name];
-        return [name, `${register?.advanced ? 'advanced' : 'standard'} ${register ? access(register) : setable(name) ? 'R/W' : 'R'}`];
+        return [name, `${register?.advanced || ADVANCED_EXTRAS.includes(name) ? 'advanced' : 'standard'} ${register ? access(register) : setable(name) ? 'R/W' : 'R'}`];
     }));
 }
 

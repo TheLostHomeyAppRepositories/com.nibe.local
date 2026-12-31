@@ -83,6 +83,7 @@
   "onoff.h195_enable_hotwater": "standard R/W",
   "measure_temperature.i9_hot_water": "standard R",
   "measure_volume_NIBE.hotwater_estimate": "standard R",
+  "measure_temperature.hotwater_inlet": "advanced R",
   "measure_temperature.i8_warmwater_top": "standard R",
   "hotwater_demand_NIBE.h56_hotwater_demand_mode": "standard R/W",
   "boolean_NIBE.h697_more_hotwater": "standard R/W",

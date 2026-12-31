@@ -140,6 +140,15 @@ export const SOLAR_METER_CAPABILITY = "meter_power.solar";
 // "extra". Unlike them it rides the `hotwater` group rather than `energy`, because that is the
 // group its two source sensors live in. See lib/hotwater.ts for what the number means.
 export const HOTWATER_VOLUME_CAPABILITY = "measure_volume_NIBE.hotwater_estimate";
+// The incoming cold water, °C: the lowest the tank's bottom sensor reached over the last weeks
+// (lib/hotwater.ts learnedInletC), one of the estimate's inputs. Blank until learned. A sub-id, so
+// Homey never takes it for the zone temperature.
+export const HOTWATER_INLET_CAPABILITY = "measure_temperature.hotwater_inlet";
+// The tank's derived capabilities, in tile order: they ride the same opt-in and group.
+export const HOTWATER_TANK_CAPABILITIES = [HOTWATER_VOLUME_CAPABILITY, HOTWATER_INLET_CAPABILITY];
+/** Calculated readings that are advanced, as `advanced` is on a register: off until added in Repair,
+ *  and in Insights only. The values themselves do not depend on it. */
+export const ADVANCED_EXTRAS = [HOTWATER_INLET_CAPABILITY];
 
 // Heat recovery efficiency of an ERS, in percent, on Main. Not a Modbus register: worked out from
 // the extract, supply and outdoor air temperatures (lib/heat-recovery.ts). It has no checkbox of
@@ -243,6 +252,7 @@ export function extraCapabilitySupport(
         [TOTAL_COP_CAPABILITY]: totalsOk,
         [FUNCTION_COP_CAPABILITY]: powerOk && !!produced && read(produced),
         [HOTWATER_VOLUME_CAPABILITY]: tankOk,
+        [HOTWATER_INLET_CAPABILITY]: tankOk,
         [HEAT_RECOVERY_CAPABILITY]: role === 'main' && !!profile.heatRecovery
             && heatRecoverySources(profile).every(read)
     };
@@ -294,8 +304,8 @@ function buildExtraCapabilities(
     const tankConfigured = superset
         || (!!selection?.hotwater && typeof selection.hotwater.litres === 'number');
     const tankCaps = role === "hotwater" && profile.hotwaterTank && tankConfigured
-        && hotwaterEnabled(HOTWATER_VOLUME_CAPABILITY)
-        ? [HOTWATER_VOLUME_CAPABILITY]
+        ? HOTWATER_TANK_CAPABILITIES.filter((name) => ADVANCED_EXTRAS.includes(name)
+            ? superset || selection?.overrides?.[name] === true : hotwaterEnabled(name))
         : [];
     // Mirrors ride the selection of the register they copy, not their own: they are the same
     // value, so a user who switched the source off must not still get a dial for it.
@@ -506,6 +516,10 @@ export function extraCapabilityOptions(role: Role, name: string, profile?: Model
         return {title: {en: "Hot water available", sv: "Tillgängligt varmvatten",
                         de: "Verfügbares Warmwasser", nl: "Beschikbaar warmtapwater",
                         no: "Tilgjengelig varmtvann", da: "Tilgængeligt varmt vand"},
+                decimals: 1};
+    if (name === HOTWATER_INLET_CAPABILITY)
+        return {title: {en: "Incoming water", sv: "Inkommande vatten", de: "Zulaufwasser",
+                        nl: "Inkomend water", no: "Innkommende vann", da: "Indgående vand"},
                 decimals: 1};
     if (name === HEAT_RECOVERY_CAPABILITY)
         return {title: {en: "Heat recovery", sv: "Värmeåtervinning", de: "Wärmerückgewinnung",

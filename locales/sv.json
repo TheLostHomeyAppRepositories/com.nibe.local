@@ -168,6 +168,7 @@
       "review_again": "Inställningarna har ändrats. Granska igen innan du sparar.",
       "gateway_check": "Kontrollera gatewayens anslutning, registeradressering, TCP-port och Modbus-ID.",
       "tank_detail": "Välj en beredare för att uppskatta mängden 40 °C vatten som återstår, eller avstå.",
+      "inlet_detail": "Inkommande kallvattentemperatur, inlärd från beredarens nedre givare. Kräver en vald beredare.",
       "discard_pending": "Om du sparar tas den väntande Homey-konfigurationen bort. NIBE-givaren fortsätter styra.",
       "saved_retry": "Inställningarna sparades. Försök igen med dessa funktioner",
       "restart": "Pumpens inställningar har ändrats. Starta om Reparation.",

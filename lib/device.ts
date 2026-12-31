@@ -17,8 +17,8 @@ import {
 } from './registers';
 import {keepInstalled, resolveSetup} from './pump-setup';
 import {
-    ACTIVE_POWER_CAPABILITY, ALARM_ACTIVE_CAPABILITY, ALARM_TEXT_CAPABILITY,
-    FUNCTION_COP_CAPABILITY, HEAT_RECOVERY_CAPABILITY, HOTWATER_VOLUME_CAPABILITY, METER_CAPABILITY,
+    ACTIVE_POWER_CAPABILITY, ADVANCED_EXTRAS, ALARM_ACTIVE_CAPABILITY, ALARM_TEXT_CAPABILITY,
+    FUNCTION_COP_CAPABILITY, HEAT_RECOVERY_CAPABILITY, HOTWATER_INLET_CAPABILITY, HOTWATER_VOLUME_CAPABILITY, METER_CAPABILITY,
     PUMP_ACTIVE_CAPABILITY, Role, SOLAR_METER_CAPABILITY, TOTAL_COP_CAPABILITY,
     capabilitySyncPlan, extraCapabilities, extraCapabilityOptions, functionRoles, heatRecoverySources, mirrorOptions,
     mirrorsForRole, registersForRole, roleClass, roleOf, roleRegisters, deviceClass, roomThermostatActive,
@@ -307,11 +307,14 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
     // One that was on the device before it became advanced stays visible: what the device shows now decides.
     private registerOptions(register: Register, adding: boolean): any {
         const options = this.options(register.name);
-        if (!hiddenOnDevice(register, options)) return options;
+        return hiddenOnDevice(register, options) ? this.hiddenWhenAdded(register.name, options, adding) : options;
+    }
+
+    private hiddenWhenAdded(name: string, options: any, adding: boolean): any {
         let shown = !adding;
         if (shown) {
             try {
-                shown = this.getCapabilityOptions(register.name)?.uiComponent !== null;
+                shown = this.getCapabilityOptions(name)?.uiComponent !== null;
             } catch { /* no options stored yet */ }
         }
         return shown ? options : {...options, uiComponent: null};
@@ -893,6 +896,8 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
             ? this.homey.__('hotwater.tank_setup')
             : `${Math.round(litres)} L`;
         const learned = this.learnedInlet();
+        if (this.hasCapability(HOTWATER_INLET_CAPABILITY) && this.getCapabilityValue(HOTWATER_INLET_CAPABILITY) !== learned)
+            this.setCapabilityValue(HOTWATER_INLET_CAPABILITY, learned).catch(this.error);
         const inlet = learned === null
             ? `${DEFAULT_INLET_C} °C (${this.homey.__('hotwater.inlet_assumed')})`
             : `${learned} °C`;
@@ -1032,11 +1037,14 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
                 .catch(note(register.name, 'set options on'));
         }
         for (const extra of extras) {
-            if (!this.hasCapability(extra)) {
+            const adding = !this.hasCapability(extra);
+            if (adding) {
                 this.debug(`Adding capability ${extra}`);
                 await this.addCapability(extra).catch(note(extra, 'add'));
             }
-            await this.ensureCapabilityOptions(extra, this.extraOptions(extra))
+            const options = this.extraOptions(extra);
+            await this.ensureCapabilityOptions(extra,
+                ADVANCED_EXTRAS.includes(extra) ? this.hiddenWhenAdded(extra, options, adding) : options)
                 .catch(note(extra, 'set options on'));
         }
         if (this.profile.roomThermostat && this.role === 'heating') {

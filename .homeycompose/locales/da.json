@@ -159,6 +159,7 @@
       "review_again": "Indstillingerne er ændret. Gennemgå igen før du gemmer.",
       "gateway_check": "Kontrollér gatewayforbindelse, registeradressering, TCP-port og Modbus-ID.",
       "tank_detail": "Vælg en beholder for at anslå resterende liter vand på 40 °C, eller undlad beregning.",
+      "inlet_detail": "Temperatur på indgående koldt vand, lært fra den nederste beholderføler. Kræver en valgt beholder.",
       "discard_pending": "Når du gemmer, fjernes den afventende Homey-opsætning. NIBE-sensoren styrer fortsat.",
       "saved_retry": "Indstillinger gemt. Prøv disse funktioner igen",
       "restart": "Pumpeindstillingerne er ændret. Start Reparation igen.",

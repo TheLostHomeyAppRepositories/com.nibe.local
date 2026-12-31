@@ -168,6 +168,7 @@
       "review_again": "Settings changed. Review again before saving.",
       "gateway_check": "Check the gateway connection, register addressing, TCP port and Modbus ID.",
       "tank_detail": "Choose a tank to estimate litres of 40 °C water left, or leave the estimate off.",
+      "inlet_detail": "Incoming cold water temperature, learned from the lower tank sensor. Requires a tank.",
       "discard_pending": "Saving will discard the pending Homey sensor setup. Your NIBE sensor stays in control.",
       "saved_retry": "Settings saved. Retry these features",
       "restart": "Pump settings changed. Restart Repair.",

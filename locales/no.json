@@ -168,6 +168,7 @@
       "review_again": "Innstillingene er endret. Se gjennom på nytt før du lagrer.",
       "gateway_check": "Kontroller gatewaytilkobling, registeradressering, TCP-port og Modbus-ID.",
       "tank_detail": "Velg en bereder for å anslå hvor mange liter vann på 40 °C som gjenstår, eller slå av anslaget.",
+      "inlet_detail": "Temperatur på innkommende kaldtvann, lært fra den nedre berederføleren. Krever en valgt bereder.",
       "discard_pending": "Lagring fjerner ventende Homey-sensoroppsett. NIBE-sensoren fortsetter å styre.",
       "saved_retry": "Innstillinger lagret. Prøv disse funksjonene på nytt",
       "restart": "Pumpeinnstillingene er endret. Start Reparasjon på nytt.",

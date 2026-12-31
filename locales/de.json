@@ -168,6 +168,7 @@
       "review_again": "Einstellungen geändert. Vor dem Speichern erneut prüfen.",
       "gateway_check": "Gateway-Verbindung, Registeradressierung, TCP-Port und Modbus-ID prüfen.",
       "tank_detail": "Speicher für die Schätzung des verbleibenden 40 °C warmen Wassers wählen oder Schätzung auslassen.",
+      "inlet_detail": "Temperatur des zulaufenden Kaltwassers, gelernt vom unteren Speicherfühler. Erfordert einen gewählten Speicher.",
       "discard_pending": "Beim Speichern wird die ausstehende Homey-Sensoreinrichtung verworfen. Der NIBE-Sensor bleibt aktiv.",
       "saved_retry": "Einstellungen gespeichert. Diese Funktionen erneut versuchen",
       "restart": "Pumpeneinstellungen geändert. Reparatur neu starten.",

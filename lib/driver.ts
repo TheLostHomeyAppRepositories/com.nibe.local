@@ -14,7 +14,7 @@ import {
 } from './registers';
 import {
     ACTIVE_POWER_CAPABILITY, ENERGY_CAPABILITIES, FUNCTION_COP_CAPABILITY,
-    HEAT_RECOVERY_CAPABILITY, HOTWATER_VOLUME_CAPABILITY, METER_CAPABILITY, possibleExtraCapabilities,
+    ADVANCED_EXTRAS, HEAT_RECOVERY_CAPABILITY, HOTWATER_TANK_CAPABILITIES, HOTWATER_VOLUME_CAPABILITY, METER_CAPABILITY, possibleExtraCapabilities,
     Role, TOTAL_COP_CAPABILITY, allRoles, energyTitle, capabilitySyncPlan, extraCapabilityOptions,
     extraCapabilitySupport, functionRoles, powerTitle, roleGroups, deviceClass,
     roleNames, roleOf, roleRegisters
@@ -341,6 +341,7 @@ export abstract class NibePumpDriver extends Driver {
                     advanced: !!register.advanced,
                     hiddenOnDevice: hiddenOnDevice(register, this.options(register.name)),
                     manualOnly: !!register.manualOnly,
+                    calculated: false,
                     // The scan cannot tell whether the heat pump has a manual-only one, so it is never
                     // marked. "Show advanced" announces the advanced ones.
                     since: register.manualOnly || register.advanced ? undefined : register.since,
@@ -350,19 +351,21 @@ export abstract class NibePumpDriver extends Driver {
             // like any other capability. Without a checkbox the override the setup resolver preserves
             // could never be set in the first place.
             if (id === 'hotwater' && role === 'hotwater' && this.profile.hotwaterTank)
-                entries.push({
-                    name: HOTWATER_VOLUME_CAPABILITY,
-                    title: this.extraDisplayTitle(role, HOTWATER_VOLUME_CAPABILITY, lang),
-                    adjustable: false,
-                    writeOnly: false,
-                    optIn: false,
-                    retired: false,
-                    advanced: false,
-                    hiddenOnDevice: false,
-                    manualOnly: false,
-                    since: '1.2.0',
-                    description: this.homey.__('pair.setup.tank_detail')
-                });
+                for (const name of HOTWATER_TANK_CAPABILITIES)
+                    entries.push({
+                        name,
+                        title: this.extraDisplayTitle(role, name, lang),
+                        adjustable: false,
+                        writeOnly: false,
+                        optIn: false,
+                        retired: false,
+                        advanced: ADVANCED_EXTRAS.includes(name),
+                        hiddenOnDevice: ADVANCED_EXTRAS.includes(name),
+                        manualOnly: false,
+                        calculated: true,
+                        since: ADVANCED_EXTRAS.includes(name) ? undefined : '1.2.0',
+                        description: this.homey.__(name === HOTWATER_VOLUME_CAPABILITY ? 'pair.setup.tank_detail' : 'pair.setup.inlet_detail')
+                    });
             return entries;
         };
         return ids.map((id) => ({
