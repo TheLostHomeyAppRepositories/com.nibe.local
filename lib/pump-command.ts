@@ -47,8 +47,9 @@ export type Receipt = {status: 'acknowledged'} | {status: 'confirmed'; value: un
 export type Failure = 'rejected' | 'superseded' | 'uncertain';
 
 export class CommandError extends Error {
-    // `refused` when the heat pump itself answered no, rather than the app stopping the change.
-    constructor(readonly status: Failure, message: string, readonly refused = false) {
+    // `refused` when the heat pump itself answered no, rather than the app stopping the change. The
+    // Modbus response is kept as well: Autopilot distinguishes an answer from a missing acknowledgement.
+    constructor(readonly status: Failure, message: string, readonly refused = false, readonly code?: number) {
         super(message);
         this.name = 'CommandError';
     }
@@ -67,7 +68,7 @@ export function failureKind(error: unknown): 'refused' | 'not_sent' | 'not_confi
 }
 
 export interface CommandContext {
-    source: 'tile' | 'flow' | 'indoor-feed' | 'priority-reset' | 'setup';
+    source: 'tile' | 'flow' | 'autopilot' | 'indoor-feed' | 'priority-reset' | 'setup';
     setting: string;
     address: number;
 }

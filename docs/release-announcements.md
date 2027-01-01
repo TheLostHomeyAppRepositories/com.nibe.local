@@ -22,7 +22,9 @@ Translate into the app's supported languages before enabling a release message.
 
 ## Delivery
 
-App startup launches delivery in the background, reads Homey's persisted paired-device inventory through the existing Homey API permission without waiting for a live pump connection. Matching snippets are combined into one notification;
+App startup launches delivery in the background. It waits for the app's drivers to start and uses their paired devices,
+not Homey's device list, which leaves them out where the owner has limited the app's devices. No live pump
+connection is needed. If a driver doesn't start within a minute, the next app start tries again. Matching snippets are combined into one notification;
 multiple pumps/devices don't duplicate snippets. A persisted list of handled IDs prevents repeat delivery
 on normal restarts, patches and rollbacks. A snippet with its own `id` is tracked by that ID, the rest
 by the announcement's. Fresh installs and unrelated devices consume the ID silently,
@@ -31,6 +33,14 @@ so adding a device later doesn't produce stale release news. Skipping releases p
 Notification errors are logged and retry on the next app start. Delivery and settings persistence are not
 an atomic transaction: a crash after Homey accepts a notification but before its ID is saved can repeat it.
 This is a timeline entry; phone push behavior follows Homey's notification settings.
+
+## Announcement in 1.9.0
+
+`1.9.0-autopilot` has one snippet, for S-series Heating and Hot Water: Autopilot is off until the owner chooses it
+in Repair. It replaces `1.6.4-power-limit`, which only reached the test channel, so the power limit is in the
+changelog for everyone coming from live 1.6.3.
+
+Autopilot (beta) can now plan your heating and hot water around electricity prices. To turn it on, run Repair on your Nibe Heating or Nibe Hot Water device and choose Autopilot under Smart mode.
 
 ## Announcement in 1.6.4
 

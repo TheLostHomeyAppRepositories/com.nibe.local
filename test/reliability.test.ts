@@ -47,6 +47,7 @@ function device() {
         setCapabilityValue: async (name: string, value: any) => { caps.set(name, value); },
         getStoreValue: (name: string) => store.get(name),
         setStoreValue: async (name: string, value: any) => { store.set(name, value); },
+        unsetStoreValue: async (name: string) => { store.delete(name); },
         setUnavailable: async () => {}, setSettings: async () => {}, getSettings: () => ({}),
         log: () => {}, error: () => {}, noteExternalChange: () => {},
         homey: {__: (key: string) => key, i18n: {getLanguage: () => 'en'}}
@@ -184,7 +185,7 @@ test('picker Flow cards offer the capability\'s own values, translated, and writ
     const demand = get('action:hotwater_demand_NIBE.h56_hotwater_demand_mode.enum');
     const choices = await demand.autocomplete('');
     assert.deepEqual(choices.map((c: any) => c.id), ['0', '1', '2', '4']);
-    assert.equal(choices[0].name, '0 = Klein', 'Dutch title from the manifest');
+    assert.equal(choices[0].name, 'Klein', 'Dutch title from the manifest');
     const writes: [string, any][] = [];
     await demand.run({device: {getName: () => 'Pump', writeRegister: async (r: Register, v: any) => { writes.push([r.name, v]); }},
         mode: choices[3]});
@@ -427,10 +428,16 @@ test('hot water derives once per snapshot and discards missing sensor readings',
     d.tankConfig = () => ({litres: 175, inletC: 10});
     const drops: number[] = [];
     d.fireHotwaterDropped = (_previous: number, litres: number) => drops.push(litres);
+    const told: number[] = [];
+    d.homey = {...d.homey, app: {cardsChanged: (what: string) => { assert.equal(what, 'litres'); told.push(caps.get(HOTWATER_VOLUME_CAPABILITY)); }}};
     const complete = (a: number, b: number) =>
         d.onPollComplete(snapshot([top, lower], new Map([[top, a * 10], [lower, b * 10]])));
     complete(55, 45);
     assert.equal(caps.get(HOTWATER_VOLUME_CAPABILITY), 210);
+    complete(54.9, 45);
+    complete(54.8, 45);
+    assert.deepEqual(told, [], 'the first reading and standing loss are not news to open cards');
+    drops.length = 0;
     complete(54, 46);
     assert.deepEqual(drops, []);
     d.onPollComplete(snapshot([top], new Map([[top, 540]])));
@@ -438,6 +445,8 @@ test('hot water derives once per snapshot and discards missing sensor readings',
     assert.equal(caps.get(FUNCTION_COP_CAPABILITY), null);
     complete(54, 40);
     assert.deepEqual(drops, [], 'recovery must not cross a threshold from an old sample');
+    complete(48, 20);
+    assert.equal(told.at(-1), caps.get(HOTWATER_VOLUME_CAPABILITY), 'hot water used is told at once');
 });
 
 test('power sources reject unavailable, negative, non-finite and partial readings', () => {
@@ -673,7 +682,7 @@ function indoorDevice() {
 test('initial BT50 verification failure leaves a durable retry owner, without claiming confirmed delivery', async (t) => {
     const {d, store, config} = indoorDevice();
     t.after(() => d.feed.stop());
-    d.deliverIndoor = async () => {
+    d.indoorDelivery.deliver = async () => {
         assert.equal(store.get('indoorSensors').state, 'active');
         throw new Error('BT50 has not confirmed');
     };
@@ -687,7 +696,7 @@ test('replacement validation failure keeps the previous sensor selection and exc
     const {d, store, config} = indoorDevice(); t.after(() => d.feed.stop());
     const previous = {...config, state: 'active', sensors: [{deviceId: 'previous', capabilityId: 'measure_temperature'}]};
     store.set('indoorSensors', previous);
-    d.deliverIndoor = async () => { throw new Error('No readback'); };
+    d.indoorDelivery.deliver = async () => { throw new Error('No readback'); };
     await assert.rejects(d.activateIndoor(config), /No readback/);
     assert.deepEqual(store.get('indoorSensors'), previous);
     await assert.rejects(d.writeRegister(sProfile.registerByName['external_temperature.h5987_bt50'], 22), /automatic/);
@@ -712,7 +721,7 @@ test('BT50 activation uses effective input readback and preserves the native sou
 test('simultaneous Heating devices cannot both activate the same pump', async (t) => {
     const first = indoorDevice(); const second = indoorDevice();
     t.after(async () => { await first.d.feed.stop(); await second.d.feed.stop(); });
-    first.d.deliverIndoor = async () => 22;
+    first.d.indoorDelivery.deliver = async () => 22;
     const starting = first.d.activateIndoor(first.config);
     await assert.rejects(second.d.activateIndoor(second.config), /already supplies/);
     await starting;
@@ -755,7 +764,7 @@ test('a briefly failing BT50 feed stays quiet; one that stays down notifies once
     d.homey = {...d.homey, notifications: {createNotification: async (n: any) => { notices.push(n.excerpt); }}};
     d.setWarning = async (message: string) => { warnings.push(message); };
     let fail = true;
-    d.deliverIndoor = async () => { if (fail) throw new Error('Timeout after 10000ms'); };
+    d.indoorDelivery.deliver = async () => { if (fail) throw new Error('Timeout after 10000ms'); };
     const cycle = async () => {
         t.mock.timers.tick(30000);
         for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve));
@@ -941,7 +950,7 @@ function pumpAt(address: string, others: any[] = []) {
     };
     const notices: string[] = [];
     Object.assign(driver, {
-        profile: sProfile, getDevices: () => [...devices, ...others], log: () => {}, error: () => {},
+        id: 'nibe_s', profile: sProfile, getDevices: () => [...devices, ...others], log: () => {}, error: () => {},
         homey: {
             __: (key: string, args?: any) => args ? `${key} ${JSON.stringify(args)}` : key,
             drivers: {getDrivers: () => ({nibe_s: driver})},
@@ -1017,6 +1026,11 @@ test('a device follows its pump to a new address, BT50 ownership included', asyn
         detach: () => attached.push(`detach ${host}`)});
     d.connection = fake('192.168.1.29');
     settings.address = '192.168.1.29';
+    const hotwater = device().d;
+    hotwater.role = 'hotwater';
+    hotwater.getSettings = () => ({address: '192.168.1.29'}); // Homey saves the edited device last
+    let heard = 0;
+    d.round().onCharges(() => heard++);
     store.set('indoorSensors', {state: 'active'});
     await d.feed.start();
     settings.address = '192.168.1.40';
@@ -1024,6 +1038,11 @@ test('a device follows its pump to a new address, BT50 ownership included', asyn
     (PumpConnection as any).get = (host: string) => fake(host);
     try {
         d.reconnectTo('192.168.1.40', '192.168.1.29');
+        hotwater.connection = fake('192.168.1.29');
+        hotwater.reconnectTo('192.168.1.40', '192.168.1.29');
+        attached.splice(2);
+        hotwater.round().setHotwater([{at: 0, minutes: 30}]);
+        assert.equal(heard, 1, 'heating replans around hot water at the new address');
         const other = device().d;
         other.getSettings = () => settings;
         assert.equal(other.feed.manualAllowed(0), false);
@@ -1035,6 +1054,19 @@ test('a device follows its pump to a new address, BT50 ownership included', asyn
         await d.feed.stop();
     }
     assert.deepEqual(attached, ['detach 192.168.1.29', 'attach 192.168.1.40']);
+});
+
+test('a heating warning left on the device by the last run is cleared at start, another one is not', () => {
+    for (const [left, expected] of [[true, 1], [undefined, 0]] as const) {
+        const {d, store} = device();
+        let cleared = 0;
+        Object.assign(d, {role: 'heating', autopilot: {}, unsetWarning: async () => { cleared++; }, showHeatingStatus: async () => {}});
+        if (left) store.set('autopilotFeedWarning', true);
+        d.startHeatingFeed();
+        assert.equal(cleared, expected);
+        assert.equal(store.has('autopilotFeedWarning'), false);
+        d.roundOff();
+    }
 });
 
 test('delivered check compares the counter with the hourly log, skipping partial hours', () => {
@@ -1112,6 +1144,251 @@ test('ventilation hands over from heating to main in either init order, and Repa
     await heating.d.migrateMovedGroups();
     assert.equal(main.store.get('selection').groups.ventilation, false);
     assert.equal(main.store.get('moved.ventilation'), 'set');
+});
+
+test('Heating keeps a moved indoor sensor address when Autopilot adds its registers', () => {
+    const {d, store} = device();
+    d.role = 'heating';
+    store.set('selection', {groups: {heating: true}, overrides: {measure_temperature: true}, addresses: {measure_temperature: 26}});
+    const indoor = d.wantedRegisters().filter((r: Register) => r.name === 'measure_temperature');
+    assert.deepEqual(indoor.map((r: Register) => r.address), [26]);
+});
+
+test('Autopilot heating\'s feed follows heating\'s Smart mode, and owns BT1 while it runs', async () => {
+    const {d, store} = device();
+    d.role = 'heating';
+    const timers: any[] = [];
+    d.getData = () => ({id: 'heat-1'});
+    d.homey = {...d.homey, setTimeout: (fn: any, ms: number) => { timers.push({fn, ms}); return timers.length; }, clearTimeout: () => undefined,
+        flow: {getDeviceTriggerCard: () => ({trigger: async () => undefined})}};
+    const writes: number[] = [];
+    d.connection = {...commandConnection(async (r: Register) => { writes.push(r.address); }), readRegisterRaw: async () => undefined};
+    d.autopilot = {liveInputs: () => undefined, outdoorNow: () => ({localHour: 0, bias: {mean: [], count: []}}),
+        setFeeding: () => undefined, recordLive: () => undefined, houseSummary: () => undefined};
+    d.startHeatingFeed();
+    assert.equal(d.heatingFeed.running, false, 'off by default: nothing scheduled, nothing written');
+    assert.equal(timers.length, 0);
+
+    const bt1 = sProfile.registerByName['external_temperature.h5217_bt1'];
+    await d.writeRegister(bt1, 5);
+    assert.deepEqual(writes, [5217], 'a Flow may write BT1 while the feed is off');
+
+    store.set('smartMode', 'test'); await d.applyAutopilot();
+    assert.equal(d.heatingFeed.running, true, 'a test run runs the planner');
+    store.set('smartMode', 'autopilot'); await d.applyAutopilot();
+    await assert.rejects(d.writeRegister(bt1, 5), /managed by Autopilot heating/);
+
+    store.set('smartMode', 'spa'); await d.applyAutopilot();
+    await new Promise((r) => setImmediate(r));
+    assert.equal(d.heatingFeed.running, false);
+    await d.stopHeatingFeed();
+    assert.equal(d.heatingFeed, null);
+});
+
+/** A pump with Main, Heating and Hot water, and SPA switches read from and written to `spa`. */
+function smartPump() {
+    const {d: main} = device(); const {d: heating, store} = device(); const {d: hotwater, store: hotwaterStore} = device();
+    main.role = 'main'; heating.role = 'heating'; hotwater.role = 'hotwater';
+    const devices = [main, heating, hotwater];
+    const applied: string[] = [];
+    for (const d of devices) {
+        d.getSettings = () => ({address: 'pump-a'});
+        d.getData = () => ({role: d.role});
+        d.driver = {getDevices: () => devices};
+        d.applyAutopilot = async () => { applied.push(d.role); };
+    }
+    hotwater.tankConfig = () => ({litres: 180, inletC: 10});
+    const spa: Record<string, boolean> = {};
+    const written: [string, boolean][] = [];
+    const notes: string[] = [];
+    for (const d of devices) {
+        d.readRegister = async (r: Register) => spa[r.name];
+        d.writeRegister = async (r: Register, v: boolean) => { written.push([r.name, v]); spa[r.name] = v; };
+        d.homey = {...d.homey, notifications: {createNotification: async (n: any) => { notes.push(n.excerpt); }}};
+    }
+    return {main, heating, hotwater, store, hotwaterStore, spa, written, notes, applied};
+}
+const SPA_MASTER = 'boolean_NIBE.h843_spa_activated';
+const SPA_HEATING = 'boolean_NIBE.h844_spa_heating_activated';
+
+test('Smart mode: Autopilot heating only through Verify; SPA turns SPA on; a test run turns SPA heating off', async () => {
+    const p = smartPump();
+    await assert.rejects(p.heating.chooseSmartMode('autopilot'), /autopilot.smart.verify_first/);
+    assert.deepEqual(p.written, []);
+    await p.heating.chooseSmartMode('spa');
+    assert.deepEqual(p.written, [[SPA_MASTER, true], [SPA_HEATING, true]]);
+    assert.equal(p.store.get('smartMode'), 'spa');
+    assert.deepEqual(p.applied.sort(), ['heating', 'hotwater', 'main'], 'every device of the pump applies it');
+    await p.heating.chooseSmartMode('test');
+    assert.deepEqual(p.written.at(-1), [SPA_HEATING, false], 'SPA heating off; the master stays for hot water');
+    assert.equal(p.store.get('smartMode'), 'test');
+});
+
+test('a test run writes nothing when SPA heating is not on: the pump refuses that write with the master off', async () => {
+    const p = smartPump();
+    p.spa[SPA_MASTER] = false;
+    p.heating.writeRegister = async () => { throw new Error('Modbus exception 1: Illegal function'); };
+    for (const d of [p.main, p.hotwater]) d.writeRegister = p.heating.writeRegister;
+    await p.heating.chooseSmartMode('test');
+    assert.equal(p.store.get('smartMode'), 'test');
+});
+
+test('Smart mode for hot water lives on the Hot water device; Main follows it for the day type', async () => {
+    const p = smartPump();
+    await p.hotwater.chooseSmartMode('autopilot');
+    assert.equal(p.hotwaterStore.get('smartMode'), 'autopilot', 'no Verify for hot water');
+    assert.equal(p.main.autopilotMode(), 'live');
+    assert.equal(p.main.capabilitySmartMode(), 'autopilot');
+    assert.equal(p.heating.capabilitySmartMode(), 'off', 'heating keeps its own');
+    p.hotwater.tankConfig = () => ({litres: null, inletC: 10});
+    await assert.rejects(p.hotwater.chooseSmartMode('autopilot'), /no_tank/);
+});
+
+test('hot water Autopilot without hourly prices is refused before anything is written', async () => {
+    const {PriceBook} = await import('../lib/gateway-prices');
+    const info = PriceBook.prototype.info;
+    const choose = async (answer: () => Promise<any>, before?: string) => {
+        PriceBook.prototype.info = answer;
+        const p = smartPump();
+        if (before) p.hotwaterStore.set('smartMode', before);
+        const failed = await p.hotwater.chooseSmartMode('autopilot').then(() => undefined, (e: Error) => e.message);
+        return {failed, written: p.written.length, mode: p.hotwaterStore.get('smartMode')};
+    };
+    try {
+        assert.deepEqual(await choose(async () => ({dynamic: false})), {failed: 'autopilot.energy.no_prices', written: 0, mode: undefined});
+        assert.equal((await choose(async () => ({dynamic: false}), 'autopilot')).failed, undefined, 'one already running is left alone');
+        assert.equal((await choose(async () => { throw new Error('busy'); })).mode, 'autopilot', 'Homey not answering stops no one');
+        assert.equal((await choose(async () => ({dynamic: true}))).mode, 'autopilot');
+    } finally { PriceBook.prototype.info = info; }
+});
+
+test('turning Autopilot on says what happens next, once, when it is known', async () => {
+    const p = smartPump(), h = p.hotwater as any;
+    await h.chooseSmartMode('autopilot');
+    assert.deepEqual(p.notes, [], 'not before its history was looked at');
+    await h.sendStartMessage('hotwater_learning');
+    await h.sendStartMessage('hotwater_learning');
+    assert.deepEqual(p.notes, ['autopilot.start.hotwater_learning']);
+    await h.chooseSmartMode('off'); await h.chooseSmartMode('autopilot');
+    await h.sendStartMessage('hotwater');
+    assert.equal(p.notes.length, 1, 'the first time only');
+    const heat = p.heating as any;
+    p.store.set('smartMode', 'autopilot'); p.store.set('autopilotStartMessage', Date.now());
+    await heat.heatingStarted({expect: 5});
+    assert.equal(p.notes.length, 1, 'earlier readings are still being looked for');
+    p.store.set('autopilotBackfill', {slots: 0});
+    await heat.heatingStarted({expect: 3});
+    assert.equal(p.notes.at(-1), 'autopilot.start.heating');
+});
+
+test('hot water has no Simulated mode: refused when chosen, and a stored one reads as Off', async () => {
+    const p = smartPump();
+    await assert.rejects(p.hotwater.chooseSmartMode('test'), /autopilot.smart.no_simulated/);
+    assert.equal(p.hotwaterStore.get('smartMode'), undefined, 'nothing stored');
+    assert.deepEqual(p.written, [], 'nothing written');
+    p.hotwaterStore.set('smartMode', 'test');
+    assert.equal(p.hotwater.smartMode(), 'off');
+    assert.equal(p.main.autopilotMode(), 'off');
+    // Heating keeps it.
+    p.store.set('smartMode', 'test');
+    assert.equal(p.heating.smartMode(), 'test');
+});
+
+test('leaving live Autopilot heating for Off clears Verify, so it is proved again next time', async () => {
+    const p = smartPump();
+    p.store.set('autopilotHeatingVerified', true); p.store.set('smartMode', 'autopilot');
+    await p.heating.chooseSmartMode('off');
+    assert.equal(p.store.get('autopilotHeatingVerified'), undefined);
+    assert.equal(p.store.get('smartMode'), 'off');
+});
+
+test('the pump stays the truth: SPA turned on elsewhere flips Autopilot to SPA, said once, even with the tile hidden', async () => {
+    const p = smartPump();
+    p.store.set('smartMode', 'autopilot'); p.store.set('autopilotHeatingVerified', true);
+    p.spa[SPA_MASTER] = true;
+    p.heating.hasCapability = () => false;
+    p.heating.publishMirrors = async () => undefined;
+    await p.heating.setValue(sProfile.registerByName[SPA_HEATING], false);
+    p.spa[SPA_HEATING] = true;
+    await p.heating.setValue(sProfile.registerByName[SPA_HEATING], true);
+    await new Promise((r) => setTimeout(r, 10));
+    assert.equal(p.store.get('smartMode'), 'spa');
+    assert.equal(p.store.get('autopilotHeatingVerified'), undefined);
+    assert.deepEqual(p.notes, ['autopilot.smart.spa_took_over.heating']);
+    assert.deepEqual(p.written, [], 'nothing written back to the pump');
+});
+
+
+test('Away aims heating at the Away temperature, whatever the pump reports', async () => {
+    const p = smartPump();
+    const h = p.heating;
+    const caps = new Map<string, any>([['target_temperature', 21.5], ['target_temperature.autopilot_away', 16]]);
+    h.hasCapability = (n: string) => caps.has(n);
+    h.getCapabilityValue = (n: string) => caps.get(n);
+    h.setCapabilityValue = async (n: string, v: any) => { caps.set(n, v); };
+    let dayType: any = {type: 'working', log: [], away: []};
+    h.homey = {...h.homey, settings: {get: (k: string) => (k === 'autopilotDayType' ? dayType : undefined)}};
+    assert.equal(h.heatingTarget(), 21.5);
+    dayType = {type: 'working', log: [], away: [{at: 1, on: true}]};
+    assert.equal(h.heatingTarget(), 16);
+    // The pump reporting its own setpoint again (an S1155 did, four times on 2026-12-23) changes nothing.
+    h.publishMirrors = async () => undefined; h.checkTrigger = () => undefined; h.checkChangedTrigger = () => undefined;
+    await h.setValue(sProfile.registerByName['target_temperature'], 22.5);
+    assert.equal(h.heatingTarget(), 16);
+    caps.set('target_temperature.autopilot_away', null);
+    assert.equal(h.heatingTarget(), 17, 'no Away temperature yet: the default, not 0');
+    dayType = {type: 'working', log: [], away: [{at: 1, on: true}, {at: 2, on: false}]};
+    assert.equal(h.heatingTarget(), 22.5, 'home again: the thermostat as it stands');
+    caps.set('target_temperature', null);
+    assert.ok(Number.isNaN(h.heatingTarget()), 'no reading is not 0 degrees');
+    assert.deepEqual(p.written, []);
+});
+
+test('while Autopilot heats, the thermostat in Homey is the target: the pump\'s own copy is not read back', async () => {
+    const p = smartPump();
+    const h = p.heating;
+    const caps = new Map<string, any>([['target_temperature', 21]]);
+    h.hasCapability = (n: string) => caps.has(n);
+    h.getCapabilityValue = (n: string) => caps.get(n);
+    h.setCapabilityValue = async (n: string, v: any) => { caps.set(n, v); };
+    h.publishMirrors = async () => undefined; h.checkTrigger = () => undefined; h.checkChangedTrigger = () => undefined;
+    const target = sProfile.registerByName['target_temperature'];
+    p.store.set('smartMode', 'autopilot');
+    await h.setValue(target, 22.5);
+    assert.equal(caps.get('target_temperature'), 21);
+    // Set from Homey: the write comes back through here and counts.
+    h.recentWrites.set('target_temperature', {value: 20, at: Date.now()});
+    await h.setValue(target, 20);
+    assert.equal(caps.get('target_temperature'), 20);
+    // No value yet: the pump's is where it starts.
+    h.recentWrites.clear(); caps.set('target_temperature', null);
+    await h.setValue(target, 22.5);
+    assert.equal(caps.get('target_temperature'), 22.5);
+    // Simulated and Off: the pump heats by its own settings, and the thermostat follows it.
+    for (const mode of ['test', 'off', 'spa']) {
+        p.store.set('smartMode', mode); caps.set('target_temperature', 21);
+        await h.setValue(target, 22.5);
+        assert.equal(caps.get('target_temperature'), 22.5, mode);
+    }
+});
+
+test('pool and cooling offer SPA and Off; Autopilot is not selectable yet', async () => {
+    const {d: pool, store} = device();
+    pool.role = 'pool';
+    pool.getSettings = () => ({address: 'pump-a'});
+    pool.driver = {getDevices: () => [pool]};
+    pool.applyAutopilot = async () => undefined;
+    const values: Record<string, any> = {'spa_influence_NIBE.h848_spa_pool_influence': '6', 'boolean_NIBE.h843_spa_activated': true};
+    const written: [string, any][] = [];
+    pool.readRegister = async (r: Register) => values[r.name];
+    pool.writeRegister = async (r: Register, v: any) => { written.push([r.name, v]); values[r.name] = v; };
+    await assert.rejects(pool.chooseSmartMode('autopilot'), /autopilot.smart.soon/);
+    await assert.rejects(pool.chooseSmartMode('test'), /autopilot.smart.soon/);
+    await pool.chooseSmartMode('off');
+    assert.deepEqual(written, [['spa_influence_NIBE.h848_spa_pool_influence', '0']]);
+    assert.equal(store.get('spaPoolInfluence'), 6, 'what the owner had is kept');
+    await pool.chooseSmartMode('spa');
+    assert.deepEqual(written.at(-1), ['spa_influence_NIBE.h848_spa_pool_influence', '6'], 'and comes back with SPA');
 });
 
 test('heat recovery is worked out once per poll, from the readings of that poll', () => {
@@ -1457,7 +1734,8 @@ test('diagnostic-only S counters are off the normal poll while corroboration and
     assert.ok(!normal.includes(2283) && !normal.includes(1585));
     c.debugOn = true;
     const diagnostics = addresses();
-    assert.equal(diagnostics.length - normal.length, 13);
+    // 13 counters, and room control (2978), which only heating with Autopilot asks for otherwise.
+    assert.equal(diagnostics.length - normal.length, 14);
     assert.ok(diagnostics.includes(2283));
     assert.ok(!normal.includes(2019) && !diagnostics.includes(2019), 'passive cooling is sampled only at detection');
 });
@@ -1542,7 +1820,7 @@ test('a queued manual BT50 request expires across a complete indoor feed handove
     const connection = commandConnection(async () => assert.fail('obsolete BT50 request'));
     connection.runCommand = run => gate.then(() => run());
     d.connection = connection;
-    d.deliverIndoor = async () => 22;
+    d.indoorDelivery.deliver = async () => 22;
     const manual = d.writeRegister(sProfile.registerByName['external_temperature.h5987_bt50'], 22);
     await d.activateIndoor(config);
     d.indoorRaw = async () => 0;
@@ -1628,7 +1906,7 @@ test('overlapping alarms persist in order in the device and app histories', asyn
 test('removing a duplicate BT50 configuration cannot release the active owner', async t => {
     const owner = indoorDevice(), duplicate = indoorDevice();
     t.after(async () => { await owner.d.feed.stop(); await duplicate.d.feed.stop(); });
-    owner.d.deliverIndoor = async () => 22;
+    owner.d.indoorDelivery.deliver = async () => 22;
     await owner.d.activateIndoor(owner.config);
     const warnings: string[] = [];
     duplicate.d.setWarning = async (message: string) => { warnings.push(message); };
@@ -1650,7 +1928,7 @@ test('stopping an indoor feed during sensor validation leaves no owner, delivery
     const pending = new Promise<void>(resolve => { release = resolve; });
     const read = d.readIndoorSensors;
     d.readIndoorSensors = async () => { await pending; return read(); };
-    d.deliverIndoor = async () => assert.fail('stopped feed wrote to the pump');
+    d.indoorDelivery.deliver = async () => assert.fail('stopped feed wrote to the pump');
     const attempt = assert.rejects(d.activateIndoor(config), /unavailable/);
     const stopping = d.feed.stop();
     release();
@@ -1875,6 +2153,213 @@ test('restart finds the correct edit owner across drivers after IP reuse, includ
     }
 });
 
+test('pairing binds AP verification to the current session and preserves the hot water setup', async () => {
+    const {driver} = pumpAt('10.0.0.1');
+    driver.homey.i18n = {getLanguage: () => 'en'};
+    driver.homey.settings = {get: () => null, set() {}};
+    const handlers: any = {};
+    await driver.onPair({setHandler: (name: string, fn: any) => { handlers[name] = fn; }});
+    await handlers.ip_address_entered({ipaddress: '10.0.0.1'});
+    const smart = {mode: 'autopilot', verified: true, comfort: 'balanced'};
+    await assert.rejects(handlers.resolve_pairing_device({role: 'heating', smart}), /Verify/);
+    await assert.rejects(handlers.resolve_pairing_device({role: 'hotwater', smart, hotwater: {tankId: 'none'}}));
+    const input = {role: 'hotwater', smart, hotwater: {tankId: 'vpb200'}};
+    const result = await handlers.resolve_pairing_device(input);
+    assert.equal(result.store.selection.hotwater.litres, 175);
+    assert.equal(result.store.pairedSmartMode.mode, 'autopilot');
+    assert.equal(result.store.pairedSmartMode.verified, false);
+    assert.equal(result.store.autopilotHotwaterComfort, 'balanced');
+    await handlers.disconnect();
+    await assert.rejects(handlers.resolve_pairing_device(input), /no longer available/);
+});
+
+test('repair cannot change a different pump or reuse approval after an AP mode change', async () => {
+    const {d, handlers, settings, applied} = await repairSession('heating');
+    let smart = 'off';
+    d.previewCapabilities = () => ({wanted: [], smart});
+    const draft = {groups: {heating: true}};
+    const {token} = await handlers.preview_selection(draft);
+    smart = 'autopilot';
+    await assert.rejects(handlers.selection_done({...draft, token}), /review_again/);
+    assert.deepEqual(applied, []);
+    settings.address = '192.0.2.77';
+    await assert.rejects(handlers.smart_choose({value: 'off'}), /restart/);
+});
+
+function awayPump() {
+    const p = smartPump();
+    const h = p.heating;
+    const caps = new Map<string, any>([['target_temperature', 22.5], ['target_temperature.autopilot_away', 15]]);
+    const errors: any[] = [];
+    let away = false, replans = 0;
+    p.store.set('smartMode', 'autopilot');
+    delete h.writeRegister;
+    Object.assign(h, {
+        hasCapability: (n: string) => caps.has(n), getCapabilityValue: (n: string) => caps.get(n),
+        setCapabilityValue: async (n: string, v: any) => { caps.set(n, v); },
+        setStoreValue: async (n: string, v: any) => { p.store.set(n, v); }, unsetStoreValue: async (n: string) => { p.store.delete(n); },
+        replanHeating: () => { replans++; }, log: () => undefined, error: (...e: any[]) => { errors.push(e); },
+        submitRegister: async (r: Register, v: any) => { p.written.push([r.name, v]); },
+        triggerCapabilityListener: async (n: string, v: any) => { caps.set(n, v); await h.followTarget(); },
+        homey: {...h.homey, __: (k: string) => k, i18n: {getLanguage: () => 'en'}, settings: {get: (k: string) =>
+            (k === 'autopilotDayType' ? {type: 'working', log: [], away: [{at: 1, on: away}]} : undefined)}},
+    });
+    return {...p, h, caps, errors, replans: () => replans, setAway: (on: boolean) => { away = on; }};
+}
+
+test('while Away the dial shows and sets the Away temperature, and the home temperature is back after', async () => {
+    const p = awayPump(), {h, caps} = p;
+    const target = sProfile.registerByName['target_temperature'];
+    p.setAway(true);
+    await h.followTarget();
+    assert.equal(caps.get('target_temperature'), 15);
+    assert.deepEqual([h.heatingTarget(), h.homeThermostat()], [15, 22.5]);
+    await h.followTarget();
+    assert.equal(h.homeThermostat(), 22.5, 'a restart while Away keeps the home temperature');
+    h.recentWrites.set('target_temperature', {value: 22.5, at: Date.now()});
+    await h.setValue(target, 22.5);
+    assert.equal(caps.get('target_temperature'), 15, 'a home temperature set just before Away does not come back');
+    // The dial, a Flow and the Away tile are one setting; the heat pump is not written.
+    await h.writeRegister(target, 17);
+    assert.deepEqual([caps.get('target_temperature'), caps.get('target_temperature.autopilot_away'), h.homeThermostat()], [17, 17, 22.5]);
+    await assert.rejects(h.writeRegister(target, 5), /away_range/);
+    assert.deepEqual(p.written, []);
+    // The companion app sets the home temperature for the return.
+    await h.setSetpoint(21);
+    assert.deepEqual([caps.get('target_temperature'), h.homeThermostat(), p.replans()], [17, 21, 1]);
+    p.store.set('autopilotWarmedFor', 5);
+    await h.followTarget();
+    assert.equal(p.store.get('autopilotWarmedFor'), 5, 'kept while Away');
+    p.setAway(false);
+    await h.followTarget();
+    assert.equal(p.store.has('autopilotWarmedFor'), false, 'gone with Away');
+    assert.deepEqual([caps.get('target_temperature'), h.homeThermostat(), h.heatingTarget()], [21, 21, 21]);
+    assert.equal(p.store.has('autopilotHomeTarget'), false);
+    await h.writeRegister(target, 22);
+    assert.deepEqual(p.written, [['target_temperature', 22]], 'home: the dial writes as ever');
+    // Autopilot turned off while Away: the dial is the heat pump's again.
+    p.setAway(true); await h.followTarget();
+    p.store.set('smartMode', 'off'); await h.followTarget();
+    assert.equal(caps.get('target_temperature'), 21);
+    assert.deepEqual(p.errors, []);
+});
+
+test('an expensive day shows its lower target on the dial, and the dial still sets the normal thermostat', async (ctx) => {
+    (ctx.mock.timers as any).enable({apis: ['Date'], now: Date.parse('2026-12-05T11:00:00Z')});
+    const p = awayPump(), {h, caps} = p;
+    const target = sProfile.registerByName['target_temperature'];
+    const later: (() => void)[] = [];
+    h.homey.clock = {getTimezone: () => 'Europe/Stockholm'};
+    h.homey.setTimeout = (fn: () => void) => { later.push(fn); return later.length; };
+    const back = async () => { for (const fn of later.splice(0)) fn(); await new Promise((r) => setImmediate(r)); };
+    p.store.set('autopilotRange', 'save');
+    p.store.set('autopilotExpensive', {limit: 3, target: 20});
+    p.store.set('autopilotDayPrices', {'2026-12-05': 3.4, '2026-12-06': 2.1});
+    await h.followTarget();
+    assert.deepEqual([caps.get('target_temperature'), h.heatingTarget(), h.homeThermostat()], [20, 20, 22.5]);
+    // Tomorrow is a normal day: the plan warms up for it from midnight local time (23:00Z).
+    const slot = Date.parse('2026-12-05T22:45:00Z') / 900_000;
+    assert.deepEqual(h.targetsFrom(slot, 2), [20, 22.5]);
+    // The owner turns it up: that is the normal thermostat, on the heat pump too, and the dial goes back.
+    await h.writeRegister(target, 23);
+    caps.set('target_temperature', 23);
+    await back();
+    assert.deepEqual([caps.get('target_temperature'), h.homeThermostat(), p.written.at(-1)], [20, 23, ['target_temperature', 23]]);
+    // Set below the expensive day's target: the thermostat wins.
+    await h.writeRegister(target, 19);
+    caps.set('target_temperature', 19);
+    await back();
+    assert.deepEqual([caps.get('target_temperature'), h.heatingTarget(), p.store.has('autopilotHomeTarget')], [19, 19, false]);
+    await h.writeRegister(target, 22);
+    caps.set('target_temperature', 22);
+    await h.followTarget();
+    assert.equal(caps.get('target_temperature'), 20);
+    // Away on an expensive day, and back on the next: each its own.
+    p.setAway(true); await h.followTarget();
+    assert.deepEqual([caps.get('target_temperature'), h.homeThermostat()], [15, 22]);
+    p.setAway(false);
+    (ctx.mock.timers as any).setTime(Date.parse('2026-12-05T23:00:00Z'));
+    await h.followTarget();
+    assert.deepEqual([caps.get('target_temperature'), h.homeThermostat(), p.store.has('autopilotHomeTarget')], [22, 22, false]);
+    assert.deepEqual(p.errors, []);
+});
+
+test('while Away the minimum supply temperature is lowered, and put back when Away or Autopilot ends', async (ctx) => {
+    const p = awayPump(), {h} = p;
+    const name = sProfile.autopilotFeed!.minSupply!;
+    let pump = 20, now = Date.now();
+    ctx.mock.method(Date, 'now', () => now);
+    h.submitRegister = async (r: Register, v: any) => { p.written.push([r.name, v]); pump = v; };
+    const poll = async () => {
+        now += 11 * 60_000;
+        h.syncMinSupply({raw: (n: string) => (n === name ? pump * 10 : undefined)});
+        await new Promise((r) => setImmediate(r));
+    };
+    await poll();
+    assert.deepEqual(p.written, [], 'home: left alone');
+    p.setAway(true);
+    await poll(); await poll();
+    assert.deepEqual(p.written, [[name, 15]]);
+    p.setAway(false);
+    await poll(); await poll();
+    assert.deepEqual(p.written, [[name, 15], [name, 20]]);
+    assert.equal(p.store.has('autopilotMinSupply'), false);
+    p.setAway(true); await poll();
+    p.store.set('smartMode', 'off'); await poll();
+    assert.equal(pump, 20, 'Autopilot off');
+    assert.deepEqual(p.errors, []);
+});
+
+test('a confirmed Flow write wins over a pending dial restoration, even across midnight', async ctx => {
+    let now = Date.parse('2026-12-05T22:59:55Z');
+    ctx.mock.method(Date, 'now', () => now);
+    const {h, caps, store} = awayPump();
+    const target = sProfile.registerByName['target_temperature'];
+    h.homey.clock = {getTimezone: () => 'Europe/Stockholm'};
+    const timers: (() => void)[] = [];
+    h.homey.setTimeout = (f: () => void) => timers.push(f);
+    h.submitRegister = async (r: Register, v: number) => { caps.set(r.name, v); };
+    store.set('autopilotRange', 'save');
+    store.set('autopilotExpensive', {limit: 3, target: 20});
+    store.set('autopilotDayPrices', {'2026-12-05': 3.4, '2026-12-06': 2.1});
+    await h.followTarget();
+    await Promise.all([h.writeRegister(target, 19, 'flow'), h.writeRegister(target, 23, 'flow')]);
+    for (const f of timers.splice(0)) f();
+    await h.followTarget();
+    assert.deepEqual([caps.get(target.name), h.homeThermostat()], [20, 23]);
+    now += 6000;
+    await h.writeRegister(target, 18, 'flow');
+    await h.followTarget();
+    assert.deepEqual([caps.get(target.name), h.homeThermostat(), store.has('autopilotHomeTarget')], [18, 18, false]);
+});
+
+test('leaving savings during a thermostat write restores the confirmed temperature, even after a failed command', async () => {
+    const {h, caps, store} = awayPump();
+    const target = sProfile.registerByName['target_temperature'];
+    h.homey.clock = {getTimezone: () => 'UTC'};
+    h.homey.setTimeout = () => 1;
+    store.set('autopilotRange', 'save');
+    store.set('autopilotExpensive', {limit: 3, target: 20});
+    store.set('autopilotDayPrices', {[new Date().toISOString().slice(0, 10)]: 4});
+    await h.followTarget();
+    assert.equal(caps.get(target.name), 20);
+    let resolve!: () => void;
+    const pending = new Promise<void>(r => { resolve = r; });
+    h.submitRegister = async (_: Register, v: number) => {
+        if (v === 24) throw new Error('refused');
+        await pending;
+    };
+    await assert.rejects(h.writeRegister(target, 24, 'flow'));
+    assert.equal(h.homeThermostat(), 22.5);
+    const command = h.writeRegister(target, 21, 'flow');
+    await Promise.resolve();
+    store.set('autopilotRange', 'balanced');
+    const restored = h.followTarget();
+    resolve();
+    await Promise.all([command, restored]);
+    assert.deepEqual([caps.get(target.name), h.homeThermostat(), store.has('autopilotHomeTarget')], [21, 21, false]);
+});
+
 const SPA_SWITCH = 'boolean_NIBE.h844_spa_heating_activated';
 const SPA_LEVEL = 'spa_heating_level_NIBE.h844_spa_heating_level';
 const COOLING_LEVEL = 'spa_cooling_level_NIBE.h850_spa_cooling_level';
@@ -1977,4 +2462,50 @@ test('a price setting taken off the device keeps its Flows, and the levels follo
         assert.equal(enabled({}), true);
         assert.equal(enabled({[saved]: false}), false);
     }
+});
+
+test('the plan log is kept across a start and printed at start, on a new day and when debug logging is turned on', async (t) => {
+    const T0 = Date.parse('2027-01-01T20:00:00Z');
+    t.mock.timers.enable({apis: ['Date'], now: T0} as any);
+    const {d, store} = device();
+    const logs: string[] = [];
+    d.homey.clock = {getTimezone: () => 'Europe/Stockholm'};
+    d.log = (...args: any[]) => logs.push(args.join(' '));
+    d.printPlanLog('the app started');
+    assert.deepEqual(logs, [], 'nothing planned yet, nothing printed');
+    d.notePlan('shift +2.0 now, prices changed');
+    d.notePlan('indoor 22.3', true);
+    assert.deepEqual(logs, ['Autopilot hotwater plan: shift +2.0 now, prices changed'], 'the hourly state has its own line in the log');
+    const again = device().d;
+    Object.assign(again, {homey: d.homey, log: d.log, getStoreValue: d.getStoreValue, setStoreValue: d.setStoreValue});
+    assert.equal(store.get('autopilotPlanLog').length, 2);
+    logs.length = 0;
+    again.printPlanLog('the app started');
+    assert.match(logs[1], /2027-01-01 21:00 shift \+2\.0 now, prices changed \| 21:00 indoor 22\.3/);
+    logs.length = 0;
+    (t.mock.timers as any).setTime(T0 + 4 * 3_600_000);
+    again.notePlan('a run moved');
+    assert.match(logs[0], /\(a new day\), 2 notes/);
+    assert.equal(logs.at(-1), 'Autopilot hotwater plan: a run moved');
+    // A broken store must never stop a start.
+    Object.assign(again, {planNotes: undefined, error: () => {}, getStoreValue: () => { throw new Error('store'); }});
+    assert.doesNotThrow(() => { again.printPlanLog('the app started'); again.notePlan('x'); });
+});
+
+test('setup choices for analytics are groups, counts and choices, never an hour or a weekday', () => {
+    const {d} = device();
+    const stored: any = {autopilotHotwaterHousehold: {people: 4, morningHour: 7, freeDay: 'daytime', workShower: 'both', busyEvenings: [1, 3]},
+        indoorSensors: {state: 'active', sensors: [{}, {}]}, autopilotHeatCurve: {choice: 'auto'}};
+    d.getStoreValue = (key: string) => stored[key];
+    d.tankConfig = () => ({litres: 178});
+    d._ownership = {legionellaStatus: () => ({legionella: {c: 60, days: 14}})};
+    d.curveControl = {heatCurveStore: () => ({choice: 'auto'})};
+    d.homey.settings = {get: () => ({deviceId: 'x', capabilityId: 'y'})};
+    d.autopilot = {houseSummary: () => ({ready: true, insights: {tau: 70}})};
+    d.expensiveSettings = () => undefined;
+    assert.deepEqual(d.waterFacts(), {tank_size: '150-200', household_size: '3-4', shower_time: 'both', free_day_use: 'daytime',
+        busy_evenings: 2, legionella_days: 14});
+    assert.deepEqual(d.houseFacts(), {house_holds_heat: '48-96h', heat_curve: 'auto', indoor_sensors: 2, outdoor_sensor: true, expensive_days: false});
+    d.autopilot.houseSummary = () => ({ready: false, insights: {tau: 70}});
+    assert.equal('house_holds_heat' in d.houseFacts(), false, 'not while it is being learned');
 });

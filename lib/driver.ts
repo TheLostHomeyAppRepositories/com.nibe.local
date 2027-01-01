@@ -1,4 +1,27 @@
-import {averageSensors, cleanIndoorConfig, indoorInventory} from './indoor-sensors';
+import {pairingAnswers} from './autopilot/pairing-answers';
+import {readOnlyIndoorConfig} from './indoor-sensors';
+import {readExpensive} from './autopilot/expensive-days';
+import {ExpensiveSetup} from './expensive-setup';
+import {fixedPrice, pricesFor} from './gateway-prices';
+import {DEMAND_SMALL} from './autopilot/hotwater-takeover';
+import {MIN_SUPPLY_STORE} from './autopilot/min-supply';
+import {RANGE_IDS, rangeFacts} from './autopilot/live';
+import {OUTDOOR_SENSOR_SETTING} from './autopilot/collector';
+import {SOLAR_SETTING, SolarSurplus, readSolarAnswer, scanSolar} from './autopilot/solar-surplus';
+import {ADVANCED_EXTRAS, HOTWATER_TANK_CAPABILITIES} from './roles';
+import {DAY_TYPE_CAPABILITY, DAY_TYPE_SETTING, DayTypeState, awayOn, dayTypeAt, daysOff, homeDayTypeAt, isDayType, readDayType, readDaysOff, recordAway,
+    recordDayType, recordDaysOff, typeSet} from './autopilot/day-type';
+import {DayTypeSource, analyticsSmartMode} from './autopilot/analytics';
+import {AWAY_UNTIL_SETTING, awayEnded, awayUntilLabel, localDateTime, readAwayUntil} from './autopilot/away';
+import {PeriodTrigger, periodDue, statusIs} from './autopilot/heating-flows';
+import {localClock} from './autopilot/hotwater-learner';
+import {VerifyError, readRoomControl, undoOnPump, verifyOnPump, withPump} from './pairing-pump';
+import {SHOWN_SETTING, shownWidgets} from './analytics';
+import {cleanTankChoice} from './hotwater';
+import {AUTOPILOT_FUNCTIONS, autopilotRuns} from './autopilot/smart-mode';
+import type {SmartFunction, SmartMode} from './autopilot/smart-mode';
+import {TAKEOVER_STORE} from './autopilot/device-keys';
+import {averageSensors, cleanIndoorConfig, hasAppPermissions, indoorChoices, indoorInventory, managesIndoor} from './indoor-sensors';
 import {Driver} from 'homey';
 import {PumpFlows} from './pump-flows';
 import {resolveSetup, unsupportedExtras} from './pump-setup';
@@ -14,9 +37,9 @@ import {
 } from './registers';
 import {
     ACTIVE_POWER_CAPABILITY, ENERGY_CAPABILITIES, FUNCTION_COP_CAPABILITY,
-    ADVANCED_EXTRAS, HEAT_RECOVERY_CAPABILITY, HOTWATER_TANK_CAPABILITIES, HOTWATER_VOLUME_CAPABILITY, METER_CAPABILITY, possibleExtraCapabilities,
+    HEAT_RECOVERY_CAPABILITY, HOTWATER_VOLUME_CAPABILITY, METER_CAPABILITY, possibleExtraCapabilities,
     Role, TOTAL_COP_CAPABILITY, allRoles, energyTitle, capabilitySyncPlan, extraCapabilityOptions,
-    extraCapabilitySupport, functionRoles, powerTitle, roleGroups, deviceClass,
+    extraCapabilitySupport, hiddenBySmartMode, powerTitle, roleGroups, deviceClass,
     roleNames, roleOf, roleRegisters
 } from './roles';
 import type {ModelProfile} from './profile';
@@ -37,6 +60,20 @@ const officialUnits: Record<string, string> = {
 
 // Optional per-device transport entered during F pairing (the gateway port / unit id).
 interface PairTransport {port?: number; unitId?: number; addressMode?: string}
+
+/** Heating setup's Expensive days, in pairing and Repair (assets/pair/setup.js `expensiveDays`). */
+function registerExpensive(session: SetupSession, setup: ExpensiveSetup) {
+    session.setHandler('expensive_cancel', async () => { setup.cancel(); return true; });
+    session.setHandler('expensive_prices', async () => setup.prices());
+    session.setHandler('expensive_estimate', async (data: any) => {
+        const settings = readExpensive(data);
+        return settings ? await setup.estimate(settings) ?? null : null;
+    });
+    session.setHandler('expensive_example', async (data: any) => {
+        const settings = readExpensive(data);
+        return settings ? await setup.example(settings) ?? null : null;
+    });
+}
 
 // Generic pump driver. All model-specific data (register table, role config, transport,
 // compose files, detection heuristics) comes from the concrete subclass's `profile`.
@@ -59,6 +96,15 @@ export abstract class NibePumpDriver extends Driver {
             + `${this.profile.registers.length} registers, ${this.getDevices().length} paired device(s)`);
         this.checkConfig();
         this.registerFlows();
+        // Away with an end time ends by itself (autopilot/away.ts): checked each minute, the first
+        // time once the devices are up, so a trip that ended while Homey was off ends at the start.
+        if (this.profile.autopilotHotwater || this.profile.autopilotFeed) {
+            this.homey.setInterval(() => this.endAwayIfDue(), 60_000);
+            this.homey.flow.createToken('away_until',
+                {type: 'string', title: this.homey.__('autopilot.away_until_token'), value: this.awayUntilText()})
+                .then((token: any) => { this.awayUntilToken = token; },
+                    (error: unknown) => this.error('Creating the Away token failed:', error));
+        }
         this.homey.settings.on('set', this.consentChanged);
     }
 
@@ -132,7 +178,53 @@ export abstract class NibePumpDriver extends Driver {
     };
 
     private registerFlows() {
-        new PumpFlows(this.profile, this.homey, message => this.log(message), this.regToAutofill).register();
+        const flows = new PumpFlows(this.profile, this.homey, message => this.log(message), this.regToAutofill);
+        flows.register();
+        // Autopilot's own cards. A trigger is tracked where a Flow starts, once per Flow: what the
+        // device fires is told by its own events (docs/analytics.md).
+        const action = (id: string, run: (args: any) => any) => this.homey.flow.getActionCard(this.flowId(id))
+            .registerRunListener(flows.tracked('action', id, null, run));
+        const condition = (id: string, run: (args: any) => any) => this.homey.flow.getConditionCard(this.flowId(id))
+            .registerRunListener(flows.tracked('condition', id, null, run));
+        const trigger = (id: string, due: (args: any, state: any) => boolean = () => true) =>
+            this.homey.flow.getDeviceTriggerCard(this.flowId(id)).registerRunListener(async (args: any, state: any) => {
+                const starts = due(args, state);
+                const data = args?.device?.getData?.();
+                if (starts) track('Fired WHEN Card', {card: id, role: data ? roleOf(data) : 'unknown'});
+                return starts;
+            });
+        // Autopilot hot water (lib/autopilot/hotwater-controller.ts): the charge trigger is fired by the
+        // device; these are the condition and the household's day type.
+        if (this.profile.autopilotHotwater) {
+            condition('hotwater_charge_planned', async (args: any) => args.device.hotwaterChargePlannedWithin(Number(args.hours)));
+            trigger('hotwater_charge_started');
+            action('set_day_type', async (args: any) => this.setDayType(args.type, 'flow'));
+            // Hot water comfort (hotwater-comfort.ts): both throw when Autopilot does not run hot water.
+            action('autopilot_hotwater_set_comfort', async (args: any) => args.device.setHotwaterComfort(args.comfort, true));
+            condition('autopilot_hotwater_comfort_is', async (args: any) => args.device.hotwaterComfortIs(args.comfort));
+        }
+
+        // The home's Away (Main), for hot water and heating alike. Its end time is a token (onInit).
+        if (this.profile.autopilotHotwater || this.profile.autopilotFeed) {
+            action('set_away_until', async (args: any) => {
+                const until = localDateTime(args.date, args.time, this.homey.clock.getTimezone());
+                if (until === undefined) throw new Error(this.homey.__('autopilot.heating.away_time_invalid'));
+                await this.setAway(true, until, 'flow');
+            });
+            action('back_home', async () => this.setAway(false, undefined, 'flow'));
+        }
+
+        // Autopilot heating (lib/autopilot/live.ts): the status trigger is fired by the device.
+        if (this.profile.autopilotFeed) {
+            condition('autopilot_heating_status_is', async (args: any) => statusIs(args.device.heatingStatusNow(), args.status));
+            action('autopilot_heating_set_profile', async (args: any) => args.device.setAutopilotProfile(args.profile));
+            condition('autopilot_heating_range_is', async (args: any) => args.device.heatingRange() === args.range);
+            // Fired by the device each feed cycle with the window it covers; each Flow's lead decides.
+            for (const id of ['autopilot_heating_expensive_soon', 'autopilot_heating_cheap_soon'])
+                trigger(id, (args, state: PeriodTrigger) => periodDue(state, Number(args.minutes)));
+            for (const id of ['autopilot_heating_status_changed', 'autopilot_heating_preheating_started', 'autopilot_heating_easing_off_started'])
+                trigger(id);
+        }
     }
 
     // The install as a shape rather than a stream of events: pump model, which of the six function
@@ -173,6 +265,10 @@ export abstract class NibePumpDriver extends Driver {
             featuresByFunction,
             capabilitiesByFunction,
             powerLimit,
+            autopilot: this.autopilotFacts(devices),
+            // Which widgets are on a dashboard, as the widgets themselves told (app.ts widgetShown).
+            // Absent until one has been shown.
+            ...this.homey.settings.get(SHOWN_SETTING) ? {widgets: shownWidgets(this.homey.settings.get(SHOWN_SETTING), Date.now())} : {},
             ...this.hostFacts()
         };
     }
@@ -324,6 +420,9 @@ export abstract class NibePumpDriver extends Driver {
             ? groupIds.filter((id) => (roleGroups[role] as GroupId[]).includes(id))
             : groupIds;
         const lang = language === 'sv' ? 'sv' : 'en';
+        // Autopilot takes these off the device when it runs, whatever is ticked here.
+        const spaControls = role && AUTOPILOT_FUNCTIONS.includes(role as SmartFunction)
+            ? hiddenBySmartMode(this.profile, role, 'autopilot') : [];
         const entriesFor = (id: GroupId) => {
             if (id === 'energy')
                 return this.energyGroupEntries(role, language);
@@ -336,6 +435,7 @@ export abstract class NibePumpDriver extends Driver {
                     title: title(register.name),
                     adjustable: isAdjustable(register),
                     writeOnly: !!register.writeOnly,
+                    autopilotDisables: spaControls.includes(register.name),
                     optIn: !!register.optIn,
                     retired: !!register.retired,
                     advanced: !!register.advanced,
@@ -357,6 +457,7 @@ export abstract class NibePumpDriver extends Driver {
                         title: this.extraDisplayTitle(role, name, lang),
                         adjustable: false,
                         writeOnly: false,
+                        autopilotDisables: false,
                         optIn: false,
                         retired: false,
                         advanced: ADVANCED_EXTRAS.includes(name),
@@ -364,7 +465,10 @@ export abstract class NibePumpDriver extends Driver {
                         manualOnly: false,
                         calculated: true,
                         since: ADVANCED_EXTRAS.includes(name) ? undefined : '1.2.0',
-                        description: this.homey.__(name === HOTWATER_VOLUME_CAPABILITY ? 'pair.setup.tank_detail' : 'pair.setup.inlet_detail')
+                        description: name === HOTWATER_VOLUME_CAPABILITY
+                            ? (lang === 'sv' ? 'Liter 40-gradigt varmvatten kvar. Kräver vald beredare.'
+                                : 'Litres of 40 °C water left. Requires a selected tank.')
+                            : this.homey.__('pair.setup.inlet_detail')
                     });
             return entries;
         };
@@ -436,17 +540,17 @@ export abstract class NibePumpDriver extends Driver {
             const isMain = role === 'main';
             const descriptions: Record<string, RegisterInfo> = {
                 [METER_CAPABILITY]: isMain ? {
-                    en: "Electricity used while the pump is idle, since the device was added",
+                    en: "Electricity your heat pump used while idle, since this device was added",
                     sv: "El som används när pumpen går på tomgång, sedan enheten lades till"
                 } : {
                     en: "Electricity this function has used since the device was added (Homey Energy tab)",
                     sv: "El denna funktion använt sedan enheten lades till (Homeys energiflik)"
                 },
                 [ACTIVE_POWER_CAPABILITY]: isMain ? {
-                    en: "Power the pump is drawing right now while idle",
+                    en: "Power your heat pump draws right now while idle",
                     sv: "Effekt pumpen drar just nu på tomgång"
                 } : {
-                    en: "Power the pump is drawing right now, when this function is the active one",
+                    en: "Power your heat pump draws right now while running this function",
                     sv: "Effekt pumpen drar just nu, när denna funktion är den aktiva"
                 }
             };
@@ -543,8 +647,10 @@ export abstract class NibePumpDriver extends Driver {
             class: deviceClass(this.profile, role, selection),
             data: {id: this.nextDeviceId(ip, role), role},
             settings,
-            store: {selection, ...(this.appVersion() ? {featuresSeen: this.appVersion()} : {}), ...(choices?.indoorSensors && role === 'heating' && this.profile.indoorSensorFeed
-                ? {indoorSensors: cleanIndoorConfig(choices.indoorSensors)} : {})},
+            store: {selection, ...(this.appVersion() ? {featuresSeen: this.appVersion()} : {}),
+                ...(choices?.indoorSensors && role === 'heating' && this.profile.indoorSensorFeed
+                ? {indoorSensors: choices.smart?.mode === 'autopilot' && choices.indoorSensors.state === 'read'
+                    ? readOnlyIndoorConfig(choices.indoorSensors) : cleanIndoorConfig(choices.indoorSensors)} : {})},
             icon: `/${role}.svg`,
             capabilities: orderedCaps,
             capabilitiesOptions: options
@@ -637,14 +743,15 @@ export abstract class NibePumpDriver extends Driver {
                 }));
             // Include the derived estimate next to its source sensors.
             if (id === 'hotwater' && role === 'hotwater' && this.profile.hotwaterTank)
-                caps.push({
-                    name: HOTWATER_VOLUME_CAPABILITY,
-                    title: this.extraDisplayTitle(role, HOTWATER_VOLUME_CAPABILITY, lang),
-                    detected: samples
-                        ? extraCapabilitySupport(
-                            this.profile, role, (name) => samples[name])[HOTWATER_VOLUME_CAPABILITY]
-                        : true
-                });
+                for (const cap of HOTWATER_TANK_CAPABILITIES.filter((name) => !ADVANCED_EXTRAS.includes(name)))
+                    caps.push({
+                        name: cap,
+                        title: this.extraDisplayTitle(role, cap, lang),
+                        detected: samples
+                            ? extraCapabilitySupport(
+                                this.profile, role, (name) => samples[name])[cap]
+                            : true
+                    });
             // The ERS efficiency figure has no row of its own (it rides BT20, BT22 and BT23), but
             // for the same reason as above it is listed where detection read all three, so a
             // freshly paired Main shows it beside its sensors and not at the end of the tile.
@@ -715,6 +822,9 @@ export abstract class NibePumpDriver extends Driver {
                 // null for every role but hot water, which is how the view knows not to render
                 // a tank picker on the pool device.
                 tanks: this.tankChoices(role),
+                // Smart mode is set up in pairing for the functions that have one here.
+                smart: (role === 'heating' && !!this.profile.autopilotFeed)
+                    || (role === 'hotwater' && (!!this.profile.autopilotHotwater || !!this.profile.spaSwitches)),
                 indoorSupported: !!this.profile.indoorSensorFeed
             }));
     }
@@ -774,7 +884,10 @@ export abstract class NibePumpDriver extends Driver {
         const patch: Record<string, any> = {};
         if (from !== to) patch.address = to;
         if (changed.some(key => ['port', 'unitId', 'addressMode', 'address'].includes(key))) {
-            if (devices.some(d => d.indoorBusy?.() || d.getStoreValue('indoorSensors')?.state === 'active'))
+            if (devices.some(d => d.smartMode?.() === 'autopilot' || d.getStoreValue?.(TAKEOVER_STORE) || d.getStoreValue?.(MIN_SUPPLY_STORE)
+                || d.getStoreValue?.('pairedSmartMode')?.mode === 'autopilot'))
+                throw new Error('Turn off Autopilot and let the pump settings be restored before changing the pump address.');
+            if (devices.some(d => d.indoorBusy?.() || managesIndoor(d.getStoreValue('indoorSensors'))))
                 throw new Error('Return to your NIBE sensor in Repair before changing the pump address.');
             Object.assign(patch, transport);
         }
@@ -891,7 +1004,7 @@ export abstract class NibePumpDriver extends Driver {
     }
 
     private registerIndoorHandlers(session: SetupSession, device?: any, check = () => {}) {
-        session.setHandler('get_indoor_sensors', async () => indoorInventory(this.homey));
+        session.setHandler('get_indoor_sensors', async () => indoorChoices(this.homey, device?.getStoreValue('indoorSensors')?.sensors ?? []));
         session.setHandler('validate_indoor_sensors', async (raw: any) => {
             const config = cleanIndoorConfig(raw);
             return {config, value: averageSensors(config, await indoorInventory(this.homey))};
@@ -899,6 +1012,8 @@ export abstract class NibePumpDriver extends Driver {
         if (device && roleOf(device.getData()) === 'heating') {
             session.setHandler('indoor_status', async () => device.indoorSetupStatus());
             session.setHandler('activate_indoor', async (raw: any) => { check(); return device.activateIndoor(raw); });
+            session.setHandler('read_indoor', async (raw: any) => { check(); return device.readIndoorForAutopilot(raw); });
+            session.setHandler('stop_reading_indoor', async () => { check(); return device.stopReadingIndoor(); });
             session.setHandler('pause_indoor', async () => { check(); return device.pauseIndoor(); });
             session.setHandler('deactivate_indoor', async () => { check(); return device.deactivateIndoor(); });
         }
@@ -916,7 +1031,8 @@ export abstract class NibePumpDriver extends Driver {
             active?.abort();
             active = undefined;
         };
-        session.setHandler('disconnect', async () => cancel());
+        let onClose: (() => void) | undefined;
+        session.setHandler('disconnect', async () => { cancel(); onClose?.(); });
         session.setHandler('showView', async (viewId: string) => {
             if (viewId !== 'detect') cancel();
         });
@@ -958,6 +1074,7 @@ export abstract class NibePumpDriver extends Driver {
             return true;
         });
         return {
+            onClose: (handler: () => void) => { onClose = handler; },
             current: () => { checkEndpoint(); return result; },
             reset: () => { cancel(); result = null; }
         };
@@ -1025,6 +1142,7 @@ export abstract class NibePumpDriver extends Driver {
                 throw new Error('This address is already in use with different pump settings.');
             const known = this.pairingIdentity(data.ipaddress);
             if (ipAddress !== data.ipaddress || JSON.stringify(pairTransport) !== JSON.stringify(transport)) {
+                if (verified || verifying || closed) throw new Error(this.homey.__('pair.setup.restart'));
                 detection.reset();
                 pumpId = known ?? randomUUID();
             }
@@ -1035,6 +1153,53 @@ export abstract class NibePumpDriver extends Driver {
 
         run.registerHandlers(session, message => this.log(message));
         this.registerIndoorHandlers(session);
+        this.registerHomeSetupHandlers(session, !!this.profile.autopilotFeed);
+        // What Verify changed on the pump, to put back if pairing ends without a Heating device.
+        let verified: {undo: [string, boolean][]} | null = null;
+        let verifying = false, closed = false;
+        const preview = new ExpensiveSetup(this.homey);
+        registerExpensive(session, preview);
+        session.setHandler('smart_status', async (data: any) =>
+            this.pairSmartStatus(data?.role, ipAddress!, pairTransport, detection.current()));
+        session.setHandler('activate_autopilot', async () => {
+            if (!ipAddress || editingPump(ipAddress) || verified || verifying || closed || this.getDevices().some(d =>
+                d.getSettings().address === ipAddress && roleOf(d.getData()) === 'heating'))
+                throw new Error('Restart Heating setup before verifying this pump.');
+            if (!this.profile.autopilotFeed) throw new Error(this.homey.__('autopilot.heating.verify.not_heating'));
+            verifying = true;
+            const host = ipAddress;
+            try {
+                const real = (await this.outdoorFacts()).outdoor ?? undefined;
+                if (closed || editingPump(host)) throw new Error(this.homey.__('pair.setup.restart'));
+                const result = await withPump(this.profile, host, this.pairingTransport(pairTransport),
+                    (pump) => verifyOnPump(pump, this.profile, real, (ms) => new Promise((r) => this.homey.setTimeout(r, ms))));
+                verified = {undo: result.undo};
+                this.log(`onPair: Autopilot heating verified on the pump (fed ${result.fed} °C).`);
+                return {fed: result.fed};
+            } catch (error: any) {
+                if (error instanceof VerifyError) throw new Error(this.homey.__(`autopilot.heating.verify.${error.reason}`));
+                throw error;
+            } finally {
+                verifying = false;
+                if (closed) restoreUnpaired();
+            }
+        });
+        const restoreUnpaired = () => {
+            if (!verified?.undo.length || !ipAddress) return;
+            const undo = verified.undo, host = ipAddress;
+            // Done pairing creates the devices before the session closes; give Homey a moment.
+            this.homey.setTimeout(() => {
+                if (this.getDevices().some((d: any) => d.getSettings().address === host && roleOf(d.getData()) === 'heating')) return;
+                withPump(this.profile, host, this.pairingTransport(pairTransport), (pump) => undoOnPump(pump, undo))
+                    .then(() => this.log('onPair: pairing ended without Heating; Smart price adaption put back.'))
+                    .catch((error) => this.error('onPair: could not put Smart price adaption back', error));
+            }, 10_000);
+        };
+        detection.onClose(() => {
+            preview.cancel();
+            closed = true;
+            if (!verifying) restoreUnpaired();
+        });
 
         session.setHandler('get_context', async () => ({
             mode: 'pair',
@@ -1044,13 +1209,14 @@ export abstract class NibePumpDriver extends Driver {
             driverId: this.id,
             slowDetection: !!this.profile.addressModes,
             analyticsConsent: analyticsConsent(this.homey),
+            appPermissions: hasAppPermissions(this.homey.version),
             indoorSupported: !!this.profile.indoorSensorFeed
         }));
 
         session.setHandler('get_detection', async () => detection.current());
 
         session.setHandler('resolve_pairing_device', async (choices: any) => {
-            if (!ipAddress || editingPump(ipAddress) || !allRoles.includes(choices?.role)
+            if (!ipAddress || closed || verifying || editingPump(ipAddress) || !allRoles.includes(choices?.role)
                 || this.getDevices().some(d => d.getSettings().address === ipAddress && roleOf(d.getData()) === choices.role))
                 throw new Error('This device is no longer available for pairing.');
             const live = existingConnection(ipAddress);
@@ -1066,7 +1232,13 @@ export abstract class NibePumpDriver extends Driver {
             const sibling = this.getDevices().find(d => d.getSettings().address === ipAddress);
             const interval = sibling?.getSettings().pollInterval;
             if (interval !== undefined) Object.assign(template.settings, {pollInterval: interval});
-            return {...template, store: {...template.store, pumpId}};
+            if (choices.smart && !((choices.role === 'heating' && this.profile.autopilotFeed)
+                || (choices.role === 'hotwater' && this.profile.autopilotHotwater)))
+                throw new Error('Smart mode is unavailable for this device.');
+            const extras = pairingAnswers(choices.role, choices.smart, !!verified);
+            if (choices.role === 'hotwater' && choices.smart?.mode === 'autopilot' && !template.store.selection.hotwater?.litres)
+                throw new Error(this.homey.__('autopilot.hotwater_setting.no_tank'));
+            return {...template, store: {...template.store, ...extras, pumpId}};
         });
 
         session.setHandler('get_pairing_devices', async () => {
@@ -1104,10 +1276,27 @@ export abstract class NibePumpDriver extends Driver {
                 throw new Error(this.homey.__('pair.setup.review_again'));
         };
         this.registerIndoorHandlers(session, device, checkSelection);
+        const spa = this.profile.spaSwitches;
+        const smart = (role === 'heating' && !!this.profile.autopilotFeed)
+            || (role === 'hotwater' && (!!this.profile.autopilotHotwater || !!spa))
+            || (role === 'pool' && !!spa?.poolInfluence) || (role === 'cooling' && !!spa?.cooling);
+        if (smart) {
+            const checked = this.checkedSession(session, checkEndpoint);
+            this.registerSmartModeHandlers(checked, device);
+            if (role === 'heating') {
+                const preview = device.expensiveSetup().visit();
+                registerExpensive(checked, preview);
+                detection.onClose(() => preview.cancel());
+            }
+        }
+
+        // Main has the home's own settings once Autopilot runs for something.
+        const home = role === 'main' && device.carriesAway();
+        if (home) this.registerHomeSetupHandlers(this.checkedSession(session, checkEndpoint), false);
 
         const seen = () => device.getStoreValue('featuresSeen');
         session.setHandler('get_context', async () => ({
-            mode: 'repair',
+            mode: 'repair', smart, home,
             installed: device.getCapabilities(),
             address: device.getSettings().address,
             deviceName: device.getName(),
@@ -1123,6 +1312,7 @@ export abstract class NibePumpDriver extends Driver {
             // the view from which groups came back would break the day a group moves.
             tanks: this.tankChoices(role),
             analyticsConsent: analyticsConsent(this.homey),
+            appPermissions: hasAppPermissions(this.homey.version),
             indoorSupported: !!this.profile.indoorSensorFeed,
             powerLimit: role === 'main' && this.profile.powerLimit
                 ? {isNew: addedAfter(this.profile.powerLimit.since, seen())} : null
@@ -1172,8 +1362,11 @@ export abstract class NibePumpDriver extends Driver {
                 indoorActive: indoor?.state === 'active'
             });
             const installed = [...device.getCapabilities()].sort();
-            const {toRemove, toAdd} = capabilitySyncPlan(this.profile, role, selection, installed);
-            const signature = JSON.stringify({stored, selection, installed, indoor, discard, toRemove, toAdd});
+            const preview = device.previewCapabilities?.(selection);
+            const wanted: string[] = preview?.wanted ?? capabilitySyncPlan(this.profile, role, selection, installed).wanted;
+            const toRemove = installed.filter(name => !wanted.includes(name));
+            const toAdd = wanted.filter(name => !installed.includes(name));
+            const signature = JSON.stringify({stored, selection, installed, indoor, discard, toRemove, toAdd, mode: preview?.smart});
             const unchanged = !discard && !toRemove.length && !toAdd.length && isDeepStrictEqual(stored, selection);
             return {selection, toRemove, toAdd, discard, signature, unchanged};
         };
@@ -1218,5 +1411,275 @@ export abstract class NibePumpDriver extends Driver {
             this.syncInstallProfile();
             return true;
         });
+    }
+
+    private flowId(id: string): string {
+        return (this.profile.flowPrefix ?? "") + id;
+    }
+
+    /** How Autopilot is set up: each function's Smart mode, the hot water safety net, solar and
+     *  where the day type comes from. Only what this install has; never a reading. */
+    private autopilotFacts(devices: any[]): InstallProfile['autopilot'] {
+        const of = (role: string) => devices.find((d) => roleOf(d.getData()) === role);
+        const heating = of('heating'), hotwater = of('hotwater');
+        const solar = readSolarAnswer(this.homey.settings.get(SOLAR_SETTING));
+        return {
+            ...heating?.smartMode ? {smartModeHeating: analyticsSmartMode(heating.smartMode())} : {},
+            ...hotwater?.smartMode ? {smartModeHotwater: analyticsSmartMode(hotwater.smartMode())} : {},
+            // Only while Autopilot runs the function: the mode does nothing otherwise.
+            ...heating?.smartMode && autopilotRuns(heating.smartMode()) ? {heatingMode: String(heating.heatingRange())} : {},
+            ...hotwater?.smartMode && autopilotRuns(hotwater.smartMode()) ? {hotwaterMode: String(hotwater.hotwaterComfort())} : {},
+            home: {...heating?.smartMode && autopilotRuns(heating.smartMode()) ? heating.houseFacts() : {},
+                ...hotwater?.smartMode && autopilotRuns(hotwater.smartMode())
+                    ? {...hotwater.waterFacts(), days_off_count: daysOff(this.dayTypeState()).length} : {}},
+            ...solar ? {solarLive: solar.live, solarForecast: solar.forecast} : {},
+            ...this.profile.autopilotHotwater && hotwater
+                ? {dayTypeSource: typeSet(this.dayTypeState()) ? 'set' as const : 'calendar' as const} : {},
+        };
+    }
+
+    /** The household's day type, set from the Main device or a Flow, for today: one app setting
+     *  for the home, shown on every Main device that carries it. Throws on a value that is not a day type, so a
+     *  Flow says what went wrong. Away is left as it is (see day-type.ts). */
+    async setDayType(type: unknown, source: DayTypeSource = 'device') {
+        if (!isDayType(type)) throw new Error(`Unknown day type: ${String(type)}`);
+        await this.storeDayType(recordDayType(this.dayTypeState(), type, Date.now(), localClock(this.homey.clock.getTimezone())), source);
+    }
+
+    /** The home's one Away, from the Main device's switch or a Flow: hot water keeps only its
+     *  safety net and every Autopilot heating device's thermostat goes to its Away temperature.
+     *  With `until`, Away ends by itself then, and heating is warm again by that time; without
+     *  it, Away holds until turned off. Throws on an end time that has passed. */
+    async setAway(on: boolean, until?: number, source: 'device' | 'flow' | 'end' = 'device') {
+        if (on && until !== undefined && !(until > Date.now())) throw new Error(this.homey.__('autopilot.heating.away_time_past'));
+        const before = awayOn(this.dayTypeState());
+        const untilBefore = before ? readAwayUntil(this.homey.settings.get(AWAY_UNTIL_SETTING)) : undefined;
+        if (on && until !== undefined) this.homey.settings.set(AWAY_UNTIL_SETTING, until);
+        else this.homey.settings.unset(AWAY_UNTIL_SETTING);
+        if (before !== on) track('Changed Autopilot Setting', {role: 'main', setting: 'away', setting_value: on ? 'on' : 'off'});
+        this.log(`Away ${on ? 'on' : 'off'} (${source}${until !== undefined ? `, until ${new Date(until).toISOString()}` : ''}).`);
+        // A new return time moves hot water's plan as much as Away itself does.
+        await this.storeDayType(recordAway(this.dayTypeState(), on, Date.now()), undefined, on && untilBefore !== until);
+        // Without a return time the house warms only after the owner is back: say once how to set one.
+        if (on && !before && until === undefined) {
+            await this.homey.notifications.createNotification({excerpt: this.homey.__('autopilot.heating.away_no_return')})
+                .catch(this.error);
+        }
+    }
+
+    /** The "Away until" Flow token: when Away ends, empty while home or with no end time. */
+    private awayUntilToken?: any;
+
+    private awayUntilText(): string {
+        const until = awayOn(this.dayTypeState()) ? readAwayUntil(this.homey.settings.get(AWAY_UNTIL_SETTING)) : undefined;
+        return until === undefined ? ''
+            : awayUntilLabel(until, Date.now(), this.homey.clock.getTimezone(), this.homey.i18n?.getLanguage?.() ?? 'en');
+    }
+
+    /** End Away when its end time has come. Logged, never thrown: there is nobody to tell. */
+    private endAwayIfDue() {
+        // "Thu 18:00" becomes "18:00" on the day: the token follows the clock.
+        const text = this.awayUntilText();
+        if (this.awayUntilToken && this.awayUntilToken.value !== text) this.awayUntilToken.setValue(text).catch(this.error);
+        const until = readAwayUntil(this.homey.settings.get(AWAY_UNTIL_SETTING));
+        if (!awayEnded(until, Date.now())) return;
+        if (!awayOn(this.dayTypeState())) {
+            this.homey.settings.unset(AWAY_UNTIL_SETTING);
+            return;
+        }
+        this.log(`Away ends by itself (until ${new Date(until!).toISOString()}).`);
+        this.setAway(false, undefined, 'end').catch((error: unknown) => this.error('Ending Away failed:', error));
+    }
+
+    private dayTypeState() {
+        return readDayType(this.homey.settings.get(DAY_TYPE_SETTING));
+    }
+
+    /** Store the state and bring every device in line with it: Main shows the day type, Autopilot
+     *  and Away, Autopilot heating follows Away. */
+    private async storeDayType(state: DayTypeState | undefined, source?: DayTypeSource, returnMoved = false) {
+        const before = this.dayTypeState();
+        const now = Date.now(), clock = localClock(this.homey.clock.getTimezone());
+        // A nightly Flow setting the day type already in force replaces no plan.
+        const typeChanged = homeDayTypeAt(state, now, clock) !== homeDayTypeAt(before, now, clock);
+        const changed = returnMoved || typeChanged || awayOn(state) !== awayOn(before) || !isDeepStrictEqual(daysOff(state), daysOff(before));
+        if (state) this.homey.settings.set(DAY_TYPE_SETTING, state);
+        // Told when the day type in force changed, not when a nightly Flow sets what it already is.
+        if (source && typeChanged) track('Changed Day Type', {day_type: dayTypeAt(state, now, clock), source});
+        if (typeSet(state) !== typeSet(before)) this.syncInstallProfile();
+        const away = awayOn(state);
+        // Away ended some other way (the Main device's day type): its end time goes with it.
+        if (!away) this.homey.settings.unset(AWAY_UNTIL_SETTING);
+        await this.awayUntilToken?.setValue(this.awayUntilText()).catch(this.error);
+        for (const driver of this.homey.drivers.getDrivers ? Object.values(this.homey.drivers.getDrivers()) as any[] : [this])
+            for (const d of driver.getDevices() as any[]) {
+                await d.showDayType?.();
+                await d.followTarget?.();
+                // Away, its end time and the day type all move heating's target: plan for it now.
+                d.replanHeating?.();
+                if (changed) d.replanHotwater?.();
+            }
+    }
+
+    /** Hot water setup's tank, stored ahead of Save changes when Autopilot is turned on with it.
+     *  Into the stored selection as Save changes would put it (a stored inlet override kept); a
+     *  device with no stored selection gets its role's, everything on, which is what it had. */
+    private async storeTank(device: any, raw: any) {
+        const tank = cleanTankChoice(raw, this.profile.hotwaterTank?.tanks ?? []);
+        // No usable size (none, or a custom one out of range) never replaces the stored tank.
+        if (!tank || tank.litres === null) return;
+        const stored = device.getStoreValue('selection') as Selection | null;
+        const before = stored?.hotwater;
+        if (before?.tankId === tank.tankId && before?.litres === tank.litres) return;
+        if (before?.inletC !== undefined) tank.inletC = before.inletC;
+        await device.applySelection({...stored ?? {groups: {}, overrides: {}}, hotwater: tank});
+    }
+
+    /** Repair → Smart mode (assets/pair/setup.js `smart`), on Heating, Hot water, Pool and Cooling. */
+    private checkedSession(session: SetupSession, check: () => void): PairSession {
+        return Object.create(session, {setHandler: {value: (event: string, handler: (data: any) => unknown) =>
+            session.setHandler(event, async (data: any) => { check(); return handler(data); })}});
+    }
+
+    private registerSmartModeHandlers(session: SetupSession, device: any) {
+        session.setHandler('smart_status', async () => {
+            const status = await device.smartModeStatus();
+            if (status.role !== 'heating') return status;
+            const facts = await this.outdoorFacts();
+            return {...status, outdoorSensor: facts.outdoorSensor, outdoorName: facts.outdoorName};
+        });
+        session.setHandler('smart_choose', async (data: any) => {
+            const value = data?.value;
+            // Hot water setup turns Autopilot on before Save changes stores the tank it needs: the
+            // tank picked in this visit goes with it, stored the way Save changes stores it.
+            if (device.role === 'hotwater' && value === 'autopilot' && data?.tank) await this.storeTank(device, data.tank);
+            await device.chooseSmartMode(value === 'spa' || value === 'test' || value === 'autopilot' ? value : 'off');
+            return true;
+        });
+        if (device.role === 'hotwater') {
+            session.setHandler('hotwater_household', async (data: any) => { await device.setHousehold(data ?? null); return true; });
+            session.setHandler('hotwater_comfort', async (data: any) => { await device.setHotwaterComfort(data?.value); return true; });
+            session.setHandler('hotwater_legionella', async (data: any) => { await device.setLegionella(data); return true; });
+            session.setHandler('hotwater_learned', async () => device.hotwaterLearned());
+        }
+        this.registerHomeSetupHandlers(session, device.role === 'heating');
+        if (device.role === 'heating') session.setHandler('activate_autopilot', async () => device.activateAutopilotHeating());
+        // Heat curve advice (autopilot/curve-advice.ts): the owner's choice, and Undo.
+        if (device.role === 'heating') {
+            session.setHandler('heating_curve', async (data: any) => ({applied: await device.setCurveChoice(data?.value) ?? null}));
+            session.setHandler('heating_curve_preview', async (data: any) => device.curveChoicePreview(data?.value));
+            session.setHandler('heating_curve_status', async () => device.heatCurveStatus());
+            session.setHandler('heating_curve_undo', async () => { await device.undoCurveAdjust(); return device.heatCurveStatus(); });
+        }
+        // The comfort range from setup's range step (Repair): one of the explained ranges.
+        if (device.role === 'heating') session.setHandler('heating_home', async (data: any) => { await device.setHome(data); return true; });
+        if (device.role === 'heating') session.setHandler('heating_range', async (data: any) => {
+            const value = String(data?.value);
+            if (value !== 'off' && !(RANGE_IDS as readonly string[]).includes(value)) throw new Error(`Unknown heating mode ${value}`);
+            const expensive = data?.expensive === undefined ? undefined : readExpensive(data.expensive);
+            if (data?.expensive !== undefined && !expensive) throw new Error('Unknown price limit or target temperature');
+            await device.setAutopilotProfile(value, expensive);
+            return true;
+        });
+    }
+
+    /** This app's devices that use the solar excess: hot water and heating, where the model has
+     *  Autopilot for them. */
+    private solarUsers(): string[] {
+        const roles = new Set(this.getDevices().map((d) => roleOf(d.getData())));
+        return [...this.profile.autopilotHotwater ? ['hotwater'] : [], ...this.profile.autopilotFeed ? ['heating'] : []]
+            .filter((role) => roles.has(role as any));
+    }
+
+    /** Setup that is the home's, not a device's, so Repair and pairing share it: solar (in Hot
+     *  water setup, Heating setup and Main's, read by every function), the default days off beside
+     *  it, and heating's outdoor sensor. */
+    private registerHomeSetupHandlers(session: SetupSession, outdoor: boolean) {
+        // The devices that share the solar excess, for the Solar screen's picture.
+        session.setHandler('solar_scan', async () => ({...await scanSolar(this.homey), functions: this.solarUsers()}));
+        session.setHandler('solar_save', async (data: any) => {
+            if (typeof data?.live !== 'boolean' || typeof data?.forecast !== 'boolean') throw new Error('live and forecast must be on or off');
+            const before = readSolarAnswer(this.homey.settings.get(SOLAR_SETTING));
+            this.homey.settings.set(SOLAR_SETTING, {live: data.live, forecast: data.forecast,
+                ...(typeof data.meter === 'string' ? {meter: data.meter} : {})});
+            for (const [setting, on] of [['solar_live', data.live], ['solar_forecast', data.forecast]] as const)
+                if (before?.[setting === 'solar_live' ? 'live' : 'forecast'] !== on)
+                    track('Changed Autopilot Setting', {role: 'hotwater', setting, setting_value: on ? 'on' : 'off'});
+            this.syncInstallProfile();
+            SolarSurplus.refresh();
+            return true;
+        });
+        // `flow`: whether the Main device has the day type, and with it the Set day type card.
+        session.setHandler('days_off', async () => ({days: [...daysOff(this.dayTypeState())],
+            flow: this.getDevices().some((d) => d.hasCapability(DAY_TYPE_CAPABILITY))}));
+        session.setHandler('days_off_save', async (data: any) => {
+            const days = readDaysOff(data?.days);
+            if (!days) throw new Error('days must be weekdays, 0 to 6');
+            // Only that it changed is told: the days are the household's.
+            if (!isDeepStrictEqual(days, [...daysOff(this.dayTypeState())]))
+                track('Changed Autopilot Setting', {role: 'main', setting: 'days_off'});
+            await this.storeDayType(recordDaysOff(this.dayTypeState(), days));
+            this.syncInstallProfile();
+            return true;
+        });
+        if (!outdoor) return;
+        session.setHandler('get_outdoor_sensors', async () => {
+            const chosen = this.homey.settings.get(OUTDOOR_SENSOR_SETTING);
+            return indoorChoices(this.homey, chosen?.deviceId ? [chosen] : []);
+        });
+        session.setHandler('set_outdoor_sensor', async (ref: any) => {
+            const had = this.homey.settings.get(OUTDOOR_SENSOR_SETTING);
+            const chosen = !!ref && typeof ref.deviceId === 'string' && typeof ref.capabilityId === 'string';
+            if (chosen) this.homey.settings.set(OUTDOOR_SENSOR_SETTING, {deviceId: ref.deviceId, capabilityId: ref.capabilityId});
+            else this.homey.settings.unset(OUTDOOR_SENSOR_SETTING);
+            // Which sensor is the home's; only whether one is used is told.
+            if (chosen ? had?.deviceId !== ref.deviceId || had?.capabilityId !== ref.capabilityId : !!had)
+                track('Changed Autopilot Setting', {role: 'heating', setting: 'outdoor_sensor', setting_value: chosen ? 'on' : 'off'});
+            this.syncInstallProfile();
+            return true;
+        });
+    }
+
+    /** A capability's name as the owner sees it, in their language, derived ones included. */
+    /** The heating status's outdoor-sensor facts, from the app setting. */
+    private async outdoorFacts(): Promise<{outdoorSensor: any; outdoorName: string | null; outdoor: number | null}> {
+        const ref = this.homey.settings.get(OUTDOOR_SENSOR_SETTING) as {deviceId: string; capabilityId: string} | null;
+        const sensor = ref ? (await indoorInventory(this.homey).catch(() => []))
+            .find((s) => s.deviceId === ref.deviceId && s.capabilityId === ref.capabilityId) : undefined;
+        return {outdoorSensor: ref ?? null,
+            outdoorName: sensor ? `${sensor.name}${sensor.room ? ' · ' + sensor.room.split(' / ').slice(-1)[0] : ''}` : null,
+            outdoor: sensor && typeof sensor.value === 'number' ? sensor.value : null};
+    }
+
+    /** Smart mode's facts during pairing, before any device exists: SPA from detection, room-sensor
+     *  control read from the pump, the rest from the home. The mode shown is what the pump runs. */
+    private async pairSmartStatus(role: string, host: string, transport: PairTransport, detection: DetectionResult | null) {
+        const spa = this.profile.spaSwitches;
+        const on = (name?: string) => {
+            const v = name ? detection?.samples[name]?.value : undefined;
+            return v === undefined ? undefined : v !== 0;
+        };
+        const fn = role === 'hotwater' ? 'hotwater' : 'heating';
+        const spaIsOn = !!spa && on(spa.master) === true && on(spa[fn]) === true;
+        const base = {role: fn, mode: (spaIsOn ? 'spa' : 'off') as SmartMode, spa: !!spa, spaOn: spaIsOn, autopilot: true};
+        if (fn === 'hotwater') {
+            const takeover = this.profile.autopilotHotwater?.takeover;
+            const sample = (name?: string) => {
+                const v = name ? detection?.samples[name]?.value : undefined;
+                return typeof v === 'number' && Number.isFinite(v) ? v : null;
+            };
+            return {...base, prices: !await fixedPrice(this.homey), tank: true, household: null, comfort: null, legionella: null,
+                // Not in the scan: the pump's own periodic hot water can't be turned off from here.
+                ...takeover ? {periodicStays: !!detection && sample(takeover.periodic) === null, small: {startC: sample(takeover.startSmall), stopC: sample(this.profile.autopilotHotwater!.stops[DEMAND_SMALL]), own: null, low: null}} : {}};
+        }
+        const room = await withPump(this.profile, host, this.pairingTransport(transport),
+            (pump) => readRoomControl(pump, this.profile)).catch(() => undefined);
+        const indoor = detection?.samples['measure_temperature']?.value;
+        const target = detection?.samples['target_temperature']?.value;
+        const prices = await pricesFor(this.homey).info().then((info) => info.dynamic).catch(() => false);
+        return {...base, verified: false, roomControl: room ?? null, indoor: typeof indoor === 'number' ? indoor : null,
+            target: typeof target === 'number' ? target : null,
+            prices, status: null, range: null, ranges: rangeFacts(),
+            ...await this.outdoorFacts()};
     }
 }

@@ -15,7 +15,7 @@ var pumps = [];
 var excluded = new Set();
 
 // drivers/<model>_sensor/assets/icon.svg, drawn in currentColor so it follows the theme.
-var ICON = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5.2 14.14V6.8a2.45 2.45 0 0 1 4.9 0v7.34a4.2 4.2 0 1 1-4.9 0Z"/><path d="M7.65 11.6v5.9"/><circle cx="7.65" cy="17.55" r="2.05" stroke="none" fill="currentColor"/><path d="M17.4 2.3c-1.1 1.8-3.85 5.45-3.85 7.3a3.85 3.85 0 0 0 7.7 0c0-1.85-2.75-5.5-3.85-7.3Z" fill="currentColor" stroke="none"/></svg>';
+var ICON = '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1.8" y="9.4" width="12.1" height="12.1" rx="2"/><path d="M5.5 17.9h4.7M12.3 5.7a6 6 0 0 1 6 6M12.3 2.4a9.3 9.3 0 0 1 9.3 9.3"/></svg>';
 
 // Scenes drawn like the firmware step's art (firmware.html): same heat pump, same badge size and place.
 // Blue badges mean "has a device", as the picker's check does; the NIBE red badge asks for action.
@@ -77,7 +77,7 @@ heroArt.setAttribute('aria-hidden', 'true');
 // Like the other pairing views: the flow's name in Homey's header, the screen's own title in the
 // page under its art. The picker has no art and keeps Homey's list_devices look instead.
 function screen(title, line, back, art) {
-    Homey.setTitle(t('title'));
+    Homey.setTitle(Homey.__('pair.bar.room_sensors'));
     heroArt.className = 'pair-hero-icon firmware-art' + (art === 'moves' ? ' sensor-art-wide' : '');
     heroArt.innerHTML = art ? ART[art] : '';
     heroTitle.textContent = art ? title : '';

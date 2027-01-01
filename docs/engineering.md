@@ -105,3 +105,9 @@ answers. Rather than leaving the capability blank with no explanation:
   support contains the cause even though it happened hours before you enabled it. It also logs which
   register each capability was mapped to at pairing — including what the *derived* ones (Energy used,
   Current power, the COP sensors) are computed from, which is otherwise unknowable from the outside.
+- On an S-series pump it also logs the pump's own **status registers**: blocking, SG Ready, protection,
+  defrosting, what controls hot water, cooling (`statusRegisters` in
+  [`diagnostic-registers.ts`](../drivers/nibe_s/diagnostic-registers.ts)). They are read two per poll for as
+  long as debug logging is on, and logged raw: the first reading, then only changes. The five-minute summary
+  repeats the current values and each register's last three changes, because a report keeps only the newest lines. NIBE does
+  not document the values, so nothing in the app acts on them; a change comes with the two times it lies between.

@@ -374,7 +374,7 @@
         "da": "Indstil [[register]] til [[value]]"
       },
       "hint": {
-        "en": "Writes any writable Modbus register, picked by name. Prefer the named cards (\"Set the heat curve to …\") — this is the escape hatch for registers that have none. Values outside the register’s range are rejected.",
+        "en": "Choose a writable Modbus register by name if it has no dedicated Flow card. Values outside its range are rejected.",
         "sv": "Skriver till valfritt skrivbart Modbus-register, valt via namn. Använd hellre de namngivna korten (\"Ställ in värmekurvan till …\") — det här är reservutgången för register som saknar sådana. Värden utanför registrets intervall avvisas.",
         "de": "Beschreibt ein beliebiges beschreibbares Modbus-Register, ausgewählt über den Namen. Bevorzugen Sie die benannten Karten („Heizkurve auf … setzen“) – dies ist die Ausweichlösung für Register ohne eigene Karte. Werte außerhalb des Registerbereichs werden abgelehnt.",
         "nl": "Schrijft naar een willekeurig beschrijfbaar Modbus-register, gekozen op naam. Gebruik bij voorkeur de benoemde kaarten (\"Stooklijn instellen op …\") — dit is de noodoplossing voor registers zonder eigen kaart. Waarden buiten het bereik van het register worden geweigerd.",
@@ -428,7 +428,7 @@
         "da": "Tænd [[register]]"
       },
       "hint": {
-        "en": "Switches on any writable on/off register, picked by name. Prefer the device’s own on/off cards — this is the escape hatch.",
+        "en": "Switches on any writable on/off register, picked by name. Use this card if the device has no dedicated Flow card for that setting.",
         "sv": "Slår på valfritt skrivbart av/på-register, valt via namn. Använd hellre enhetens egna av/på-kort — det här är reservutgången.",
         "de": "Schaltet ein beliebiges beschreibbares Ein/Aus-Register ein, ausgewählt über den Namen. Bevorzugen Sie die eigenen Ein/Aus-Karten des Geräts – dies ist die Ausweichlösung.",
         "nl": "Schakelt een willekeurig beschrijfbaar aan/uit-register in, gekozen op naam. Gebruik bij voorkeur de eigen aan/uit-kaarten van het apparaat — dit is de noodoplossing.",
@@ -470,7 +470,7 @@
         "da": "Sluk [[register]]"
       },
       "hint": {
-        "en": "Switches off any writable on/off register, picked by name. Prefer the device’s own on/off cards — this is the escape hatch.",
+        "en": "Switches off any writable on/off register, picked by name. Use this card if the device has no dedicated Flow card for that setting.",
         "sv": "Stänger av valfritt skrivbart av/på-register, valt via namn. Använd hellre enhetens egna av/på-kort — det här är reservutgången.",
         "de": "Schaltet ein beliebiges beschreibbares Ein/Aus-Register aus, ausgewählt über den Namen. Bevorzugen Sie die eigenen Ein/Aus-Karten des Geräts – dies ist die Ausweichlösung.",
         "nl": "Schakelt een willekeurig beschrijfbaar aan/uit-register uit, gekozen op naam. Gebruik bij voorkeur de eigen aan/uit-kaarten van het apparaat — dit is de noodoplossing.",
@@ -773,7 +773,7 @@
         "da": "[[register]] er !{{aktiveret|deaktiveret}}"
       },
       "hint": {
-        "en": "Checks any on/off register, picked by name. Prefer the device’s own on/off condition cards — this is the escape hatch.",
+        "en": "Checks any on/off register, picked by name. Use this card if the device has no dedicated Flow card for that setting.",
         "sv": "Kontrollerar valfritt av/på-register, valt via namn. Använd hellre enhetens egna av/på-villkorskort — det här är reservutgången.",
         "de": "Prüft ein beliebiges Ein/Aus-Register, ausgewählt über den Namen. Bevorzugen Sie die eigenen Ein/Aus-Bedingungskarten des Geräts – dies ist die Ausweichlösung.",
         "nl": "Controleert een willekeurig aan/uit-register, gekozen op naam. Gebruik bij voorkeur de eigen aan/uit-voorwaardekaarten van het apparaat — dit is de noodoplossing.",

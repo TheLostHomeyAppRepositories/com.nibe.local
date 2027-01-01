@@ -34,11 +34,11 @@
 //   attempts to restore it after each test and stops on an unconfirmed restore.
 //   Interruption can leave the test value in place. Check the setting on the pump.
 //
-//   node dev/probe-room.mjs [host] [--watch] [--interval 10] [--expect 35]
-//   node dev/probe-room.mjs --write 21.5                              # zone 1 setpoint (2505)
-//   node dev/probe-room.mjs --register 66 --width 16 --divisor 1 --write 27   # control
-//   node dev/probe-room.mjs --register 843 --width 16 --divisor 1 --write 0   # SPA off
-//   node dev/probe-room.mjs --scan 5960 6010                           # find undocumented ones
+//   node dev/probe-room.mjs <address> [--watch] [--interval 10] [--expect 35]
+//   node dev/probe-room.mjs <address> --write 21.5                              # zone 1 setpoint (2505)
+//   node dev/probe-room.mjs <address> --register 66 --width 16 --divisor 1 --write 27   # control
+//   node dev/probe-room.mjs <address> --register 843 --width 16 --divisor 1 --write 0   # SPA off
+//   node dev/probe-room.mjs <address> --scan 5960 6010                           # find undocumented ones
 //
 // Establish a control FIRST. If a register the app already writes successfully (heat curve, 26)
 // reports TOOK while 2505 reports ACKED BUT DISCARDED, then Modbus writes work on this pump and
@@ -56,7 +56,11 @@ const flag = (name, fallback) => {
     const i = argv.indexOf(`--${name}`);
     return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? Number(argv[i + 1]) : fallback;
 };
-const host = argv.find((a) => !a.startsWith('--') && !/^\d+(\.\d+)?$/.test(a)) ?? '10.136.1.93';
+const host = argv.find((a) => !a.startsWith('--') && !/^\d+(\.\d+)?$/.test(a));
+if (!host) {
+    console.error('Usage: node dev/probe-room.mjs <heat pump address>');
+    process.exit(1);
+}
 const watch = argv.includes('--watch');
 const intervalMs = flag('interval', 10) * 1000;
 // The temperature you set in the myUplink app before running, so a matching register can be

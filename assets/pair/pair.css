@@ -381,10 +381,9 @@ body {
 }
 
 .features-note {
-    font-size: 0.8em;
+    font-size: 13px;
     opacity: 0.82;
-    margin: 1em 0;
-    text-align: center;
+    margin: 10px 4px 1em;
 }
 
 /* ---- badges ---- */
@@ -442,6 +441,7 @@ body {
     display: flex;
     align-items: center;
     gap: 0.5em;
+    font-size: 1rem;
     font-weight: 600;
 }
 
@@ -606,14 +606,28 @@ body {
     opacity: 0.8;
 }
 
+/* Optional backup step: the pump's own settings to USB (menu 8.3). */
+.backup-art .fw-badge { fill: #34c759; }
+.backup-steps { list-style: none; padding: 0; margin: 1.2em 0 0; counter-reset: backup; }
+.backup-steps li { display: flex; gap: .8em; align-items: flex-start; margin: .9em 0; }
+.backup-steps li::before {
+    counter-increment: backup; content: counter(backup); flex: none;
+    width: 1.7em; height: 1.7em; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--surface-border); background: var(--surface); font-size: .85em;
+}
+.backup-steps p { margin: .2em 0 0; font-size: .9em; line-height: 1.45; opacity: .8; }
+.backup-restore { margin: 1.2em 0 1.6em; }
+.backup-skip { display: block; width: 100%; margin-top: .4em; }
+
 .firmware-note {
     text-align: center;
     font-size: 0.85em;
+    line-height: 1.5;
     opacity: 0.82;
-    margin: 1em 0 0;
+    margin: 1.4em 0 1.6em;
 }
 
-/* What is left to set on the heat pump. */
+/* Heating Setup → Autopilot */
 .setup-checklist { list-style: none; padding: 0; margin: 0 0 1em; }
 .setup-check { display: flex; gap: .7em; align-items: flex-start; padding: .6em 0; border-bottom: 1px solid var(--surface-border); }
 .setup-check p { margin: .15em 0 .4em; color: var(--muted, #666); }
@@ -622,6 +636,37 @@ body {
 .setup-check.is-blocking .setup-check-mark { background: rgba(216,30,40,.1); color: var(--accent); }
 .setup-check.is-info .setup-check-mark { background: var(--surface-border); }
 .setup-check .homey-button-secondary { margin-top: .2em; }
+
+/* Smart mode explainers: the mode comparison grid, and what to expect as a timeline and tiles. */
+.setup-icon { display: inline-flex; width: 1.5em; height: 1.5em; }
+.setup-icon svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* Heating Setup: the Getting started widget's preview beside the line about it. */
+/* Getting started's four steps as indoor temperature over them (setup.js expectChart). */
+.setup-expect { border-radius: 14px; padding: .8em .9em .7em; margin: .5em 0 1em; background: rgba(128, 128, 128, .08); }
+.setup-expect-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.setup-expect-row strong { font-size: .78em; }
+.setup-expect-row.is-sub small { font-size: .74em; opacity: .7; line-height: 1.3; }
+.setup-expect-chart { display: block; width: 100%; height: auto; margin: .2em 0 .3em; overflow: visible; }
+.setup-expect-chart .is-step { fill: rgba(128, 128, 128, .28); }
+.setup-expect-chart .is-saving { fill: #3d7be0; }
+.setup-expect-band { fill: #3d7be0; opacity: .13; }
+.setup-expect-target { stroke: #3d7be0; stroke-dasharray: 4 4; }
+.setup-expect-blue { fill: #3d7be0; }
+.setup-expect-grid { stroke: currentColor; opacity: .12; }
+.setup-expect-line { fill: none; stroke: #e8833a; stroke-width: 2.5; stroke-linecap: round; }
+.setup-expect-saving { fill: none; stroke: #3d7be0; stroke-width: 2.5; stroke-linecap: round; }
+.setup-expect-note { margin: .5em 0 0; font-size: .78em; opacity: .75; }
+html.is-dark .setup-expect-blue { fill: #6ea0ff; }
+html.is-dark .setup-expect-chart .is-saving, html.is-dark .setup-expect-band { fill: #6ea0ff; }
+html.is-dark .setup-expect-target, html.is-dark .setup-expect-saving { stroke: #6ea0ff; }
+.setup-follow { display: flex; gap: .8em; align-items: flex-start; margin: 0 0 1.4em; }
+.setup-follow-preview { flex: 0 0 7.5em; width: 7.5em; height: auto; border-radius: 12px; display: block; }
+.setup-follow-text { margin: 0; font-size: .88em; line-height: 1.4; opacity: .8; }
+.setup-tiles-title { font-size: .85em; font-weight: 600; opacity: .65; margin: 0 0 .6em; }
+.setup-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6em; margin-bottom: 1.25em; }
+.setup-tile { display: flex; flex-direction: column; gap: .2em; padding: .85em; border: 1px solid var(--surface-border); border-radius: 12px; min-width: 0; }
+.setup-tile .setup-icon { color: var(--accent); margin-bottom: .2em; }
+.setup-tile strong { font-size: .92em; }
 
 /* ============================================================================
    Setup and Repair, in the help pages' look (help/assets/site.css): one idea per block,
@@ -644,6 +689,9 @@ html.is-dark .setup-shell, html.is-dark .pair-hero.setup-hero, html.is-dark .set
 .pair-hero.setup-hero { text-align: left; padding: .2em 0 1.1em; }
 .pair-hero.setup-hero .pair-hero-sub { margin: 0; font-size: 1.06em; line-height: 1.45; opacity: .78; }
 
+/* Sections: a heading that reads as a heading, and a quiet card around what belongs together. */
+.setup-shell .setup-tiles-title { margin: 1em 0 .5em; font-size: .95em; font-weight: 600; opacity: .85; }
+
 /* Checklist: one card, rows separated by hairlines, a status dot in front. */
 .setup-shell .setup-checklist { margin: 0 0 1.25em; padding: .2em 1.1em; border-radius: 16px; background: var(--fill); }
 .setup-shell .setup-check { gap: .85em; padding: .9em 0; border-bottom: 1px solid var(--hair); }
@@ -657,6 +705,11 @@ html.is-dark .setup-shell, html.is-dark .pair-hero.setup-hero, html.is-dark .set
 
 /* A picker in a section: a full-width control. */
 .setup-shell .register-desc { font-size: .9em; line-height: 1.45; opacity: .72; margin: .6em 0 0; }
+
+/* Explainer tiles and the comparison: the same quiet cards. */
+.setup-shell .setup-tile { border: 0; background: var(--fill); border-radius: 16px; padding: 1em; }
+.setup-shell .setup-tile .setup-icon { color: var(--sel); }
+.setup-shell .setup-tile strong { font-size: .98em; }
 
 /* Errors stay red, and only errors. */
 .setup-shell .setup-error { color: #d70015; }
@@ -715,7 +768,19 @@ html.is-dark #nibe-pair-setup, html.is-dark #nibe-repair-setup { --sel: #409cff;
 :is(#nibe-pair-setup, #nibe-repair-setup) .register-title { display: block; font-weight: 500; }
 :is(#nibe-pair-setup, #nibe-repair-setup) .register-label .register-desc { margin: .1em 0 0; font-size: .87em; line-height: 1.4; opacity: .7; }
 :is(#nibe-pair-setup, #nibe-repair-setup) .register-label .register-missing { font-weight: 600; }
-:is(#nibe-pair-setup, #nibe-repair-setup) .feature-caption { margin: 1.6em 0 .6em; font-size: .93em; font-weight: 600; opacity: .7; }
+#nibe-repair-setup .feature-caption { margin: 20px 4px 8px; font-size: 14px; font-weight: 600; opacity: .7; }
+
+/* Repair lists its features as the rows of one card, and those with no data as a second card
+   under their caption. Pairing keeps a card per device. */
+#nibe-repair-setup #groups .feature-group { margin: 0; border-width: 0 1px; border-radius: 0; }
+#nibe-repair-setup #groups .feature-group + .feature-group { border-top-width: 1px; }
+#nibe-repair-setup #groups .feature-group:is(:first-child, .feature-caption + .feature-group, .advanced-switch + .feature-group) { border-top-width: 1px; border-top-left-radius: 16px; border-top-right-radius: 16px; }
+#nibe-repair-setup #groups .feature-group:is(:last-child, :has(+ .feature-caption)) { border-bottom-width: 1px; border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
+#nibe-repair-setup #groups .feature-row { box-sizing: border-box; min-height: 52px; padding: 4px 6px 4px 16px; }
+#nibe-repair-setup form #groups label.feature-label { gap: 12px; font-size: 16px; font-weight: 500; }
+#nibe-repair-setup #groups .registers { padding: 0 16px 4px 32px; font-size: 15px; }
+#nibe-repair-setup form #groups label.register-label { padding: 9px 0; }
+#nibe-repair-setup:has(#groups) .pair-hero:not(.setup-source-hero, .setup-hero) .pair-hero-sub { font-size: 15px; }
 
 :is(#nibe-pair-setup, #nibe-repair-setup) form label.subgroup-head { display: flex; align-items: center; gap: .65em; margin: 0; padding: .3em 0; font-size: 1em; opacity: 1; }
 :is(#nibe-pair-setup, #nibe-repair-setup) .feature-group > .register-desc { margin: -.3em 1.1em .9em; }
@@ -761,6 +826,7 @@ html.is-dark .feature-new { background: #2fa866; color: #06210f; }
     margin: 0; border: 1.75px solid rgba(128, 128, 128, .6); border-radius: 6px; background: none; box-shadow: none;
     -webkit-mask-image: none !important; mask-image: none !important; cursor: pointer; }
 :is(#nibe-pair-setup, #nibe-repair-setup) :is(.register-label, .subgroup-head) > input[type=checkbox] { width: 20px; height: 20px; }
+#nibe-repair-setup #groups .feature-label > input[type=checkbox] { width: 20px; height: 20px; }
 :is(#nibe-pair-setup, #nibe-repair-setup) :is(.feature-label, .register-label, .subgroup-head, .setup-row) > input[type=checkbox]:is(:checked, :indeterminate) {
     border-color: #0a6cff; background: #0a6cff; }
 :is(#nibe-pair-setup, #nibe-repair-setup) :is(.feature-label, .register-label, .subgroup-head, .setup-row) > input[type=checkbox]:disabled { opacity: .4; cursor: default; }
@@ -786,6 +852,85 @@ html.is-dark .feature-new { background: #2fa866; color: #06210f; }
     display: inline-block; width: auto; min-height: 0; margin: .25em 0 0; padding: .3em 0; border: 0; border-radius: 0;
     background: none; box-shadow: none; color: var(--sel, #0a84ff); font: inherit; font-size: .93em; font-weight: 500;
     line-height: 1.3; text-align: left; text-transform: none; }
+
+/* Three ranges in one row: a long name wraps inside its segment instead of squeezing the others. */
+.setup-range { display: flex; flex-direction: column; gap: .6em; margin-bottom: 1em; }
+.setup-range-chart { display: block; width: 100%; height: auto; overflow: visible; }
+.setup-range-chart text { font-size: 12px; fill: currentColor; opacity: .65; }
+.setup-range-band { fill: rgba(45, 107, 214, .12); }
+.setup-range-target { stroke: currentColor; stroke-opacity: .25; stroke-dasharray: 3 3; }
+.setup-range-price { fill: none; stroke: currentColor; stroke-opacity: .45; stroke-width: 1.5; }
+.setup-range-price-area { fill: currentColor; fill-opacity: .07; }
+.setup-range-indoor { fill: none; stroke: #c4580d; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+/* Savings: the price limit, and the home's own days under it. */
+.setup-limit { display: flex; align-items: center; gap: 6px; flex: none; }
+.setup-shell .setup-limit button { width: 44px; height: 44px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; background: rgba(128, 128, 128, .18); color: inherit; font-size: 22px; line-height: 1; }
+.setup-shell .setup-limit button:disabled { opacity: .4; }
+.setup-shell .setup-limit-value { display: flex; align-items: center; justify-content: center; gap: 4px; height: 44px; margin: 0; padding: 0 10px; border: 1px solid rgba(128, 128, 128, .45); border-radius: 10px; font-weight: 600; }
+.setup-shell .setup-limit-value input { width: 2.7em; height: auto; min-height: 0; margin: 0; padding: 0; border: 0; outline: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: right; font-variant-numeric: tabular-nums; }
+.setup-limit-value:focus-within { border-color: var(--sel, #0a84ff); box-shadow: 0 0 0 1px var(--sel, #0a84ff); }
+.setup-days-chart { display: block; width: 100%; height: auto; }
+.setup-days-chart text { font-size: 12px; fill: currentColor; opacity: .7; }
+.setup-days-chart .is-low { fill: currentColor; opacity: .22; }
+.setup-days-chart .is-high { fill: #c4580d; }
+.setup-days-chart .is-hour { opacity: .45; }
+.setup-days-chart .setup-range-band { fill: rgba(45, 107, 214, .16); }
+.setup-days-limit { stroke: currentColor; stroke-dasharray: 4 3; stroke-opacity: .7; }
+.setup-days-average { stroke: currentColor; stroke-width: 2; stroke-opacity: .9; }
+.setup-days-split { stroke: currentColor; stroke-opacity: .15; }
+.setup-days-target { fill: none; stroke: #2d6bd6; stroke-width: 1.8; }
+.setup-chart-legend .is-target { background: #2d6bd6; }
+.setup-chart-legend .is-average { background: currentColor; }
+html.is-dark .setup-days-chart .is-high { fill: #e8833a; }
+html.is-dark .setup-days-chart .setup-range-band { fill: rgba(77, 163, 255, .22); }
+html.is-dark .setup-days-target { stroke: #6db3ff; }
+html.is-dark .setup-chart-legend .is-target { background: #6db3ff; }
+/* Heating setup's curve step: the facts, then the choice. */
+html.is-dark .setup-range-indoor { stroke: #e8833a; }
+.setup-range-indoor.is-old { opacity: .3; }
+html.is-dark .setup-range-band { fill: rgba(77, 163, 255, .16); }
+
+/* Hot water setup (setup.js `hw*`). "Step n of N" above the heading, on the Autopilot path only. */
+.setup-steps { display: flex; align-items: center; gap: 6px; margin: 0 0 .7em; font-size: .82em; opacity: .85; }
+.setup-steps i { display: block; flex: 1 1 0; min-width: 12px; height: 4px; border-radius: 2px; background: rgba(128, 128, 128, .3); }
+.setup-steps i.is-on { background: var(--sel, #0a84ff); }
+.setup-steps span { margin-left: .3em; flex: none; white-space: nowrap; }
+/* Household's answers fill the row in equal widths, never narrower than their text (a long
+   translation wraps the row instead). */
+.hwp-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.setup-shell button.hwp-chip { width: auto; margin: 0; border: 1px solid var(--hair); border-radius: 999px; background: var(--fill);
+    box-shadow: none; color: inherit; font: inherit; font-size: .92em; font-weight: 500; line-height: 1.2; padding: .4em .85em; text-transform: none; cursor: pointer;
+    flex: 1 1 0; min-width: max-content; min-height: 44px; }
+.setup-shell button.hwp-chip.on { border-color: var(--sel); background: var(--sel-tint); color: var(--sel); }
+/* Hot water mode: an example day with all three modes, the chosen one marked. */
+.hw-chart { display: block; width: 100%; height: auto; margin: .2em 0 0; }
+.hw-chart-band { fill: #f6dcc9; }
+.hw-chart-low { stroke: currentColor; opacity: .35; }
+.hw-chart-fill { fill: #2f6fd6; opacity: .08; }
+html.is-dark .hw-chart-fill { fill: #4da3ff; opacity: .12; }
+.hw-chart-price { fill: #8a8f96; }
+html.is-dark .hw-chart-price { fill: #7a7a80; }
+.hw-chart-price.is-heated { fill: #c4580d; }
+html.is-dark .hw-chart-price.is-heated { fill: #e8833a; }
+.hw-chart-line { fill: none; stroke: #a9adb3; stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
+.hw-chart-line.is-mode { stroke: #2f6fd6; stroke-width: 3; }
+.hw-chart-dot { fill: #a9adb3; stroke: #fff; stroke-width: 1.5; }
+.hw-chart-dot.is-mode { fill: #2f6fd6; }
+.hw-chart-name { font-size: 12.5px; fill: #6f737a; }
+.hw-chart-name.is-mode { fill: #2f6fd6; font-weight: 700; }
+.hw-chart-axis { stroke: rgba(128, 128, 128, .35); }
+.hw-chart-label { font-size: 12px; fill: #8a5a3a; }
+html.is-dark .hw-chart-label { fill: #f0b48a; }
+.hw-chart-tick { font-size: 12px; fill: currentColor; opacity: .65; }
+html.is-dark .hw-chart-band { fill: rgba(232, 131, 58, .24); }
+html.is-dark .hw-chart-line { stroke: #77777d; }
+html.is-dark .hw-chart-dot { fill: #77777d; stroke: #222; }
+html.is-dark .hw-chart-name { fill: #a0a0a6; }
+html.is-dark .hw-chart-line.is-mode { stroke: #4da3ff; }
+html.is-dark :is(.hw-chart-dot, .hw-chart-name).is-mode { fill: #4da3ff; }
+/* Review and the summary: a setting, its value under it, Change on the right. */
+.setup-shell .hw-note { background: var(--fill); border-radius: 10px; padding: .65em .8em; margin: 0 0 1em; font-size: .88em; line-height: 1.4; }
+
 
 /* Two links in one row (Change, Undo) need room between them. Scoped like the text-action rule
    above, which resets margin and would otherwise outrank this one. */
@@ -884,6 +1029,7 @@ html { scroll-padding-bottom: 5em; }
 /* Back shares the first row (the steps bar, or the heading) instead of a row of its own. */
 .setup-navigation.ap-navigation { display: flex; float: left; margin: 0 .7em 0 0; }
 .setup-navigation.ap-navigation[hidden] { display: none; }
+.setup-navigation.ap-navigation + .pair-hero.setup-hero .setup-steps { min-height: 32px; margin-bottom: .4em; }
 .setup-navigation.ap-navigation + .pair-hero.setup-hero .pair-hero-title { line-height: 32px; }
 .setup-navigation.ap-navigation + .pair-hero.setup-hero .pair-hero-title:empty + .pair-hero-sub { display: flow-root; padding-top: calc((32px - 1.45em) / 2); }
 :is(#nibe-pair-setup, #nibe-repair-setup) > form { clear: both; }
@@ -914,10 +1060,17 @@ html.is-dark .setup-navigation.ap-navigation button.setup-back { background: rgb
 
 /* Tank: a 44 px picker in the household questions' look, its label like theirs. */
 .setup-shell .tank-select{ min-height: 44px; font-size: 1em; border-radius: 10px; border-color: var(--hair); }
+/* A wrapped answer row: an even two-column grid. */
+.hwp-chips.is-wrapped { display: grid; grid-template-columns: 1fr 1fr; }
+
 /* Setup and Repair share the same reading order and touch targets. */
 .pair-hero.setup-hero:focus { outline: none; }
 /* Nothing under Homey's title: the first card sits close to it. */
+.pair-hero.setup-hero:has(> .setup-steps[hidden]):has(> .pair-hero-sub:empty) { padding-bottom: .5em; }
 .setup-hero.setup-source-hero .pair-hero-title { font-size: 1.45em; line-height: 1.2; text-wrap: balance; }
+.setup-shell .setup-range { padding: 1em; background: var(--fill); border-radius: 14px; }
+.setup-shell .ap-saved { color: #08684d; background: rgba(25, 176, 120, .12); font-weight: 500; }
+html.is-dark .setup-shell .ap-saved { color: #80e6bc; }
 #nibe-pair-setup .setup-shell button.setup-small-action,
 #nibe-repair-setup .setup-shell button.setup-small-action { min-height: 44px; min-width: 44px; }
 html:not(.is-dark) .setup-shell { --sel: #065eb2; }
@@ -928,12 +1081,22 @@ html.is-dark .setup-shell { --sel: #76c1ff; }
     outline: 2px solid var(--sel); outline-offset: 2px;
 }
 
+
 /* ==== Setup's screens: cards of rows (setup.js `card`, `navRow`, `pickRow`, `factRow`) ====
    The same cards as Select features: a hairline between rows, blue for what is picked, a chevron
    on what opens a screen. Homey's own label and button styling is reset here. */
 .setup-shell .setup-card { margin: 0 0 .65em; padding: 0 16px; border: 1px solid var(--hair); border-radius: 16px; background: var(--fill); list-style: none; }
 .setup-shell .setup-caption { margin: 22px 0 8px; font-size: 14px; font-weight: 600; line-height: 1.3; opacity: .7; }
 .setup-shell .setup-foot { margin: 2px 4px 10px; font-size: 13.5px; line-height: 1.4; opacity: .7; }
+.setup-shell .setup-foot-link { color: #0a6cff; text-decoration: none; white-space: nowrap; }
+html.is-dark .setup-shell .setup-foot-link { color: #409cff; }
+.setup-shell .setup-access { display: block; margin: 14px 4px 16px; color: #0a6cff; font-size: 15.5px; font-weight: 500; line-height: 1.4; text-decoration: underline; text-underline-offset: 3px; }
+html.is-dark .setup-shell .setup-access { color: #409cff; }
+.setup-shell .setup-foot:has(.setup-foot-link) { opacity: 1; color: color-mix(in srgb, currentColor 70%, transparent); }
+.setup-shell .setup-warn { display: flex; gap: 10px; margin: 14px 0 10px; padding: 12px 14px; border-radius: 14px; background: var(--warn-tint); font-size: 14.5px; line-height: 1.4; }
+.setup-shell .setup-warn svg { flex: 0 0 20px; height: 20px; fill: none; stroke: var(--warn); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.setup-shell .setup-warn strong { font-weight: 600; }
+.setup-shell .setup-warn p { margin: 1px 0 0; }
 .setup-shell .setup-row { display: flex; align-items: center; gap: 13px; box-sizing: border-box; width: 100%; min-height: 54px; margin: 0; padding: 9px 0;
     border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit; font-size: 16px; line-height: 1.4; text-align: left; text-transform: none; letter-spacing: normal; }
 .setup-shell .setup-row + .setup-row { border-top: 1px solid var(--hair); }
@@ -948,8 +1111,13 @@ html.is-dark .setup-shell { --sel: #76c1ff; }
 .setup-shell .setup-row.is-nav { gap: 12px; }
 .setup-shell .setup-row.is-nav > .setup-row-text { flex: none; max-width: 62%; }
 .setup-shell .setup-row.is-nav .setup-row-title { font-weight: 500; }
+.setup-shell .setup-row.is-plain .setup-row-title { font-weight: 600; }
+.setup-shell .setup-row:is(.is-link, .is-plain) > .setup-row-text { flex: 1 1 auto; max-width: none; }
+.setup-shell .setup-row:is(.is-link, .is-plain) > .setup-row-value { display: none; }
 .setup-shell .setup-row.is-nav > .setup-row-value { display: block; flex: 1 1 0; min-width: 0; overflow: hidden; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
 .setup-shell .setup-row.is-nav::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 2px; border: solid; border-width: 0 2px 2px 0; opacity: .4; transform: rotate(-45deg); }
+.setup-shell .setup-row.is-nav > .setup-row-value.is-split { display: flex; flex-wrap: wrap; justify-content: flex-end; height: 1.4em; }
+.setup-shell .setup-row-value.is-split span { white-space: pre; }
 /* A part of the setup, on Device Setup and on the review. */
 .setup-shell .setup-row.is-section > .setup-row-text { flex: 1 1 0; max-width: none; }
 .setup-shell .setup-row.is-section > .setup-row-value { flex: none; }
@@ -960,6 +1128,8 @@ html.is-dark .setup-shell { --sel: #76c1ff; }
 .setup-shell .homey-button-primary-full.is-danger { background: #c9242d !important; color: #fff; }
 .setup-shell .setup-row > .role-icon { flex: 0 0 24px; width: 24px; height: 24px; }
 .setup-shell .setup-row.is-link .setup-row-title { color: var(--sel); }
+.setup-shell .setup-row-icon { flex: none; width: 24px; height: 24px; }
+.setup-shell .setup-row-icon svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
 .setup-shell :is(.setup-row, .source-option) > input[type=radio] { appearance: none; -webkit-appearance: none; box-sizing: border-box; flex: none; width: 22px; height: 22px; margin: 0;
     border: 1.75px solid rgba(128, 128, 128, .6); border-radius: 50%; background: none; box-shadow: none; }
 .setup-shell :is(.setup-row, .source-option) > input[type=radio]:checked { border: 6.5px solid #0a6cff; background: #fff; }
@@ -967,16 +1137,139 @@ html.is-dark .setup-shell { --sel: #76c1ff; }
 .setup-shell :is(.setup-row, .source-option) > input[type=radio]:is(::before, ::after) { content: none !important; display: none !important; }
 .setup-shell .setup-row > input:focus-visible { outline: 2px solid var(--sel); outline-offset: 3px; }
 /* A dropdown or a number at the end of a row: its value, without a box of its own. */
+.setup-shell .setup-row-select { appearance: none; -webkit-appearance: none; flex: none; width: auto; max-width: 50%; min-height: 36px; margin: -4px 0; padding: 0 20px 0 8px; border: 0; border-radius: 8px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6' fill='none' stroke='%23808080' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E") right 2px center / 10px 6px no-repeat;
+    color: inherit; font: inherit; font-size: 15px; text-align: right; opacity: .7; }
 #nibe-pair-setup .setup-shell .setup-row > button.setup-small-action,
 #nibe-repair-setup .setup-shell .setup-row > button.setup-small-action { flex: none; margin: -6px 0; padding: 0; font-size: 16px; text-align: right; }
 .setup-shell .setup-row-field { flex: none; box-sizing: border-box; width: 5.5em; min-height: 40px; padding: 0 .6em; border: 1px solid var(--hair); border-radius: 10px;
     background: none; color: inherit; font: inherit; font-size: 15px; text-align: right; }
+.setup-shell .setup-row.is-stacked { display: block; padding: 14px 0; }
+.setup-shell .is-stacked .setup-row-title { margin-bottom: 10px; }
+.setup-shell .is-stacked .hwp-chips { gap: 7px; }
+.setup-shell .is-stacked button.hwp-chip { min-height: 36px; padding: 4px 8px; border: 0; border-radius: 9px; background: rgba(128, 128, 128, .14); font-size: 14px; }
+/* The seven weekdays share one line. */
+.setup-shell .is-stacked .hwp-chips.is-week { display: flex; flex-wrap: nowrap; gap: 4px; }
+.setup-shell .is-week button.hwp-chip { min-width: 0; padding-left: 0; padding-right: 0; }
+.setup-shell .is-stacked button.hwp-chip.on { background: #0a6cff; color: #fff; font-weight: 600; }
 /* The heat pump's own sensors, where it has several (drawn by the views). */
 .setup-shell .setup-native-detail { margin: 0 4px 10px; padding: 0; font-size: 13.5px; opacity: 1; }
 .setup-shell .setup-native-detail:has(input[type=radio]:not([hidden])) { margin: 0 0 .65em; padding: 0 16px; border: 1px solid var(--hair); border-radius: 16px; background: var(--fill); }
 .setup-shell .setup-native-detail:has(input[type=radio]:not([hidden])) .register-desc { padding: 12px 0 8px; font-size: 14px; font-weight: 600; }
 .setup-shell .source-option { display: flex; align-items: center; gap: 13px; min-height: 48px; margin: 0; padding: 6px 0; border-top: 1px solid var(--hair); font-size: 16px; font-weight: 400; line-height: 1.35; text-transform: none; }
+/* The curve offset the owner is told to set, and the one in force. */
+.setup-shell .setup-offset { padding: 14px 0 12px; }
+.setup-shell .setup-offset + .setup-row { border-top: 0; }
+.setup-shell .setup-offset p:first-child { display: flex; align-items: baseline; gap: 10px; margin: 0 0 2px; font-size: 32px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.setup-shell .setup-offset span { font-weight: 500; opacity: .45; }
+.setup-shell .setup-offset strong { font-weight: 600; }
+/* An example day, and what its colours are. */
+.setup-chart { padding: 14px 0 12px; }
+.setup-chart-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; font-size: 13px; opacity: .85; }
+.setup-chart-legend i { display: inline-block; width: 12px; height: 3px; margin-right: 6px; border-radius: 2px; vertical-align: 3px; }
+.setup-chart-legend i.is-band { height: 9px; vertical-align: -1px; }
+.setup-chart-legend .is-indoor { background: #c4580d; }
+.setup-chart-legend .is-band { background: rgba(45, 107, 214, .25); }
+.setup-chart-legend .is-water { background: #2f6fd6; width: 18px; }
+.setup-chart-legend i:is(.is-price, .is-cheap) { background: #8a8f96; height: 9px; vertical-align: -1px; }
+.setup-chart-legend i.is-cheap { background: #c4580d; }
+html.is-dark .setup-chart-legend .is-indoor { background: #e8833a; }
+html.is-dark .setup-chart-legend .is-band { background: rgba(77, 163, 255, .3); }
+html.is-dark .setup-chart-legend .is-water { background: #4da3ff; }
+html.is-dark .setup-chart-legend i.is-price { background: #7a7a80; }
+html.is-dark .setup-chart-legend i.is-cheap { background: #e8833a; }
+/* The modes side by side. */
+.setup-shell .setup-compare { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; line-height: 1.4; }
+.setup-shell .setup-compare :is(td, th) { padding: 11px 2px; border: 0; background: none; text-align: center; vertical-align: middle; font-weight: 400; hyphens: manual; overflow-wrap: break-word; }
+.setup-shell .setup-compare td { font-size: 12px; line-height: 1.25; hyphens: auto; }
+.setup-shell .setup-compare td:not(:has(.is-yes)):not(.is-yes) { opacity: .7; }
+.setup-shell .setup-compare tr:first-child th { overflow-wrap: normal; }
+.setup-shell .setup-compare tr:first-child th:nth-child(3) { padding-inline: 8px; }
+.setup-shell .setup-compare tr > :first-child { width: 43%; padding-left: 0; text-align: left; font-size: 14px; }
+.setup-shell .setup-compare tr:first-child th { font-size: 13px; font-weight: 600; }
+.setup-shell .setup-compare tr + tr > * { border-top: 1px solid var(--hair); }
+.setup-shell .setup-compare .is-yes { color: #0a6cff; font-size: 16px; font-weight: 700; }
+.setup-shell .setup-compare .is-no { font-size: 14px; opacity: .5; }
+html.is-dark .setup-shell .setup-compare .is-yes { color: #409cff; }
 /* What is left to set on the heat pump: the same card, its rows marked. */
 .setup-shell .setup-card.setup-checklist { padding: 0 16px; }
 .setup-shell .setup-search { display: block; min-height: 46px; margin: 0 0 14px; padding: 0 14px; border: 1px solid var(--hair); border-radius: 12px; background: var(--fill); font-size: 16px; }
 .setup-shell > :is(.homey-button-primary-full, .homey-button-secondary) { margin-top: 14px; }
+
+/* ==== Pairing's intro (intro.js): a picture, a line about it, dots ==== */
+.intro-visual { --blue: #0a6cff; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box;
+    min-height: 372px; margin-top: 8px; padding: 14px 18px; border-radius: 18px; background: #eef1f6; line-height: 1.35; }
+.intro-visual :is(small, .intro-head span, .intro-tile > span:last-child) { color: #636873; font-size: 13px; }
+.intro-visual small { display: block; }
+.intro-visual { overflow-wrap: break-word; }
+.intro-icon { display: inline-flex; flex: none; width: 21px; height: 21px; }
+.intro-icon svg { width: 100%; fill: none; stroke: currentColor; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; }
+.intro-visual[data-page="devices"] { background: linear-gradient(155deg, #cfe0ff, #e9f1ff); }
+.intro-visual[data-page="widgets"] { background: linear-gradient(155deg, #ffd9bd, #fff0e4); }
+.intro-visual[data-page="energy"] { background: linear-gradient(155deg, #bfe8d4, #e6f7ef); }
+.intro-visual[data-page="flows"] { background: linear-gradient(155deg, #dccffa, #f2ecfe); }
+.intro-visual[data-page="autopilot"] { background: linear-gradient(155deg, #bfdcff, #ffe9c9); }
+.intro-visual .is-heating { color: #c2571a; }
+.intro-visual .is-hotwater { color: #0b7f95; }
+.intro-visual .is-main { color: #4a5568; }
+.intro-visual .is-pool { color: #0a7bd1; }
+.intro-visual .is-cooling { color: #3565d6; }
+.intro-visual .is-solar { color: #c98a00; }
+.intro-icon.is-pump { color: #175cb4; }
+.intro-icon.is-tank { color: #0b7285; }
+.intro-icon.is-cost { color: #12805c; }
+.intro-visual :is(.intro-tile, .intro-card) { background: #fff; border-radius: 14px; box-shadow: 0 1px 3px rgba(0, 0, 0, .06); }
+.intro-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.intro-tile { display: flex; flex-direction: column; min-height: 98px; box-sizing: border-box; padding: 12px 14px; font-size: 14.5px; }
+.intro-tile .role-icon { flex: none; margin-bottom: auto; }
+.intro-card { padding: 12px 16px; font-size: 15px; }
+.intro-card + .intro-card { margin-top: 10px; }
+.intro-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.intro-head strong { flex: none; }
+.intro-head > span:last-child { margin-left: auto; text-align: right; }
+.intro-on { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: #12805c; }
+.intro-figures { display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 6px; }
+.intro-figure strong { font-size: 21px; letter-spacing: -.3px; }
+.intro-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+.intro-row + .intro-row { border-top: 1px solid var(--surface-border); }
+.intro-row > div { flex: 1; min-width: 0; }
+.intro-amount { min-width: 74px; text-align: right; }
+.intro-bar { display: block; height: 7px; margin-top: 7px; border-radius: 4px; background: var(--surface-border); }
+.intro-bar i { display: block; height: 100%; border-radius: 4px; background: currentColor; }
+.intro-flow > div { display: flex; align-items: center; gap: 10px; margin: 5px 0 13px; padding: 11px; border-radius: 10px; background: var(--surface); }
+.intro-flow > div:last-child { margin-bottom: 0; }
+.intro-card > svg { display: block; width: 100%; }
+.intro-card > svg ~ small, .intro-card > strong + small { margin: 8px 0 4px; }
+.intro-visual .is-price { fill: #c3c9d3; }
+.intro-visual .is-more { fill: var(--blue); }
+.intro-visual .is-less { fill: #9cc3fb; }
+.intro-hours { display: flex; justify-content: space-between; margin-top: 5px; color: #636873; font-size: 12px; }
+.intro-text { min-height: 92px; margin-top: 22px; text-align: center; }
+.intro-text h2 { margin: 0; font-size: 21px; line-height: 1.3; }
+.intro-text p { max-width: 20em; text-wrap: balance; margin: 6px auto 0; font-size: 15px; line-height: 1.4; opacity: .75; }
+.intro-dots { display: flex; justify-content: center; gap: 7px; margin: 14px 0; }
+.intro-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--surface-border); }
+.intro-dots .is-on { background: #0a6cff; }
+.intro-skip { display: block; width: 100%; padding: 0; border: 0; background: none; font-family: inherit; min-height: 44px; margin-top: 4px; color: var(--action); font-size: 15px; text-align: center; }
+/* The page colours are for light mode only */
+html.is-dark .intro-visual { --blue: #6ea0ff; background: #1f2126; }
+html.is-dark .intro-visual .is-heating { color: #f0a070; }
+html.is-dark .intro-visual .is-hotwater { color: #5cc4d6; }
+html.is-dark .intro-visual .is-main { color: #a9b4c8; }
+html.is-dark .intro-visual .is-pool { color: #6cb6ff; }
+html.is-dark .intro-visual .is-cooling { color: #8fb4ff; }
+html.is-dark .intro-visual .is-solar { color: #f2c14e; }
+html.is-dark .intro-visual :is(.intro-tile, .intro-card) { background: #2b2e35; box-shadow: none; }
+html.is-dark .intro-visual :is(small, .intro-head span, .intro-tile > span:last-child, .intro-hours) { color: #a9aeb9; }
+html.is-dark .intro-icon.is-pump { color: #77baff; }
+html.is-dark .intro-icon.is-tank { color: #5cc4d6; }
+html.is-dark .intro-icon.is-cost { color: #5cc9a0; }
+html.is-dark .intro-visual .is-price { fill: #646a76; }
+html.is-dark .intro-visual .is-less { fill: #3f5f98; }
+html.is-dark .intro-dots .is-on { background: #6ea0ff; }
+html.is-dark .intro-skip { color: #6ea0ff; }
+@media (max-width: 350px) {
+    .intro-visual { padding: 12px 10px; }
+    .intro-tile, .intro-card { padding-left: 11px; padding-right: 11px; font-size: 14px; }
+    .intro-figure strong { font-size: 19px; }
+}

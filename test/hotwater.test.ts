@@ -261,16 +261,16 @@ test('the superset still lists it, so its options are always prepared', () => {
     assert.ok(extraCapabilityOptions('hotwater', HOTWATER_VOLUME_CAPABILITY)?.title);
 });
 
-test('incoming water is advanced: only its own choice adds it, and only with a tank', () => {
+test('incoming water is advanced: added in Repair, or by Autopilot while it runs', () => {
     const picked = {groups: {}, overrides: {}, hotwater: PICKED};
-    const chosen = {[HOTWATER_INLET_CAPABILITY]: true};
-    const has = (selection: any) => capabilitySyncPlan(sProfile, 'hotwater', selection, [])
+    const has = (selection: any, smart: any = 'off') => capabilitySyncPlan(sProfile, 'hotwater', selection, [], smart)
         .extras.includes(HOTWATER_INLET_CAPABILITY);
     assert.equal(has(picked), false);
-    assert.equal(has({...picked, overrides: chosen}), true);
-    assert.equal(has({groups: {}, overrides: chosen}), false, 'nothing to learn from without a tank');
+    assert.equal(has({...picked, overrides: {[HOTWATER_INLET_CAPABILITY]: true}}), true);
+    assert.equal(has(picked, 'autopilot'), true, 'Autopilot keeps its history');
+    assert.equal(has({groups: {}, overrides: {}}, 'autopilot'), false, 'nothing to learn from without a tank');
     const saved = resolveSetup(sProfile, 'hotwater', {mode: 'repair', stored: picked as any, samples: {},
-        choices: {groups: {hotwater: true}, overrides: chosen}} as any);
+        choices: {groups: {hotwater: true}, overrides: {[HOTWATER_INLET_CAPABILITY]: true}}} as any);
     assert.equal(saved.overrides[HOTWATER_INLET_CAPABILITY], true, 'Repair stores the choice');
     assert.equal(extraCapabilityOptions('hotwater', HOTWATER_INLET_CAPABILITY)?.title?.en, 'Incoming water');
     for (const role of allRoles)
@@ -329,4 +329,17 @@ test('every locale file carries exactly the same keys', () => {
         assert.deepEqual([...keys].filter((k) => !reference.has(k)), [],
             `${file} has keys en.json does not`);
     }
+});
+
+// A key written out in the code and missing from the locales shows as the bare key to every owner.
+test('every text key written out in the code exists', () => {
+    const root = join(__dirname, '..');
+    const files = (dir: string): string[] => readdirSync(join(root, dir), {withFileTypes: true}).flatMap((e) =>
+        e.isDirectory() ? files(join(dir, e.name)) : /\.(ts|js|html)$/.test(e.name) ? [join(dir, e.name)] : []);
+    const texts = JSON.parse(readFileSync(join(root, 'locales', 'en.json'), 'utf8'));
+    const missing = ['app.ts', ...['lib', 'drivers', 'assets/pair', 'settings'].flatMap(files)].flatMap((file) =>
+        [...readFileSync(join(root, file), 'utf8').matchAll(/\b__\('([\w.]+)'\s*[,)]/g)].map((m) => m[1])
+            .filter((key) => typeof key.split('.').reduce((at: any, part) => at?.[part], texts) !== 'string')
+            .map((key) => `${file}: ${key}`));
+    assert.deepEqual(missing, []);
 });

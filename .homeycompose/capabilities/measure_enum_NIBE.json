@@ -1,12 +1,12 @@
 {
   "type": "string",
   "title": {
-    "en": "Measure enum",
-    "de": "Modus",
-    "nl": "Stand",
-    "no": "Modus",
-    "da": "Indstilling",
-    "sv": "Läge"
+    "en": "Status",
+    "de": "Status",
+    "nl": "Status",
+    "no": "Status",
+    "da": "Status",
+    "sv": "Status"
   },
   "uiComponent": "sensor",
   "getable": true,

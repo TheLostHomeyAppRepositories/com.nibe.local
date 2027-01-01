@@ -36,6 +36,9 @@ Rules that hold for every agent:
   that specific action. An earlier yes does not carry over.
 - Before changing anything a running trial measures, say what it does to the trial and wait.
 - Show a rendered mock before building our own views. For Homey-drawn surfaces, show the copy as text.
+- App UI is not a conversation. Labels, options and descriptions name the thing ("Compressor status",
+  "Automatic"). No "Let…", "Whether…", "How strongly…", no "I" or "for me", no narration of what the app is doing.
+  This applies to mocks too. Read [docs/voice.md](docs/voice.md), Part 2, before writing any text an owner sees.
 - Review your own diff before reporting. Stage explicit paths, never `git add -A`: the tree may hold others' work.
 - Never poll through the `homey` CLI. Every call reaches Athom's cloud and the account gets rate limited.
 
@@ -110,7 +113,10 @@ Review these together when preparing a release:
    patches and copy edits. A snippet added in a patch gets an `id` of its own, so owners who already
    got the announcement still get it. See `docs/release-announcements.md` for delivery rules and current release copy.
 
-8. `npm run check:nibe`, and go through what it prints: what NIBE has changed in the register lists and
+8. **Before publishing the first release with Autopilot, put the help pages online.** The app links to them, and until
+   then the links lead nowhere. Ask the maintainer first. Update the `gh-pages` branch with one commit holding only `help/`
+   (never this branch's code), switch GitHub Pages on from that branch, `/`, and open every page the app links to.
+9. `npm run check:nibe`, and go through what it prints: what NIBE has changed in the register lists and
    the S-series release notes since the last release. Look for a new or renamed menu, a setting that got
    new values, and a register the app uses that moved. Then record the versions with
    `npm run check:nibe -- --accept`. See [dev/README.md](dev/README.md#check-nibemjs).
@@ -386,6 +392,42 @@ two independent connections.
 - The energy allocator, the 1028/3804 priority override and the hourly energy-log reconciliation all live in
   `connection.ts` too. See [docs/energy-attribution.md](docs/energy-attribution.md), which is the source of
   truth for that logic.
+
+### Autopilot (`lib/autopilot/`)
+
+Autopilot plans heating and hot water after electricity prices, weather and the home's own use. S-series only
+(`autopilotFeed` and `autopilotHotwater` in the profile). It runs on the Homey; the pump keeps its own guards.
+
+- **One choice per function.** [smart-mode.ts](lib/autopilot/smart-mode.ts) stores Off, Smart Price Adaption or
+  Autopilot on the function's device, so NIBE's planner and ours never steer the same compressor. Heating and hot
+  water each have a mode: Comfort, Balanced or Savings
+  ([presets.ts](lib/autopilot/presets.ts), [hotwater-comfort.ts](lib/autopilot/hotwater-comfort.ts)).
+- **Everything runs in 15-minute slots** ([prices.ts](lib/autopilot/prices.ts)). Prices, weather and Insights are
+  fetched by the gateway modules (`lib/gateway*.ts`); planners are pure and take their inputs as arguments.
+- **Heating.** [collector.ts](lib/autopilot/collector.ts) keeps the history and refits the house model
+  ([house.ts](lib/autopilot/house.ts), [model.ts](lib/autopilot/model.ts)) hourly, in a worker because Homey stops an
+  app that stays above about 150 MB. [planner.ts](lib/autopilot/planner.ts) moves heat in time.
+  [live.ts](lib/autopilot/live.ts) feeds the pump an outdoor temperature (BT1, 5217) of the real one plus the
+  *base offset* plus the *shift*. The [base offset](lib/autopilot/base-offset.ts) holds the thermostat; the shift
+  follows price. Charts for owners show the shift only.
+- **Hot water.** [hotwater-learner.ts](lib/autopilot/hotwater-learner.ts) learns use by hour and day type,
+  [hotwater-layers.ts](lib/autopilot/hotwater-layers.ts) plans the runs and
+  [hotwater-lever.ts](lib/autopilot/hotwater-lever.ts) starts them: the Large stop (62), then More hot water (697).
+  [hotwater-plan.ts](lib/autopilot/hotwater-plan.ts) decides, [hotwater-texts.ts](lib/autopilot/hotwater-texts.ts)
+  words it and [hotwater-controller.ts](lib/autopilot/hotwater-controller.ts) runs it.
+- **Settings Autopilot borrows go back.** [hotwater-takeover.ts](lib/autopilot/hotwater-takeover.ts) and
+  [hotwater-ownership.ts](lib/autopilot/hotwater-ownership.ts) store the owner's values before the first write and
+  restore them when Autopilot stops. A new borrowed register needs both halves. The pump's own hot water start is
+  held low meanwhile, so hot water is not heated while the app is stopped.
+- **One compressor.** [orchestrator.ts](lib/autopilot/orchestrator.ts) lets hot water plan first and heating plan
+  around it. The home's day type and Away ([day-type.ts](lib/autopilot/day-type.ts)) are app settings, shared by all.
+- **A restart must not change what heating or hot water does.** Persist or rebuild every piece of controller state.
+- **Savings** ([report.ts](lib/autopilot/report.ts), [savings.ts](lib/autopilot/savings.ts)) compare what was paid with
+  the same days without Autopilot. The method is in [decisions](docs/decisions.md) and `help/savings.html`.
+- **Widgets.** `widgets/` is generated from `dev/widgets/`: edit there and run `npm run widgets`. What each card
+  shows is in [device-widgets.ts](lib/autopilot/device-widgets.ts).
+- **Logs.** A development build can stream plans and readings to a syslog server ([dev-syslog.ts](lib/dev-syslog.ts)).
+  Store builds never do.
 
 ### Pairing & repair (`lib/driver.ts` + `pair/`/`repair/` views)
 

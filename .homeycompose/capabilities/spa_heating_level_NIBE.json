@@ -1,11 +1,11 @@
 {
   "title": {
     "en": "Smart Price Adaption",
-    "sv": "Smart prisanpassning",
+    "sv": "Smart Price Adaption",
     "de": "Smart Price Adaption",
     "nl": "Smart Price Adaption",
-    "no": "Smart pristilpasning",
-    "da": "Smart pristilpasning"
+    "no": "Smart Price Adaption",
+    "da": "Smart Price Adaption"
   },
   "type": "enum",
   "values": [

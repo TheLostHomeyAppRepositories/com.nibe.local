@@ -81,7 +81,7 @@ live Flows and physical operation still need field tests.
 ## The probes
 
 Each script's header states the question it answers and what was believed before it was written,
-so start there rather than here. All of them take a host (default `10.136.1.93`) and open their
+so start there rather than here. All of them take the heat pump's address and open their
 own Modbus connection — **the pump accepts a single client, so a running `homey app run` loses
 its connection while a probe runs** and reconnects by itself afterwards.
 

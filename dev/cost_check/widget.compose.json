@@ -1,0 +1,36 @@
+{
+  "name": {
+    "en": "Plan vs actual",
+    "sv": "Plan och utfall",
+    "de": "Plan und Ist",
+    "nl": "Plan en werkelijk",
+    "no": "Plan og faktisk",
+    "da": "Plan og faktisk"
+  },
+  "height": 116,
+  "transparent": false,
+  "settings": [
+    {
+      "id": "device",
+      "type": "autocomplete",
+      "title": {
+        "en": "Device",
+        "sv": "Enhet",
+        "de": "Gerät",
+        "nl": "Apparaat",
+        "no": "Enhet",
+        "da": "Enhed"
+      }
+    }
+  ],
+  "api": {
+    "getData": {
+      "method": "GET",
+      "path": "/"
+    },
+    "saveView": {
+      "method": "PUT",
+      "path": "/view"
+    }
+  }
+}

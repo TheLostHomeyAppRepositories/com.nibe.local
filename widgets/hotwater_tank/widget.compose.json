@@ -1,0 +1,40 @@
+{
+  "name": {
+    "en": "Hot water Autopilot",
+    "sv": "Autopilot för varmvatten",
+    "de": "Autopilot Warmwasser",
+    "nl": "Autopilot voor warm water",
+    "no": "Autopilot for varmtvann",
+    "da": "Autopilot for varmt vand"
+  },
+  "height": 116,
+  "transparent": false,
+  "settings": [
+    {
+      "id": "device",
+      "type": "autocomplete",
+      "title": {
+        "en": "Device",
+        "sv": "Enhet",
+        "de": "Gerät",
+        "nl": "Apparaat",
+        "no": "Enhet",
+        "da": "Enhed"
+      }
+    }
+  ],
+  "api": {
+    "getData": {
+      "method": "GET",
+      "path": "/"
+    },
+    "more": {
+      "method": "POST",
+      "path": "/more"
+    },
+    "saveView": {
+      "method": "PUT",
+      "path": "/view"
+    }
+  }
+}

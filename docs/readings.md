@@ -26,7 +26,7 @@ in Insights too. "Since" is empty for what the app has had since 1.0.
 
 | Name | Access | Level | Device | Insights | Flow card | Since | Exception |
 |---|---|---|---|---|---|---|---|
-| Outside temperature (BT1) | R | Standard | Yes | Yes | | | |
+| Outdoor temperature (BT1) | R | Standard | Yes | Yes | | | |
 | Indoor temperature | R | Standard | Yes | Yes | | | |
 | Calculated supply | R | Standard | Yes | Yes | | | |
 | Heating supply (BT2) | R | Standard | Yes | Yes | | | |
@@ -36,8 +36,8 @@ in Insights too. "Since" is empty for what the app has had since 1.0.
 | Target indoor temperature | R/W | Standard | Yes | Yes | Yes | | |
 | Price influence (1-10) | R/W | Standard | | | | | Replaced by the price level, kept for existing Flows |
 | Smart Price Adaption | R/W | Standard | | Yes | Yes | | Replaced by the price level, kept for existing Flows |
-| Heat curve | R/W | Standard | Yes | | Yes | | |
-| Heat curve displacement | R/W | Standard | Yes | | Yes | | |
+| Heating curve | R/W | Standard | Yes | | Yes | | |
+| Curve offset | R/W | Standard | Yes | | Yes | | |
 | Allow heating | R/W | Standard | Yes | Yes | Yes | | |
 | External supply (BT25) | R | Advanced | | Yes | | 1.5.2 | |
 | External return (BT71) | R | Advanced | | Yes | | 1.5.3 | |
@@ -48,7 +48,7 @@ in Insights too. "Since" is empty for what the app has had since 1.0.
 | Max supply temperature | R/W | Advanced | | | Yes | | |
 | Only heat below (outdoor average) | R/W | Advanced | | | Yes | | |
 | Only use immersion heater below (outdoor average) | R/W | Advanced | | | Yes | | |
-| Period time heating | R/W | Advanced | | | Yes | | |
+| Heating period time | R/W | Advanced | | | Yes | | |
 | Compressor start degree minutes | R/W | Advanced | | | Yes | | |
 | Immersion heater start difference | R/W | Advanced | | | Yes | | |
 
@@ -91,7 +91,7 @@ in Insights too. "Since" is empty for what the app has had since 1.0.
 | Pool heat stop | R/W | Standard | Yes | Yes | Yes | | |
 | Pool heating | R/W | Standard | Yes | Yes | Yes | | |
 | Pool circulation | R | Advanced | | Yes | | | |
-| Period time pool | R/W | Advanced | | | Yes | | |
+| Pool period time | R/W | Advanced | | | Yes | | |
 
 ## Cooling
 
@@ -139,7 +139,7 @@ in Insights too. "Since" is empty for what the app has had since 1.0.
 | Current sensor L2 (BE2) | R | Standard | Yes | Yes | | | |
 | Current sensor L3 (BE3) | R | Standard | Yes | Yes | | | |
 | Pulse meter energy (BE6) | R | Standard | Yes | Yes | | | |
-| Fuse incoming | R | Advanced | Yes | | | | Never changes, so a log would show nothing |
+| Main fuse | R | Advanced | Yes | | | | Never changes, so a log would show nothing |
 
 ## Solar / PV
 
@@ -192,4 +192,4 @@ in Insights too. "Since" is empty for what the app has had since 1.0.
 | Energy delivered | R | Standard | Yes | Yes | | | |
 | Energy delivered | R | Standard | Yes | Yes | | | |
 | Energy delivered | R | Standard | Yes | Yes | | | |
-| Compressor supplied power | R | Advanced | | Yes | | | |
+| Compressor power | R | Advanced | | Yes | | | |

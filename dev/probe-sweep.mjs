@@ -22,9 +22,9 @@
 // The pump accepts a single Modbus client, so the running Homey app loses its connection while
 // this runs (it reconnects by itself afterwards).
 //
-//   node dev/probe-sweep.mjs [host] --expect 35
-//   node dev/probe-sweep.mjs --watch --interval 20 --holding --from 2000 --to 2700
-//   node dev/probe-sweep.mjs --changed          # everything that differs from the CSV default
+//   node dev/probe-sweep.mjs <address> --expect 35
+//   node dev/probe-sweep.mjs <address> --watch --interval 20 --holding --from 2000 --to 2700
+//   node dev/probe-sweep.mjs <address> --changed          # everything that differs from the CSV default
 
 import net from 'net';
 import {readFileSync} from 'fs';
@@ -47,7 +47,11 @@ const text = (name, fallback) => {
     return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : fallback;
 };
 
-const host = argv.find((a) => !a.startsWith('--') && /^\d+\.\d+\.\d+\.\d+$/.test(a)) ?? '10.136.1.93';
+const host = argv.find((a) => !a.startsWith('--') && /^\d+\.\d+\.\d+\.\d+$/.test(a));
+if (!host) {
+    console.error('Usage: node dev/probe-sweep.mjs <heat pump address>');
+    process.exit(1);
+}
 const csvName = text('csv', 's1155_s1255.csv');
 const expect = flag('expect', undefined);
 const watch = has('watch');

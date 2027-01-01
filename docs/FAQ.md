@@ -57,10 +57,13 @@ temperature can differ if the pump combines BT50 with other room sensors.
 
 ### Why does the app need permission to access other Homey devices?
 
-It uses Homey's API permission to discover temperature sensors, show their rooms, and read their
-values and update times. The permission is broader than temperature access, but this feature uses
-it to read sensors and room information. It does not change those devices. Sensor names, room names
-and readings are not sent as anonymous usage data.
+The app asks for read-only access to your devices, rooms, Insights, energy and location. It uses it for the
+temperature sensors you choose, your electricity meter if you have solar, electricity prices, the weather
+forecast and past readings. It cannot control your other devices, and their names, rooms and readings are not
+sent as anonymous usage data.
+
+You can choose which devices it may read under **App Permissions** in Nibe Live's app settings in Homey. If you
+take away a sensor or meter the app uses, the device shows a warning until you choose another or give access again.
 
 ### What happens if a sensor stops reporting?
 
@@ -498,10 +501,18 @@ log says which of these it was.
 Which pump model and firmware you have (as the code the pump itself reports), which of the six devices you
 created — Main, Heating, Hot water, Pool, Cooling, Solar — which features you enabled on each, which Flow
 cards and buttons get used, whether the power limit is set up, which screens you see when you add or Repair a
-device and whether that worked, and whether the connection to your pump drops.
-Plus your Homey's version, model, timezone and language.
+device and whether that worked, and whether the connection to your pump drops. If something in the app breaks, it sends
+the error and where in the code it happened, with names, addresses and numbers taken out.
+Plus your Homey's version, model, timezone and language. With Autopilot it also sends how well it works: how
+often it changes the heat curve, how long it took to learn, and once a week per mode the savings in percent, how
+much of the time indoors was in the comfort range, how far the indoor forecast missed, how often a plan was
+dropped, and how many days hot water ran low. So that a result can be compared with similar homes, it also sends how long
+your home holds heat and your setup choices, in broad terms: the size of the tank and the household (1–2, 3–4, or 5 and
+up), what heats your home, when it was built, its size and type and how often you use a fireplace,
+whether you mostly shower in the morning or the evening, how many evenings are busy and how many days you have off,
+how often legionella runs, how the heat curve is set, and whether you use room or outdoor sensors.
 
-It does **not** send any reading from your pump — no temperatures, no power, no hot water activity. That is a
+It does **not** send any reading from your pump — no temperatures, no power, no amounts, no clock times. That is a
 deliberate line, not an oversight: a timestamped log of when your compressor ran and when someone showered
 would say a great deal about when you are home, and it answers none of the questions the data exists to
 answer. It also sends no IP address, no pump serial, no device or Flow names, and nothing that identifies you.
@@ -523,5 +534,5 @@ applies to the entire installation, including F-series devices. Sharing is off b
 ### Where is the data stored?
 
 In the EU. The app sends to Amplitude's European servers and the data is held in their EU instance; it is not
-transferred outside. [docs/analytics.md](analytics.md) lists every single event and property, and everything
+transferred outside. Errors go to Sentry's servers in Germany. [docs/analytics.md](analytics.md) lists every single event and property, and everything
 deliberately excluded.

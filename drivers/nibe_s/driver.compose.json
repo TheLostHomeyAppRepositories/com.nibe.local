@@ -1,11 +1,11 @@
 {
   "name": {
-    "en": "Nibe S-Series",
-    "sv": "Nibe S-Series",
-    "de": "Nibe S-Series",
-    "nl": "Nibe S-Series",
-    "no": "Nibe S-Series",
-    "da": "Nibe S-Series"
+    "en": "NIBE S-series",
+    "sv": "NIBE S-serien",
+    "de": "NIBE S-Serie",
+    "nl": "NIBE S-serie",
+    "no": "NIBE S-serien",
+    "da": "NIBE S-serien"
   },
   "class": "other",
   "capabilities": [
@@ -140,6 +140,13 @@
     "meter_kwh_NIBE.i1579_cooling_produced",
     "meter_power.solar",
     "measure_power.i2176_solar_current",
+    "day_type_NIBE",
+    "autopilot_status_NIBE",
+    "boolean_NIBE.away",
+    "target_temperature.autopilot_away",
+    "measure_temperature.autopilot_outdoor",
+    "measure_temperature.autopilot_fed",
+    "autopilot_shift_NIBE",
     "measure_frequency.i140_requested_compressor",
     "status_NIBE.i1805_defrosting",
     "measure_count_NIBE.i401_outdoor_fan",
@@ -176,7 +183,7 @@
       "title": {
         "en": "Immersion heater active",
         "sv": "Elpatron aktiv",
-        "de": "Heizstab aktiv",
+        "de": "Elektroheizpatrone aktiv",
         "nl": "Elektrisch element actief",
         "no": "Elkolbe aktiv",
         "da": "Elpatron aktiv"
@@ -196,7 +203,7 @@
       "decimals": 1,
       "title": {
         "en": "Current sensor L3 (BE3)",
-        "sv": "Strömsensor L3 (BE3)",
+        "sv": "Strömkännare L3 (BE3)",
         "de": "Stromsensor L3 (BE3)",
         "nl": "Stroomsensor L3 (BE3)",
         "no": "Strømføler L3 (BE3)",
@@ -207,7 +214,7 @@
       "decimals": 1,
       "title": {
         "en": "Current sensor L2 (BE2)",
-        "sv": "Strömsensor L2 (BE2)",
+        "sv": "Strömkännare L2 (BE2)",
         "de": "Stromsensor L2 (BE2)",
         "nl": "Stroomsensor L2 (BE2)",
         "no": "Strømføler L2 (BE2)",
@@ -218,7 +225,7 @@
       "decimals": 1,
       "title": {
         "en": "Current sensor L1 (BE1)",
-        "sv": "Strömsensor L1 (BE1)",
+        "sv": "Strömkännare L1 (BE1)",
         "de": "Stromsensor L1 (BE1)",
         "nl": "Stroomsensor L1 (BE1)",
         "no": "Strømføler L1 (BE1)",
@@ -258,7 +265,7 @@
     "measure_enum_NIBE.i1037_return_fan_step": {
       "title": {
         "en": "Extract air fan mode",
-        "sv": "Frånluft fläktläge",
+        "sv": "Fläktläge frånluft",
         "de": "Abluftventilator-Stufe",
         "nl": "Stand afvoerluchtventilator",
         "no": "Viftetrinn avtrekk",
@@ -281,7 +288,7 @@
         "sv": "Driftläge",
         "de": "Betriebsmodus",
         "nl": "Bedrijfsstand",
-        "no": "Driftsmodus",
+        "no": "Driftsstilling",
         "da": "Driftsindstilling"
       }
     },
@@ -320,7 +327,7 @@
       "title": {
         "en": "Total immersion heater runtime",
         "sv": "Total drifttid elpatron",
-        "de": "Gesamtlaufzeit Heizstab",
+        "de": "Gesamtlaufzeit Elektroheizpatrone",
         "nl": "Totale bedrijfstijd elektrisch element",
         "no": "Total driftstid elkolbe",
         "da": "Samlet driftstid elpatron"
@@ -330,8 +337,8 @@
       "title": {
         "en": "Immersion heater runtime",
         "sv": "Elpatronens drifttid",
-        "de": "Heizstab-Laufzeit",
-        "nl": "Draaiuren elektrisch element",
+        "de": "Laufzeit Elektroheizpatrone",
+        "nl": "Bedrijfstijd elektrisch element",
         "no": "Elkolbens driftstid",
         "da": "Elpatronens driftstid"
       }
@@ -362,7 +369,7 @@
       "title": {
         "en": "Total energy consumed",
         "sv": "Total förbrukad energi",
-        "de": "Verbrauchte Gesamtenergie",
+        "de": "Gesamter Energieverbrauch",
         "nl": "Totaal verbruikte energie",
         "no": "Totalt energiforbruk",
         "da": "Samlet energiforbrug"
@@ -461,8 +468,8 @@
       "title": {
         "en": "Outgoing hot water (BT70)",
         "sv": "Utgående varmvatten (BT70)",
-        "de": "Warmwasser Vorlauf (BT70)",
-        "nl": "Uitgaand warmtapwater (BT70)",
+        "de": "Brauchwasser Vorlauf (BT70)",
+        "nl": "Uitgaand warm water (BT70)",
         "no": "Utgående varmtvann (BT70)",
         "da": "Udgående varmt vand (BT70)"
       }
@@ -472,7 +479,7 @@
         "en": "Hot water circulation return (BT82)",
         "sv": "Varmvattencirkulation retur (BT82)",
         "de": "Brauchwasserzirkulation Rücklauf (BT82)",
-        "nl": "Warmtapwatercirculatie retour (BT82)",
+        "nl": "Warmwatercirculatie retour (BT82)",
         "no": "Varmtvannssirkulasjon retur (BT82)",
         "da": "Varmtvandscirkulation retur (BT82)"
       }
@@ -481,8 +488,8 @@
       "title": {
         "en": "Hot water comfort heater (BT83)",
         "sv": "Varmvatten komfortvärmare (BT83)",
-        "de": "Brauchwasser Komfortheizer (BT83)",
-        "nl": "Warmtapwater comfortverwarmer (BT83)",
+        "de": "Brauchwasser-Komfortheizung (BT83)",
+        "nl": "Warm water comfortverwarmer (BT83)",
         "no": "Varmtvann komfortvarmer (BT83)",
         "da": "Varmt vand komfortvarmer (BT83)"
       }
@@ -494,7 +501,7 @@
         "en": "Hot water circulation",
         "sv": "Varmvattencirkulation",
         "de": "Brauchwasserzirkulation",
-        "nl": "Warmtapwatercirculatie",
+        "nl": "Warmwatercirculatie",
         "no": "Varmtvannssirkulasjon",
         "da": "Varmtvandscirkulation"
       }
@@ -511,7 +518,7 @@
         "de": "Nur kühlen über (Außen-Mittelwert)",
         "nl": "Alleen koelen boven (buitengemiddelde)",
         "no": "Kjøl kun over (utemiddeltemp)",
-        "da": "Køl kun over (udemiddeltemp)"
+        "da": "Køl kun over (gns. udetemperatur)"
       }
     },
     "measure_hour_NIBE.i1091_compressor_usage_hotwater": {
@@ -527,7 +534,7 @@
     "measure_percentage_NIBE.i1102_heating_pump": {
       "title": {
         "en": "Heating pump (GP1)",
-        "sv": "Värme-pumphastighet (GP1)",
+        "sv": "Värmebärarpump (GP1)",
         "de": "Heizungsumwälzpumpe (GP1)",
         "nl": "Verwarmingspomp (GP1)",
         "no": "Varmebærerpumpe (GP1)",
@@ -537,7 +544,7 @@
     "measure_percentage_NIBE.i1104_source_pump": {
       "title": {
         "en": "Source pump (GP2)",
-        "sv": "Köld-pumphastighet (GP2)",
+        "sv": "Köldbärarpump (GP2)",
         "de": "Kollektorpumpe (GP2)",
         "nl": "Bronpomp (GP2)",
         "no": "Kollektorpumpe (GP2)",
@@ -548,7 +555,7 @@
       "decimals": 2,
       "title": {
         "en": "Extract air fan speed",
-        "sv": "Frånluft fläkthastighet normal",
+        "sv": "Fläkthastighet frånluft",
         "de": "Abluftventilator Drehzahl",
         "nl": "Ventilatorsnelheid afvoerlucht",
         "no": "Viftehastighet avtrekk",
@@ -557,7 +564,7 @@
     },
     "curve_mode_NIBE.h26_heat_curve": {
       "title": {
-        "en": "Heat curve",
+        "en": "Heating curve",
         "sv": "Värmekurva",
         "de": "Heizkurve",
         "nl": "Stooklijn",
@@ -567,20 +574,20 @@
     },
     "curve_displacement_NIBE.h30_heat_curve_displacement": {
       "title": {
-        "en": "Heat curve displacement",
-        "sv": "Värmeförskjutning",
+        "en": "Curve offset",
+        "sv": "Kurvförskjutning",
         "de": "Parallelverschiebung",
         "nl": "Verschuiving stooklijn",
-        "no": "Varmeforskyvning",
-        "da": "Varmeforskydning"
+        "no": "Kurveforskyvning",
+        "da": "Kurveforskydning"
       }
     },
     "hotwater_demand_NIBE.h56_hotwater_demand_mode": {
       "title": {
         "en": "Hot water demand",
-        "sv": "Varmvatten behov",
+        "sv": "Varmvattenbehov",
         "de": "Brauchwasserbedarf",
-        "nl": "Warmtapwaterbehoefte",
+        "nl": "Warmwatervraag",
         "no": "Varmtvannsbehov",
         "da": "Varmtvandsbehov"
       }
@@ -590,21 +597,21 @@
       "title": {
         "en": "One-time increase",
         "sv": "Engångshöjning",
-        "de": "Einmalige Erhöhung",
+        "de": "Einm. Erhöhung",
         "nl": "Eenmalige verhoging",
-        "no": "Engangsheving",
-        "da": "Engangsforøgelse"
+        "no": "Engangsøkning",
+        "da": "Engangshævning"
       }
     },
     "hotwater_periodtime_NIBE.h92_periodtime_hotwater": {
       "uiComponent": null,
       "title": {
         "en": "Periodic hot water length",
-        "sv": "Periodiskt varmvatten längd",
+        "sv": "Längd periodiskt varmvatten",
         "de": "Dauer periodische Erhöhung",
-        "nl": "Duur periodiek warmtapwater",
+        "nl": "Duur periodiek warm water",
         "no": "Varighet periodisk varmtvann",
-        "da": "Varighed periodisk varmtvand"
+        "da": "Varighed for periodisk varmt vand"
       }
     },
     "target_days_NIBE.h66_periodic_hw_interval": {
@@ -617,9 +624,9 @@
         "en": "Periodic hot water interval",
         "sv": "Periodiskt varmvatten intervall",
         "de": "Intervall periodische Erhöhung",
-        "nl": "Interval periodiek warmtapwater",
+        "nl": "Interval periodiek warm water",
         "no": "Intervall periodisk varmtvann",
-        "da": "Interval periodisk varmtvand"
+        "da": "Interval for periodisk varmt vand"
       }
     },
     "measure_watt_NIBE.i1027_additive_effect": {
@@ -628,7 +635,7 @@
       "title": {
         "en": "Immersion heater power",
         "sv": "Elpatronens effekt",
-        "de": "Heizstableistung",
+        "de": "Leistung Elektroheizpatrone",
         "nl": "Vermogen elektrisch element",
         "no": "Elkolbens effekt",
         "da": "Elpatronens effekt"
@@ -638,12 +645,12 @@
       "decimals": 0,
       "insights": true,
       "title": {
-        "en": "Compressor supplied power",
-        "sv": "Kompressor tillförd W",
-        "de": "Zugeführte Verdichterleistung",
-        "nl": "Toegevoerd compressorvermogen",
-        "no": "Tilført kompressoreffekt",
-        "da": "Tilført kompressoreffekt"
+        "en": "Compressor power",
+        "sv": "Kompressoreffekt",
+        "de": "Verdichterleistung",
+        "nl": "Compressorvermogen",
+        "no": "Kompressoreffekt",
+        "da": "Kompressoreffekt"
       }
     },
     "measure_watt_NIBE.i2166_energy_usage": {
@@ -661,17 +668,17 @@
     "fuse_NIBE.h103_fuse": {
       "insights": false,
       "title": {
-        "en": "Fuse incoming",
-        "sv": "Inkommande säkring",
-        "de": "Sicherung (Hausanschluss)",
+        "en": "Main fuse",
+        "sv": "Huvudsäkring",
+        "de": "Hauptsicherung",
         "nl": "Hoofdzekering",
-        "no": "Inngående sikring",
-        "da": "Indgående sikring"
+        "no": "Hovedsikring",
+        "da": "Hovedsikring"
       }
     },
     "measure_temperature.i1_outside": {
       "title": {
-        "en": "Outside temperature (BT1)",
+        "en": "Outdoor temperature (BT1)",
         "sv": "Utetemperatur (BT1)",
         "de": "Außentemperatur (BT1)",
         "nl": "Buitentemperatuur (BT1)",
@@ -724,9 +731,9 @@
         "en": "Hot water top (BT7)",
         "sv": "Varmvatten topp (BT7)",
         "de": "Brauchwasser oben (BT7)",
-        "nl": "Warmtapwater boven (BT7)",
+        "nl": "Warm water boven (BT7)",
         "no": "Varmtvann topp (BT7)",
-        "da": "Varmtvand top (BT7)"
+        "da": "Varmt vand top (BT7)"
       }
     },
     "measure_temperature.i9_hot_water": {
@@ -734,7 +741,7 @@
         "en": "Hot water charging (BT6)",
         "sv": "Varmvatten laddning (BT6)",
         "de": "Brauchwasserladung (BT6)",
-        "nl": "Warmtapwaterlading (BT6)",
+        "nl": "Warmwaterlading (BT6)",
         "no": "Varmtvannslading (BT6)",
         "da": "Varmtvandsladning (BT6)"
       }
@@ -774,7 +781,7 @@
         "en": "Exhaust air (BT21)",
         "sv": "Avluft (BT21)",
         "de": "Fortluft (BT21)",
-        "nl": "Ventilatielucht (BT21)",
+        "nl": "Uitblaaslucht (BT21)",
         "no": "Avluft (BT21)",
         "da": "Afkastluft (BT21)"
       }
@@ -823,10 +830,10 @@
       "title": {
         "en": "Indoor temperature",
         "sv": "Inomhustemperatur",
-        "de": "Raumtemperatur",
+        "de": "Innentemperatur",
         "nl": "Binnentemperatuur",
         "no": "Innetemperatur",
-        "da": "Indendørstemperatur"
+        "da": "Indetemperatur"
       }
     },
     "target_temperature": {
@@ -947,7 +954,7 @@
     "target_temperature.h689_pool_stop": {
       "title": {
         "en": "Pool heat stop",
-        "sv": "Poolvärme stop",
+        "sv": "Poolvärme stopp",
         "de": "Poolheizung Stopp",
         "nl": "Stop zwembadverwarming",
         "no": "Stopp bassengvarme",
@@ -996,7 +1003,7 @@
         "de": "Nur heizen unter (Außen-Mittelwert)",
         "nl": "Alleen verwarmen onder (buitengemiddelde)",
         "no": "Varm kun under (utemiddeltemp)",
-        "da": "Varm kun under (udemiddeltemp)"
+        "da": "Varm kun under (gns. udetemperatur)"
       }
     },
     "target_temperature.h185_auto_stop_addition": {
@@ -1008,20 +1015,20 @@
       "title": {
         "en": "Only use immersion heater below (outdoor average)",
         "sv": "Använd elpatron endast under (utemedeltemp)",
-        "de": "Heizstab nur nutzen unter (Außen-Mittelwert)",
+        "de": "Elektroheizpatrone nur nutzen unter (Außen-Mittelwert)",
         "nl": "Elektrisch element alleen onder (buitengemiddelde)",
         "no": "Bruk elkolbe kun under (utemiddeltemp)",
-        "da": "Brug kun elpatron under (udemiddeltemp)"
+        "da": "Brug kun elpatron under (gns. udetemperatur)"
       }
     },
     "measure_minute_NIBE.h93_periodtime_heating": {
       "title": {
-        "en": "Period time heating",
+        "en": "Heating period time",
         "sv": "Periodtid värme",
         "de": "Periodendauer Heizung",
         "nl": "Periodetijd verwarming",
         "no": "Periodetid varme",
-        "da": "Periodetid varme"
+        "da": "Periodetid for opvarmning"
       },
       "insights": false
     },
@@ -1040,7 +1047,7 @@
       "title": {
         "en": "Immersion heater start difference",
         "sv": "Differens start elpatron",
-        "de": "Startdifferenz Heizstab",
+        "de": "Startdifferenz Elektroheizpatrone",
         "nl": "Startverschil elektrisch element",
         "no": "Startdifferanse elkolbe",
         "da": "Startdifference elpatron"
@@ -1066,9 +1073,9 @@
         "en": "Hot water start (Medium)",
         "sv": "Varmvatten start (Medel)",
         "de": "Brauchwasser Start (Mittel)",
-        "nl": "Warmtapwater start (Medium)",
-        "no": "Varmtvann start (Medium)",
-        "da": "Varmt vand start (Medium)"
+        "nl": "Warm water start (Gemiddeld)",
+        "no": "Varmtvann start (Middels)",
+        "da": "Varmt vand start (Middelstort)"
       }
     },
     "target_temperature.h63_hotwater_stop": {
@@ -1080,9 +1087,9 @@
         "en": "Hot water stop (Medium)",
         "sv": "Varmvatten stopp (Medel)",
         "de": "Brauchwasser Stopp (Mittel)",
-        "nl": "Warmtapwater stop (Medium)",
-        "no": "Varmtvann stopp (Medium)",
-        "da": "Varmt vand stop (Medium)"
+        "nl": "Warm water stop (Gemiddeld)",
+        "no": "Varmtvann stopp (Middels)",
+        "da": "Varmt vand stop (Middelstort)"
       }
     },
     "target_temperature.h60_hotwater_start_small": {
@@ -1093,8 +1100,8 @@
       "title": {
         "en": "Hot water start (Small)",
         "sv": "Varmvatten start (Litet)",
-        "de": "Brauchwasser Start (Klein)",
-        "nl": "Warmtapwater start (Klein)",
+        "de": "Brauchwasser Start (Niedrig)",
+        "nl": "Warm water start (Klein)",
         "no": "Varmtvann start (Lite)",
         "da": "Varmt vand start (Lille)"
       }
@@ -1107,8 +1114,8 @@
       "title": {
         "en": "Hot water stop (Small)",
         "sv": "Varmvatten stopp (Litet)",
-        "de": "Brauchwasser Stopp (Klein)",
-        "nl": "Warmtapwater stop (Klein)",
+        "de": "Brauchwasser Stopp (Niedrig)",
+        "nl": "Warm water stop (Klein)",
         "no": "Varmtvann stopp (Lite)",
         "da": "Varmt vand stop (Lille)"
       }
@@ -1121,10 +1128,10 @@
       "title": {
         "en": "Hot water start (Large)",
         "sv": "Varmvatten start (Stort)",
-        "de": "Brauchwasser Start (Groß)",
-        "nl": "Warmtapwater start (Groot)",
-        "no": "Varmtvann start (Stor)",
-        "da": "Varmt vand start (Stor)"
+        "de": "Brauchwasser Start (Hoch)",
+        "nl": "Warm water start (Groot)",
+        "no": "Varmtvann start (Stort)",
+        "da": "Varmt vand start (Stort)"
       }
     },
     "target_temperature.h62_hotwater_stop_large": {
@@ -1135,10 +1142,10 @@
       "title": {
         "en": "Hot water stop (Large)",
         "sv": "Varmvatten stopp (Stort)",
-        "de": "Brauchwasser Stopp (Groß)",
-        "nl": "Warmtapwater stop (Groot)",
-        "no": "Varmtvann stopp (Stor)",
-        "da": "Varmt vand stop (Stor)"
+        "de": "Brauchwasser Stopp (Hoch)",
+        "nl": "Warm water stop (Groot)",
+        "no": "Varmtvann stopp (Stort)",
+        "da": "Varmt vand stop (Stort)"
       }
     },
     "target_temperature.h61_hotwater_stop_periodic": {
@@ -1150,7 +1157,7 @@
         "en": "Hot water stop (Periodic)",
         "sv": "Varmvatten stopp (Periodisk)",
         "de": "Brauchwasser Stopp (Periodisch)",
-        "nl": "Warmtapwater stop (Periodiek)",
+        "nl": "Warm water stop (Periodiek)",
         "no": "Varmtvann stopp (Periodisk)",
         "da": "Varmt vand stop (Periodisk)"
       }
@@ -1160,19 +1167,19 @@
         "en": "Allow hot water",
         "sv": "Tillåt varmvatten",
         "de": "Brauchwasser zulassen",
-        "nl": "Warmtapwater toestaan",
+        "nl": "Warm water toestaan",
         "no": "Tillat varmtvann",
         "da": "Tillad varmt vand"
       }
     },
     "measure_minute_NIBE.h94_periodtime_pool": {
       "title": {
-        "en": "Period time pool",
+        "en": "Pool period time",
         "sv": "Periodtid pool",
         "de": "Periodendauer Pool",
         "nl": "Periodetijd zwembad",
         "no": "Periodetid basseng",
-        "da": "Periodetid pool"
+        "da": "Periodetid for pool"
       },
       "insights": false
     },
@@ -1205,9 +1212,9 @@
         "en": "Periodic hot water",
         "sv": "Periodiskt varmvatten",
         "de": "Periodische Erhöhung",
-        "nl": "Periodiek warmtapwater",
+        "nl": "Periodiek warm water",
         "no": "Periodisk varmtvann",
-        "da": "Periodisk varmtvand"
+        "da": "Periodisk varmt vand"
       }
     },
     "boolean_NIBE.h227_nightchill": {
@@ -1234,10 +1241,10 @@
       "title": {
         "en": "Allow immersion heater",
         "sv": "Tillåt elpatron",
-        "de": "Zusatzheizung zulassen",
-        "nl": "Bijverwarming toestaan",
-        "no": "Tillat tilleggsvarme",
-        "da": "Tillad tilskudsvarme"
+        "de": "Elektroheizpatrone zulassen",
+        "nl": "Elektrisch element toestaan",
+        "no": "Tillat elkolbe",
+        "da": "Tillad elpatron"
       }
     },
     "onoff.h181_enable_heating": {
@@ -1266,8 +1273,8 @@
         "sv": "Larm aktivt",
         "de": "Alarm aktiv",
         "nl": "Alarm actief",
-        "no": "Alarm aktivt",
-        "da": "Alarm aktivt"
+        "no": "Alarm aktiv",
+        "da": "Alarm aktiv"
       }
     },
     "alarm_text_NIBE": {
@@ -1284,44 +1291,44 @@
       "insights": true,
       "title": {
         "en": "Smart Price Adaption",
-        "sv": "Smart prisanpassning",
+        "sv": "Smart Price Adaption",
         "de": "Smart Price Adaption",
         "nl": "Smart Price Adaption",
-        "no": "Smart pristilpasning",
-        "da": "Smart pristilpasning"
+        "no": "Smart Price Adaption",
+        "da": "Smart Price Adaption"
       }
     },
     "boolean_NIBE.h844_spa_heating_activated": {
       "insights": true,
       "title": {
         "en": "Smart Price Adaption",
-        "sv": "Smart prisanpassning",
+        "sv": "Smart Price Adaption",
         "de": "Smart Price Adaption",
         "nl": "Smart Price Adaption",
-        "no": "Smart pristilpasning",
-        "da": "Smart pristilpasning"
+        "no": "Smart Price Adaption",
+        "da": "Smart Price Adaption"
       },
       "uiComponent": null
     },
     "spa_heating_level_NIBE.h844_spa_heating_level": {
       "title": {
         "en": "Smart Price Adaption",
-        "sv": "Smart prisanpassning",
+        "sv": "Smart Price Adaption",
         "de": "Smart Price Adaption",
         "nl": "Smart Price Adaption",
-        "no": "Smart pristilpasning",
-        "da": "Smart pristilpasning"
+        "no": "Smart Price Adaption",
+        "da": "Smart Price Adaption"
       }
     },
     "boolean_NIBE.h846_spa_hotwater_activated": {
       "insights": true,
       "title": {
         "en": "Smart Price Adaption",
-        "sv": "Smart prisanpassning",
+        "sv": "Smart Price Adaption",
         "de": "Smart Price Adaption",
         "nl": "Smart Price Adaption",
-        "no": "Smart pristilpasning",
-        "da": "Smart pristilpasning"
+        "no": "Smart Price Adaption",
+        "da": "Smart Price Adaption"
       }
     },
     "spa_heating_influence_NIBE.h845_spa_heating_influence": {
@@ -1359,11 +1366,11 @@
       "insights": true,
       "title": {
         "en": "Smart Price Adaption",
-        "sv": "Smart prisanpassning",
+        "sv": "Smart Price Adaption",
         "de": "Smart Price Adaption",
         "nl": "Smart Price Adaption",
-        "no": "Smart pristilpasning",
-        "da": "Smart pristilpasning"
+        "no": "Smart Price Adaption",
+        "da": "Smart Price Adaption"
       }
     },
     "spa_cooling_level_NIBE.h850_spa_cooling_level": {
@@ -1392,7 +1399,7 @@
         "en": "Compressor runtime",
         "sv": "Kompressorns drifttid",
         "de": "Verdichter-Laufzeit",
-        "nl": "Draaiuren compressor",
+        "nl": "Bedrijfstijd compressor",
         "no": "Kompressorens driftstid",
         "da": "Kompressorens driftstid"
       }
@@ -1638,7 +1645,13 @@
   },
   "pair": [
     {
+      "id": "intro"
+    },
+    {
       "id": "firmware"
+    },
+    {
+      "id": "backup"
     },
     {
       "id": "ip_address"
@@ -1719,122 +1732,11 @@
             "en": "Updated automatically from the power readings. Edit only to correct the meter.",
             "sv": "Uppdateras automatiskt från effektmätningen. Ändra bara för att korrigera mätaren.",
             "de": "Wird automatisch aus den Leistungswerten aktualisiert. Nur bearbeiten, um den Zähler zu korrigieren.",
-            "nl": "Wordt automatisch bijgewerkt op basis van de vermogensmetingen. Bewerk alleen om de meterstand te corrigeren.",
+            "nl": "Wordt automatisch bijgewerkt op basis van de vermogensmetingen. Pas dit alleen aan om de meterstand te corrigeren.",
             "no": "Oppdateres automatisk fra effektmålingene. Rediger kun for å korrigere måleren.",
             "da": "Opdateres automatisk ud fra effektmålingerne. Redigér kun for at korrigere måleren."
           },
           "value": 0
-        }
-      ]
-    },
-    {
-      "type": "group",
-      "label": {
-        "en": "Hot water",
-        "sv": "Varmvatten",
-        "de": "Warmwasser",
-        "nl": "Warm tapwater",
-        "no": "Varmtvann",
-        "da": "Varmt vand"
-      },
-      "children": [
-        {
-          "id": "hotwater_tank",
-          "type": "label",
-          "label": {
-            "en": "Tank size",
-            "sv": "Beredarens volym",
-            "de": "Speichergröße",
-            "nl": "Boilerinhoud",
-            "no": "Berederens volum",
-            "da": "Beholderens volumen"
-          },
-          "hint": {
-            "en": "The size of your hot water tank. Run repair to change it.",
-            "sv": "Volymen på din varmvattenberedare. Kör Reparera för att ändra.",
-            "de": "Die Größe Ihres Warmwasserspeichers. Zum Ändern „Reparieren“ ausführen.",
-            "nl": "De inhoud van je warmtapwaterboiler. Voer Herstellen uit om te wijzigen.",
-            "no": "Volumet på varmtvannsberederen din. Kjør Reparer for å endre.",
-            "da": "Volumen på din varmtvandsbeholder. Kør Reparer for at ændre."
-          },
-          "value": "—"
-        },
-        {
-          "id": "hotwater_inlet",
-          "type": "label",
-          "label": {
-            "en": "Incoming water",
-            "sv": "Inkommande vatten",
-            "de": "Zulaufwasser",
-            "nl": "Inkomend water",
-            "no": "Inngående vann",
-            "da": "Indgående vand"
-          },
-          "value": "—",
-          "hint": {
-            "en": "The measured temperature of the incoming cold water. Used to calculate Hot water available.",
-            "sv": "Uppmätt temperatur på det inkommande kallvattnet. Används för att beräkna Tillgängligt varmvatten.",
-            "de": "Die gemessene Temperatur des einströmenden Kaltwassers. Dient zur Berechnung von „Verfügbares Warmwasser“.",
-            "nl": "De gemeten temperatuur van het inkomende koude water. Wordt gebruikt om Beschikbaar warmtapwater te berekenen.",
-            "no": "Målt temperatur på det inngående kaldtvannet. Brukes til å beregne Tilgjengelig varmtvann.",
-            "da": "Den målte temperatur på det indgående kolde vand. Bruges til at beregne Tilgængeligt varmt vand."
-          }
-        }
-      ]
-    },
-    {
-      "type": "group",
-      "label": {
-        "en": "Advanced",
-        "sv": "Avancerat",
-        "de": "Erweitert",
-        "nl": "Geavanceerd",
-        "no": "Avansert",
-        "da": "Avanceret"
-      },
-      "children": [
-        {
-          "id": "pollInterval",
-          "type": "number",
-          "label": {
-            "en": "Poll interval (seconds)",
-            "sv": "Avläsningsintervall (sekunder)",
-            "de": "Abfrageintervall (Sekunden)",
-            "nl": "Uitleesinterval (seconden)",
-            "no": "Avlesningsintervall (sekunder)",
-            "da": "Aflæsningsinterval (sekunder)"
-          },
-          "hint": {
-            "en": "How often the heat pump is read. Set this on the Nibe Main device; the other devices follow it. Lower is more responsive but puts more load on the pump; above roughly a minute the per-function energy split gets less accurate.",
-            "sv": "Hur ofta värmepumpen läses av. Ställ in detta på enheten Nibe Main; övriga enheter följer den. Lägre värde ger snabbare uppdatering men belastar värmepumpen mer; över ungefär en minut blir energifördelningen per funktion mindre exakt.",
-            "de": "Wie oft die Wärmepumpe abgefragt wird. Stellen Sie dies am Gerät Nibe Main ein; die übrigen Geräte übernehmen den Wert. Ein kleinerer Wert reagiert schneller, belastet die Wärmepumpe aber stärker; oberhalb von etwa einer Minute wird die Energieaufteilung pro Funktion ungenauer.",
-            "nl": "Hoe vaak de warmtepomp wordt uitgelezen. Stel dit in op het apparaat Nibe Main; de overige apparaten volgen die waarde. Lager reageert sneller maar belast de warmtepomp meer; boven ongeveer een minuut wordt de energieverdeling per functie minder nauwkeurig.",
-            "no": "Hvor ofte varmepumpen leses av. Angi dette på enheten Nibe Main; de øvrige enhetene følger den. Lavere gir raskere oppdatering, men belaster varmepumpen mer; over omtrent ett minutt blir energifordelingen per funksjon mindre nøyaktig.",
-            "da": "Hvor ofte varmepumpen aflæses. Indstil dette på enheden Nibe Main; de øvrige enheder følger den. Lavere giver hurtigere opdatering, men belaster varmepumpen mere; over cirka et minut bliver energifordelingen pr. funktion mindre nøjagtig."
-          },
-          "value": 10,
-          "min": 5,
-          "max": 60,
-          "units": {
-            "en": "s"
-          }
-        },
-        {
-          "id": "debugLogging",
-          "type": "checkbox",
-          "label": {
-            "en": "Debug logging",
-            "sv": "Felsökningsloggning",
-            "de": "Debug-Protokollierung",
-            "nl": "Debug-logboek",
-            "no": "Feilsøkingslogg",
-            "da": "Fejlsøgningslog"
-          },
-          "hint": {
-            "en": "Log polling, connection and energy-allocation detail. Normally the app only logs pairing, Flow actions and manual changes. Turn this on when troubleshooting or before sending logs for support.",
-            "sv": "Logga avläsning, anslutning och energifördelning i detalj. Normalt loggas bara parkoppling, flödeskort och manuella ändringar. Slå på vid felsökning eller innan du skickar loggar för support."
-          },
-          "value": false
         }
       ]
     },
@@ -1866,12 +1768,12 @@
           "id": "heatpump_type",
           "type": "label",
           "label": {
-            "en": "Heat pump type code",
-            "sv": "Värmepumpstypkod",
-            "de": "Wärmepumpen-Typcode",
-            "nl": "Warmtepomp-typecode",
-            "no": "Varmepumpe-typekode",
-            "da": "Varmepumpe-typekode"
+            "en": "Model code",
+            "sv": "Modellkod",
+            "de": "Modellcode",
+            "nl": "Modelcode",
+            "no": "Modellkode",
+            "da": "Modelkode"
           },
           "value": ""
         }
@@ -1900,12 +1802,12 @@
             "da": "Seneste alarm"
           },
           "hint": {
-            "en": "The most recent alarm reported by the heat pump. For the full history — with NIBE's cause and suggested action for each alarm — open this app's own settings: Homey app → More → Apps → Nibe Live → Configure.",
-            "sv": "Det senaste larmet som värmepumpen rapporterat. För hela historiken — med NIBE:s orsak och åtgärd för varje larm — öppna appens egna inställningar: Homey-appen → Mer → Appar → Nibe Live → Konfigurera.",
-            "de": "Der jüngste von der Wärmepumpe gemeldete Alarm. Die vollständige Historie — mit NIBEs Ursache und empfohlener Maßnahme je Alarm — finden Sie in den Einstellungen dieser App: Homey-App → Mehr → Apps → Nibe Live → Konfigurieren.",
-            "nl": "Het meest recente alarm van de warmtepomp. De volledige historie — met NIBE's oorzaak en aanbevolen actie per alarm — vind je in de instellingen van deze app: Homey-app → Meer → Apps → Nibe Live → Configureren.",
-            "no": "Den nyeste alarmen varmepumpen har rapportert. Hele historikken — med NIBEs årsak og tiltak for hver alarm — finner du i appens egne innstillinger: Homey-appen → Mer → Apper → Nibe Live → Konfigurer.",
-            "da": "Den seneste alarm som varmepumpen har rapporteret. Hele historikken — med NIBEs årsag og anbefalede handling for hver alarm — finder du i appens egne indstillinger: Homey-appen → Mere → Apps → Nibe Live → Konfigurer."
+            "en": "The latest alarm from your heat pump. The full history is in the app's settings.",
+            "sv": "Det senaste larmet från din värmepump. Hela historiken finns i appens inställningar.",
+            "de": "Der letzte Alarm Ihrer Wärmepumpe. Die ganze Historie finden Sie in den Einstellungen der App.",
+            "nl": "Het laatste alarm van je warmtepomp. De volledige historie staat in de instellingen van de app.",
+            "no": "Den siste alarmen fra varmepumpen din. Hele historikken finner du i appens innstillinger.",
+            "da": "Den seneste alarm fra din varmepumpe. Hele historikken finder du i appens indstillinger."
           },
           "value": ""
         }
@@ -1934,12 +1836,96 @@
             "da": "Del anonyme brugsdata"
           },
           "hint": {
-            "en": "Off by default. Sends pump model, which devices you paired, which Flow cards ran, and alarm codes. Never readings, IP, serial or names.",
-            "sv": "Av som standard. Skickar värmepumpsmodell, vilka enheter du parkopplat, vilka flödeskort som körts och larmkoder. Aldrig mätvärden, IP, serienummer eller namn.",
-            "de": "Standardmäßig aus. Sendet Wärmepumpenmodell, gekoppelte Geräte, ausgeführte Flow-Karten und Alarmcodes. Nie Messwerte, IP, Seriennummer oder Namen.",
-            "nl": "Standaard uit. Verzendt warmtepompmodel, gekoppelde apparaten, uitgevoerde Flow-kaarten en alarmcodes. Nooit metingen, IP, serienummer of namen.",
-            "no": "Av som standard. Sender varmepumpemodell, parede enheter, kjørte flytkort og alarmkoder. Aldri målinger, IP, serienummer eller navn.",
-            "da": "Fra som standard. Sender varmepumpemodel, parrede enheder, kørte Flow-kort og alarmkoder. Aldrig målinger, IP, serienummer eller navne."
+            "en": "Sends your heat pump's model, paired devices, Flow cards used, alarm codes, errors in the app, and Autopilot results and setup choices, such as household size. Never readings, IP, serial or names.",
+            "sv": "Skickar din värmepumps modell, parkopplade enheter, använda Flow-kort, larmkoder, fel i appen samt Autopilots resultat och val i installationen, till exempel hushållets storlek. Aldrig mätvärden, IP, serienummer eller namn.",
+            "de": "Sendet das Modell Ihrer Wärmepumpe, gekoppelte Geräte, genutzte Flow-Karten, Alarmcodes, Fehler in der App sowie Autopilot-Ergebnisse und Angaben aus der Einrichtung, etwa die Haushaltsgröße. Nie Messwerte, IP, Seriennummer oder Namen.",
+            "nl": "Verzendt het model van je warmtepomp, gekoppelde apparaten, gebruikte Flow-kaartjes, alarmcodes, fouten in de app, en de resultaten van Autopilot en je keuzes bij het instellen, zoals de grootte van je huishouden. Nooit metingen, IP, serienummer of namen.",
+            "no": "Sender modellen til varmepumpen din, parede enheter, Flow-kort som er brukt, alarmkoder, feil i appen, og Autopilots resultater og valg i oppsettet, for eksempel husstandens størrelse. Aldri målinger, IP, serienummer eller navn.",
+            "da": "Sender din varmepumpes model, parrede enheder, brugte Flow-kort, alarmkoder, fejl i appen samt Autopilots resultater og valg i opsætningen, for eksempel husstandens størrelse. Aldrig målinger, IP, serienummer eller navne."
+          },
+          "value": false
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "label": {
+        "en": "Advanced",
+        "sv": "Avancerat",
+        "de": "Erweitert",
+        "nl": "Geavanceerd",
+        "no": "Avansert",
+        "da": "Avanceret"
+      },
+      "children": [
+        {
+          "id": "pollInterval",
+          "type": "number",
+          "label": {
+            "en": "Update interval (seconds)",
+            "sv": "Uppdateringsintervall (sekunder)",
+            "de": "Aktualisierungsintervall (Sekunden)",
+            "nl": "Update-interval (seconden)",
+            "no": "Oppdateringsintervall (sekunder)",
+            "da": "Opdateringsinterval (sekunder)"
+          },
+          "hint": {
+            "en": "How often Homey reads your heat pump. Set it on the Main device. A shorter interval updates faster but sends more requests.",
+            "sv": "Hur ofta Homey läser av din värmepump. Ställ in det på Main-enheten. Ett kortare intervall uppdaterar snabbare men skickar fler förfrågningar.",
+            "de": "Wie oft Homey Ihre Wärmepumpe abfragt. Stellen Sie es am Main-Gerät ein. Ein kürzeres Intervall aktualisiert schneller, sendet aber mehr Anfragen.",
+            "nl": "Hoe vaak Homey je warmtepomp uitleest. Stel het in op het apparaat Main. Een korter interval werkt sneller bij, maar stuurt meer verzoeken.",
+            "no": "Hvor ofte Homey leser av varmepumpen din. Still det inn på Main-enheten. Et kortere intervall oppdaterer raskere, men sender flere forespørsler.",
+            "da": "Hvor ofte Homey aflæser din varmepumpe. Indstil det på Main-enheden. Et kortere interval opdaterer hurtigere, men sender flere forespørgsler."
+          },
+          "value": 10,
+          "min": 5,
+          "max": 60,
+          "units": {
+            "en": "s",
+            "nl": "s",
+            "no": "s",
+            "da": "s"
+          }
+        },
+        {
+          "id": "adviceWarnings",
+          "type": "checkbox",
+          "label": {
+            "en": "Show advice as a device warning",
+            "sv": "Visa råd som enhetsvarning",
+            "de": "Ratschläge als Gerätewarnung anzeigen",
+            "nl": "Advies tonen als apparaatwaarschuwing",
+            "no": "Vis råd som enhetsvarsel",
+            "da": "Vis råd som enhedsadvarsel"
+          },
+          "hint": {
+            "en": "For example a heating curve to adjust. Problems always show.",
+            "sv": "Till exempel en värmekurva att justera. Problem visas alltid.",
+            "de": "Zum Beispiel eine Heizkurve, die angepasst werden sollte. Probleme werden immer angezeigt.",
+            "nl": "Bijvoorbeeld een stooklijn om aan te passen. Problemen worden altijd getoond.",
+            "no": "For eksempel en varmekurve som bør justeres. Problemer vises alltid.",
+            "da": "For eksempel en varmekurve, der bør justeres. Problemer vises altid."
+          },
+          "value": true
+        },
+        {
+          "id": "debugLogging",
+          "type": "checkbox",
+          "label": {
+            "en": "Debug logging",
+            "sv": "Felsökningsloggning",
+            "de": "Debug-Protokollierung",
+            "nl": "Debug-logboek",
+            "no": "Feilsøkingslogg",
+            "da": "Fejlsøgningslog"
+          },
+          "hint": {
+            "en": "Turn this on before you send logs for support.",
+            "sv": "Slå på det här innan du skickar loggar till support.",
+            "de": "Schalten Sie das ein, bevor Sie Protokolle an den Support senden.",
+            "nl": "Zet dit aan voordat je logs naar support stuurt.",
+            "no": "Slå på dette før du sender logger til support.",
+            "da": "Slå dette til, før du sender logs til support."
           },
           "value": false
         }

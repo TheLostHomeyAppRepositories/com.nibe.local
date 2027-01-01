@@ -1,3 +1,7 @@
-One heat pump, separate Homey devices. Nibe Live gives heating, hot water, cooling and pool their own controls and energy tracking. See where your electricity goes and automate each function independently. Boost hot water, adjust Smart Price Adaption and follow efficiency — all over your local network, without going through the myUplink cloud.
+Connect your NIBE heat pump to Homey over your local network. Give heating, hot water, cooling and the pool their own controls and Flows. Check electricity use and efficiency for each function where your heat pump provides the readings.
 
-Let your rooms guide the heating. Use your pump’s own sensors or the temperature sensors you already have in Homey. Choose one room or average several, then set your target temperature. Your pump gets feedback from inside your home while keeping its own regulation and Smart Price Adaption. Requires a compatible Nibe S-series pump with Modbus TCP enabled. Features vary by model; Homey sensors require external sensor setup on the pump. See the linked Community topic for details.
+Set the temperature from your favourite room or average several Homey sensors. Choose More hot water for a boost. For heating and hot water, choose who plans around electricity prices. Smart Price Adaption runs on your heat pump. Autopilot uses Homey Energy prices and learns how your home heats up or when you use hot water.
+
+You’ll need Homey Pro and a compatible NIBE S-series heat pump with Modbus TCP enabled. Features depend on the model, software and accessories. F-series support through a local Modbus gateway is experimental. Local control works without myUplink. Prices and forecasts need a connection to their providers.
+
+Nibe Live can read your temperature sensors, and your electricity meter for solar. It can’t control your other devices.

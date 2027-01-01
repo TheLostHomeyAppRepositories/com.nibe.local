@@ -1,11 +1,11 @@
 {
   "name": {
-    "en": "Nibe F-series (experimental)",
-    "sv": "Nibe F-series (experimental)",
-    "de": "Nibe F-series (experimental)",
-    "nl": "Nibe F-series (experimental)",
-    "no": "Nibe F-series (experimental)",
-    "da": "Nibe F-series (experimental)"
+    "en": "NIBE F-series (experimental)",
+    "sv": "NIBE F-serien (experimentell)",
+    "de": "NIBE F-Serie (experimentell)",
+    "nl": "NIBE F-serie (experimenteel)",
+    "no": "NIBE F-serien (eksperimentell)",
+    "da": "NIBE F-serien (eksperimentel)"
   },
   "class": "other",
   "images": {
@@ -149,7 +149,7 @@
             "en": "Choose how NIBE register 40025 is addressed on your connection. Confirm with a working Modbus query. The same convention applies to all reads and writes.",
             "sv": "Välj hur NIBE-register 40025 adresseras via din anslutning. Kontrollera med en fungerande Modbus-fråga. Samma adressering används för alla läsningar och skrivningar.",
             "de": "Wählen Sie, wie NIBE-Register 40025 über Ihre Verbindung adressiert wird. Prüfen Sie dies mit einer funktionierenden Modbus-Abfrage. Die Einstellung gilt für alle Lese- und Schreibzugriffe.",
-            "nl": "Kies hoe NIBE-register 40025 via uw verbinding wordt geadresseerd. Controleer dit met een werkende Modbus-query. De instelling geldt voor alle lees- en schrijfopdrachten.",
+            "nl": "Kies hoe NIBE-register 40025 via je verbinding wordt geadresseerd. Controleer dit met een werkende Modbus-query. De instelling geldt voor alle lees- en schrijfopdrachten.",
             "no": "Velg hvordan NIBE-register 40025 adresseres via tilkoblingen. Bekreft med en fungerende Modbus-spørring. Samme adressering brukes for all lesing og skriving.",
             "da": "Vælg, hvordan NIBE-register 40025 adresseres via forbindelsen. Bekræft med en fungerende Modbus-forespørgsel. Samme adressering bruges til al læsning og skrivning."
           }
@@ -484,7 +484,7 @@
       "title": {
         "en": "Immersion heater runtime",
         "sv": "Elpatronens drifttid",
-        "de": "Heizstab-Laufzeit",
+        "de": "Laufzeit Elektroheizpatrone",
         "nl": "Draaiuren elektrisch element",
         "no": "Elkolbens driftstid",
         "da": "Elpatronens driftstid"
@@ -665,7 +665,7 @@
       "title": {
         "en": "Total immersion heater runtime",
         "sv": "Total drifttid elpatron",
-        "de": "Gesamtlaufzeit Heizstab",
+        "de": "Gesamtlaufzeit Elektroheizpatrone",
         "nl": "Totale bedrijfstijd elektrisch element",
         "no": "Total driftstid elkolbe",
         "da": "Samlet driftstid elpatron"
@@ -758,7 +758,7 @@
       "title": {
         "en": "Immersion heater power",
         "sv": "Elpatronens effekt",
-        "de": "Heizstableistung",
+        "de": "Leistung Elektroheizpatrone",
         "nl": "Vermogen elektrisch element",
         "no": "Elkolbens effekt",
         "da": "Elpatronens effekt"
@@ -1022,7 +1022,7 @@
         "de": "Betriebsart",
         "nl": "Bedrijfsmodus",
         "no": "Driftsmodus",
-        "da": "Driftstilstand"
+        "da": "Driftsindstilling"
       },
       "getable": true,
       "setable": true
@@ -1030,23 +1030,23 @@
     "boolean_NIBE.h47370_allow_addition": {
       "title": {
         "en": "Allow immersion (Manual mode)",
-        "sv": "Tillåt tillsats (manuellt läge)",
-        "de": "Zusatzheizung erlauben (manuell)",
-        "nl": "Bijverwarming toestaan (handmatig)",
-        "no": "Tillat tilleggsvarme (manuell)",
-        "da": "Tillad tilskudsvarme (manuel)"
+        "sv": "Tillåt elpatron (manuellt läge)",
+        "de": "Elektroheizpatrone erlauben (manuell)",
+        "nl": "Elektrisch element toestaan (handmatig)",
+        "no": "Tillat elkolbe (manuell)",
+        "da": "Tillad elpatron (manuel)"
       },
       "getable": true,
       "setable": true
     },
     "boolean_NIBE.h47371_allow_heating": {
       "title": {
-        "en": "Allow heating (Manual/addition mode)",
-        "sv": "Tillåt värme (manuellt/tillsatsläge)",
-        "de": "Heizung erlauben (manuell/Zusatzheizung)",
-        "nl": "Verwarming toestaan (handmatig/bijverwarming)",
-        "no": "Tillat varme (manuell/tilleggsvarme)",
-        "da": "Tillad varme (manuel/tilskudsvarme)"
+        "en": "Allow heating (Manual/Immersion heater only)",
+        "sv": "Tillåt värme (manuellt/endast elpatron)",
+        "de": "Heizung erlauben (manuell/nur Elektroheizpatrone)",
+        "nl": "Verwarming toestaan (handmatig/alleen elektrisch element)",
+        "no": "Tillat varme (manuell/bare elkolbe)",
+        "da": "Tillad varme (manuel/kun elpatron)"
       },
       "getable": true,
       "setable": true

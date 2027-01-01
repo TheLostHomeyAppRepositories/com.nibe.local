@@ -5,7 +5,8 @@ import path from 'node:path';
 import {deviceClass, makeDevice} from '../dev/qualification/homey';
 import {sProfile} from '../drivers/nibe_s/profile';
 import {PumpConnection, PumpSubscriber, RETRY_DELAYS_MS} from '../lib/connection';
-import {requestedRegister, writeAndConfirm} from '../lib/pump-command';
+import {pumpRefused} from '../lib/autopilot/live';
+import {CommandError, requestedRegister, writeAndConfirm} from '../lib/pump-command';
 import {ManualClock} from './fixtures/pump-session';
 import {PumpRuntime} from '../lib/pump-runtime';
 import {forSelection, PumpObservation} from '../lib/pump-observation';
@@ -360,4 +361,19 @@ test('reconnect discards the queued tile, Flow and automatic reset and accepts f
     await Promise.all([d.writeRegister(mode, '2', 'tile'), d.writeRegister(mode, '1', 'flow')]);
     assert.deepEqual(writes, [[56, 2], [56, 1]]);
     assert.equal(connection.commandPending(), false);
+});
+
+test('AP can distinguish a BT1 exception reply from a lost acknowledgement through the queue', async t => {
+    let failure: unknown = {response: {body: {code: 3}}};
+    const {connection, clock, writes} = fixture(() => { throw failure; });
+    t.after(() => connection.shutdown());
+    await clock.step(200);
+    const bt1 = sProfile.registerByName['external_temperature.h5217_bt1'];
+    const send = () => connection.runCommand(() => connection.writeRegisterValue(bt1, 45));
+    await assert.rejects(send(), e => e instanceof CommandError && e.status === 'rejected'
+        && e.code === 3 && pumpRefused(e));
+    failure = Object.assign(new Error('timeout'), {code: 'ETIMEDOUT'});
+    await assert.rejects(send(), e => e instanceof CommandError && e.status === 'uncertain'
+        && !pumpRefused(e));
+    assert.deepEqual(writes, [[5217, 45], [5217, 45]]);
 });

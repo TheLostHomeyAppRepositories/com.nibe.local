@@ -305,7 +305,7 @@ test('bounded diagnostic probes follow normal publication and never enter alloca
     const probe = fProfile.diagnosticSweep!.watch.find((r) => r.address === 44306)!;
     let jobs = 0;
     const capture = {next: () => (++jobs <= 2 ? {register: probe} : undefined),
-        complete: () => events.push('diagnostic logged')};
+        nextStatus: () => undefined, complete: () => events.push('diagnostic logged')};
     Object.assign(c, {profile: fProfile, connected: true, polling: false, generation: 1, debugOn: true,
         diagnosticCapture: capture, readDiagnostics: new Map(),
         pollDeadlineMs: 1000, priorityRegister: at(43086), powerRegisters: [at(43375), at(43084)],
@@ -339,7 +339,7 @@ test('a slow diagnostic probe cannot trip the poll deadline once normal values a
     const probe = fProfile.diagnosticSweep!.watch.find((r) => r.address === 44306)!;
     let release!: (v: number | undefined) => void;
     let jobs = 0;
-    const capture = {next: () => (++jobs <= 1 ? {register: probe} : undefined), complete: () => {}};
+    const capture = {next: () => (++jobs <= 1 ? {register: probe} : undefined), nextStatus: () => undefined, complete: () => {}};
     Object.assign(c, {profile: fProfile, connected: true, polling: false, generation: 1, debugOn: true,
         diagnosticCapture: capture, readDiagnostics: new Map(),
         pollDeadlineMs: 20, priorityRegister: at(43086), powerRegisters: [at(43375), at(43084)],

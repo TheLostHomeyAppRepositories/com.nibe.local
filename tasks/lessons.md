@@ -64,8 +64,8 @@ have moved as a failure, not as data.
 ## The pump is the user's to probe — write the script, don't try to run it
 
 **2026-08-05.** Asked to verify the room-temperature registers against the live S1155, I tried to
-connect to 10.136.1.93:502 from an inline Node script. It failed `EHOSTUNREACH`. `ping` and
-`nc -z 10.136.1.93 502` both succeeded from the same shell, so I read that as a sandbox block and
+connect to 192.168.1.50:502 from an inline Node script. It failed `EHOSTUNREACH`. `ping` and
+`nc -z 192.168.1.50 502` both succeeded from the same shell, so I read that as a sandbox block and
 re-ran with the sandbox disabled. Same failure. The user cut it off: "I need to run it, you can't,
 we've been through this."
 
@@ -83,7 +83,7 @@ only what moved) turn a wall of numbers into an answer, and cost one round-trip 
 
 ## jsmodbus goes online off the socket's `connect` event — build the client first
 
-**2026-08-05.** `dev/probe-room.mjs` printed "connected to 10.136.1.93:502" and then failed every
+**2026-08-05.** `dev/probe-room.mjs` printed "connected to 192.168.1.50:502" and then failed every
 single read with "no connection to modbus server". The socket really was open; the client was not.
 `ModbusTCPClient` marks itself online by listening for the socket's own `connect` event, and the
 probe constructed the client *after* awaiting that event — so it never fired for the client and it

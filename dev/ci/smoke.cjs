@@ -23,7 +23,10 @@ for (const dep of Object.keys(pkg.dependencies))
 require('node:net').Socket.prototype.connect = () => assert.fail('Unexpected network request');
 const {HomeyAPI} = load('homey-api');
 assert.equal(typeof HomeyAPI.createAppAPI, 'function');
-HomeyAPI.createAppAPI = async () => ({devices: {getDevices: async () => ({})}});
+HomeyAPI.createAppAPI = async () => ({
+    devices: {getDevices: async () => ({})},
+    apps: {getApp: async () => ({origin: 'store'})}
+});
 
 const settings = new EventEmitter();
 const store = new Map();
@@ -48,7 +51,22 @@ const card = kind => id => {
         }
     };
 };
-const homey = {settings, manifest, i18n: {getLanguage: () => 'en'}, flow: {
+const widgets = new Set();
+const started = {};
+let allStarted;
+const ready = new Promise(resolve => { allStarted = resolve; });
+const homey = {ready: () => ready, dashboards: {getWidget(id) {
+    return {registerSettingAutocompleteListener(name, fn) {
+        assert.equal(name, 'device');
+        assert.equal(typeof fn, 'function');
+        assert.ok(!widgets.has(id));
+        widgets.add(id);
+    }};
+}}, settings, manifest, drivers: {getDrivers: () => started},
+    setInterval: () => Symbol(), clearInterval() {}, setTimeout: () => Symbol(), clearTimeout() {},
+    clock: {getTimezone: () => 'Europe/Stockholm'}, __: key => key,
+    i18n: {getLanguage: () => 'en'}, flow: {
+    createToken: async () => ({setValue: async () => {}}),
     getActionCard: card('actions'), getConditionCard: card('conditions'), getDeviceTriggerCard: card('triggers')
 }};
 const errors = [];
@@ -58,7 +76,7 @@ class Host {
     error(...args) { errors.push(args.map(String).join(' ')); }
 }
 const sdk = {App: class extends Host {}, Device: class extends Host {},
-    Driver: class extends Host { getDevices() { return []; } }};
+    Driver: class extends Host { getDevices() { return []; } async ready() {} }};
 const original = Module._load;
 Module._load = function (id, ...args) {
     return id === 'homey' ? sdk : original.call(this, id, ...args);
@@ -69,6 +87,7 @@ async function smoke() {
     const app = new App();
     assert.ok(app instanceof sdk.App);
     await app.onInit();
+    assert.deepEqual([...widgets], Object.keys(manifest.widgets));
     const drivers = [];
     for (const {id} of manifest.drivers) {
         const Driver = load('./drivers/' + id + '/driver.js');
@@ -78,12 +97,17 @@ async function smoke() {
         assert.ok(new Device() instanceof sdk.Device);
         drivers.push(driver);
         await driver.onInit?.();
+        started[id] = driver;
     }
+    allStarted();
     // Triggers without filters can fire without a run listener.
     for (const kind of ['actions', 'conditions'])
         for (const spec of manifest.flow[kind])
             assert.ok(registered.has(kind + '/' + spec.id), 'Missing listener for ' + spec.id);
     await new Promise(resolve => setImmediate(resolve));
+    // With no device the release announcement is used up without a message.
+    const {CURRENT_ANNOUNCEMENT} = load('./lib/release-announcements.js');
+    if (CURRENT_ANNOUNCEMENT) assert.ok(store.get('releaseAnnouncementsHandled')?.includes(CURRENT_ANNOUNCEMENT.id));
     for (const driver of drivers) await driver.onUninit?.();
     await app.onUninit();
     assert.deepEqual(errors, []);

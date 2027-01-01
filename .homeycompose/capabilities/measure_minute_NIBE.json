@@ -1,12 +1,12 @@
 {
   "type": "number",
   "title": {
-    "en": "Measure Minute",
-    "de": "Minuten",
-    "nl": "Minuten",
-    "no": "Minutter",
-    "da": "Minutter",
-    "sv": "Minuter"
+    "en": "Duration",
+    "de": "Dauer",
+    "nl": "Duur",
+    "no": "Varighet",
+    "da": "Varighed",
+    "sv": "Varaktighet"
   },
   "uiComponent": "sensor",
   "getable": true,

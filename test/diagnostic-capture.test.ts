@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {DiagnosticCapture} from '../lib/diagnostic-capture';
+import {DiagnosticCapture, logCaptureSummary} from '../lib/diagnostic-capture';
 import {fProfile} from '../drivers/nibe_f/profile';
 import {Dir, toNumericValue} from '../lib/registers';
 
@@ -78,8 +78,8 @@ test('retained capture keeps bounded first/last evidence, failures and decreases
     c.stop('debug disabled');
     assert.equal(retained.at(-1).stopped, true);
     assert.equal(c.snapshot().registers.length, 1);
+    assert.ok(logs.at(-2)!.includes('"first"'), 'told as it stops');
     c.report(Date.now() + 300_000);
-    assert.ok(logs.at(-1)!.includes('"first"'));
     assert.equal(retained.at(-1).registers[0].last.at, sample(180_000).receivedAt);
     retained[0].registers[0].first.value = 99;
     assert.equal(c.snapshot().registers[0].first!.value, 570, 'retained snapshots are independent');
@@ -174,4 +174,112 @@ test('S hunt covers the unnamed room-unit candidates and never repeats a table o
         assert.ok(addresses.has(address), `${address} is searched`);
     for (const address of [323, 2399, 2400, 3131])
         assert.ok(sweep.registers.some((r) => r.address === address), `${address} is a named candidate`);
+});
+
+test('status registers log the first reading and each change, past the two-hour limit', () => {
+    const logs: string[] = [];
+    const at = (address: number, size?: 32) => ({...r, address, name: `status_${address}`, size, scale: undefined});
+    const c = new DiagnosticCapture({registers: [], watch: [], status: [at(1), at(2, 32)]}, (s) => logs.push(s), 0);
+    const round = (now: number, one: number[], two: number[]) => {
+        for (let i = 0; i < 2; i++) {
+            const job = c.nextStatus(now)!;
+            c.complete(job, sample(now, job.register.address === 1 ? one : two), now);
+        }
+    };
+    round(1000, [0], [8, 0]);
+    round(2000, [0], [8, 0]);
+    const later = 3 * 3600_000;
+    assert.equal(c.next(later), undefined, 'the sweeps have stopped');
+    round(later, [1], [8, 1]);
+    const lines = logs.filter((l) => l.startsWith('Diagnostic status NIBE') || l.startsWith('Diagnostic status change NIBE'));
+    assert.deepEqual(lines.map((l) => l.replace(/ \(between.*/, '')), [
+        'Diagnostic status NIBE=1 status_1: 0 (first reading)', 'Diagnostic status NIBE=2 status_2: 8 (first reading)',
+        'Diagnostic status change NIBE=1 status_1: 0 -> 1', 'Diagnostic status change NIBE=2 status_2: 8 -> 65544']);
+    // The change is bracketed by the last reading before it, not by the first one.
+    assert.ok(lines[2].includes(`between ${sample(2000).receivedAt} and ${sample(later).receivedAt}`));
+    c.report(later + 1, true);
+    assert.ok(logs.some((l) => l === 'Diagnostic status now: 1=1 (1 changes) 2=65544 (1 changes)'));
+    assert.ok(logs.at(-1)!.startsWith('Diagnostic status changes: 1 0->1 between '), 'the summary repeats the history');
+});
+
+test('a status register that does not answer waits an hour, a single timeout does not', () => {
+    const c = new DiagnosticCapture({registers: [], watch: [], status: [{...r, address: 1, name: 'status_1'}]}, () => {}, 0);
+    const read = (now: number, words: number[], error?: string) => {
+        const job = c.nextStatus(now);
+        if (job) c.complete(job, sample(now, words, error), now);
+        return !!job;
+    };
+    assert.ok(read(1000, [], 'Timed out'));
+    assert.ok(read(1500, [], 'Modbus exception 6: Server device busy'));
+    assert.ok(read(2000, [], 'Modbus exception 1: Illegal function'));
+    assert.ok(!read(3000, [0]), 'an exception waits');
+    assert.ok(read(2000 + 3600_000, [3]), 'and is tried again after an hour');
+    for (const now of [1, 2, 3]) assert.ok(read(2 * 3600_000 + now, [], 'Timed out'));
+    assert.ok(!read(2 * 3600_000 + 4, [3]), 'so do three timeouts in a row');
+    assert.equal(c.snapshot().status!.values[0].raw, 3, 'the last known value is kept');
+    const lines: string[] = [];
+    logCaptureSummary(c.snapshot(), (l) => lines.push(l));
+    assert.equal(lines.at(-1), 'Diagnostic status now: 1=3 (last value, no answer now)');
+});
+
+test('a register that changes often cannot push out a rare one, and a stale reply is ignored', () => {
+    const c = new DiagnosticCapture({registers: [], watch: [], status: [{...r, address: 1, name: 'status_1'},
+        {...r, address: 2, name: 'status_2'}]}, () => {}, 0);
+    // Address 1 flips every round, address 2 once at the start.
+    for (let i = 0; i < 120; i++) {
+        const job = c.nextStatus(1000 + i)!;
+        c.complete(job, sample(1000 + i, [job.register.address === 1 ? (i / 2) % 2 : Math.min(1, i >> 1)]), 1000 + i);
+    }
+    const job = c.nextStatus(5000)!;
+    c.complete(job, sample(4000, [7]), 5001);
+    c.complete(job, undefined, 5002);
+    const status = c.snapshot().status!;
+    assert.deepEqual(status.recent.map((s) => s.address), [2, 1, 1, 1], 'oldest first, three per register');
+    assert.equal(status.values[0].changes, 59);
+    assert.equal(status.values[0].raw, 1);
+});
+
+test('S status registers are read-only diagnostics, read nowhere else', async () => {
+    const {sProfile} = await import('../drivers/nibe_s/profile');
+    const {capabilities} = await import('../drivers/nibe_s/driver.compose.json');
+    const sweep = sProfile.diagnosticSweep!;
+    const status = sweep.status!;
+    // An opt-in reading is polled only on the devices that carry it, so the diagnostics still need it.
+    const elsewhere = new Set([...sProfile.registers.filter((r) => !r.optIn), ...sweep.registers, ...sweep.hunt!.registers]
+        .filter((r) => r.direction === Dir.In).map((r) => r.address));
+    assert.equal(new Set(status.map((r) => r.address)).size, status.length);
+    assert.equal(new Set(status.map((r) => r.name)).size, status.length);
+    for (const r of status) {
+        assert.ok(r.direction === Dir.In && r.internal && r.noAction, `${r.name} is a read-only input`);
+        assert.ok(!elsewhere.has(r.address), `${r.address} is not read elsewhere`);
+        assert.ok(!(capabilities as string[]).includes(r.name));
+    }
+    // The two u32 status words in the S-series CSVs.
+    assert.deepEqual(status.filter((r) => r.size === 32).map((r) => r.address), [1120, 2174]);
+});
+
+test('a value or an error that repeats is logged once, and the registers once an hour', () => {
+    const logs: string[] = [], kept: any[] = [];
+    const c = new DiagnosticCapture({registers: [], watch: [r]}, (s) => logs.push(s), 0, (s) => kept.push(s));
+    const watched = () => logs.filter((l) => l.startsWith('Diagnostic watch sample')).length;
+    const registers = () => logs.filter((l) => l.startsWith('Diagnostic summary registers')).length;
+    const MIN = 60_000;
+    c.observe(r, sample(0, [57]), 0);
+    c.observe(r, sample(MIN, [57]), MIN);
+    c.observe(r, sample(2 * MIN, [], 'Illegal function'), 2 * MIN);
+    c.observe(r, sample(3 * MIN, [], 'Illegal function'), 3 * MIN);
+    assert.equal(watched(), 2);
+    c.observe(r, sample(4 * MIN, [57]), 4 * MIN);
+    assert.equal(watched(), 3, 'an answer after the error is news');
+    assert.equal(c.snapshot().registers[0].samples + c.snapshot().registers[0].errors >= 5, true, 'all are counted');
+    for (let m = 5; m < 60; m += 5) c.report(m * MIN);
+    assert.equal(registers(), 0);
+    assert.equal(kept.length, 11, 'kept for the next start all the same');
+    c.report(60 * MIN);
+    assert.equal(registers(), 1);
+    assert.equal(c.next(2 * 3600_000), undefined, 'the sweeps stop');
+    const stopped = registers();
+    c.report(Date.now() + 48 * 3600_000);
+    assert.equal(registers(), stopped, 'a stopped capture does not repeat them');
+    assert.ok(logs.at(-1)!.startsWith('Diagnostic summary: '));
 });

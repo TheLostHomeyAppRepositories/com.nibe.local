@@ -1,5 +1,7 @@
 import type Homey from 'homey';
 import type {Role} from './roles';
+import {withApi} from './indoor-sensors';
+import {PRIORITY} from './gateway';
 
 export interface Announcement {
     // Stable across copy edits and patch releases; replace when announcing a new feature release.
@@ -16,17 +18,17 @@ export interface Announcement {
 
 // Opt in deliberately at release time. Keep only the latest announcement, never a backlog.
 export const CURRENT_ANNOUNCEMENT: Announcement | null = {
-    id: '1.6.4-power-limit',
+    id: '1.9.0-autopilot',
     snippets: [{
         driverIds: ['nibe_s'],
-        roles: ['main'],
+        roles: ['heating', 'hotwater'],
         text: {
-            en: 'You can now limit how much power your heat pump uses, for example when electricity is expensive. Run Repair on your Nibe Main device and select Power limit, then set it from Flows.',
-            sv: 'Nu kan du begränsa hur mycket effekt värmepumpen använder, till exempel när elen är dyr. Kör Reparera på din Nibe Main-enhet och välj Effektbegränsning. Ställ sedan in den från Flöden.',
-            de: 'Du kannst jetzt begrenzen, wie viel Leistung deine Wärmepumpe aufnimmt, zum Beispiel wenn Strom teuer ist. Führe Reparieren auf deinem Nibe-Main-Gerät aus und wähle Leistungsbegrenzung. Danach stellst du sie über Flows ein.',
-            nl: 'Je kunt nu begrenzen hoeveel vermogen je warmtepomp gebruikt, bijvoorbeeld als stroom duur is. Voer Repareren uit op je Nibe Main-apparaat en kies Vermogensbegrenzing. Daarna stel je die in via Flows.',
-            no: 'Nå kan du begrense hvor mye effekt varmepumpen bruker, for eksempel når strømmen er dyr. Kjør Reparer på Nibe Main-enheten din og velg Effektbegrensning. Deretter stiller du den inn fra Flows.',
-            da: 'Nu kan du begrænse, hvor meget effekt varmepumpen bruger, for eksempel når strømmen er dyr. Kør Reparer på din Nibe Main-enhed, og vælg Effektbegrænsning. Derefter indstiller du den fra Flows.'
+            en: 'Autopilot (beta) can now plan your heating and hot water around electricity prices. To turn it on, run Repair on your Nibe Heating or Nibe Hot Water device and choose Autopilot under Smart mode.',
+            sv: 'Autopilot (beta) kan nu planera värmen och varmvattnet efter elpriset. Slå på det genom att köra Reparera på din enhet Nibe Värme eller Nibe Varmvatten och välja Autopilot under Smart läge.',
+            de: 'Autopilot (Beta) kann jetzt Heizung und Warmwasser nach dem Strompreis planen. Führe dazu Reparieren an deinem Gerät Nibe Heizung oder Nibe Warmwasser aus und wähle unter Smart-Modus Autopilot.',
+            nl: 'Autopilot (beta) kan nu je verwarming en warm water rond de stroomprijs plannen. Voer Repareren uit op je apparaat Nibe Verwarming of Nibe Warm water en kies Autopilot onder Slimme modus.',
+            no: 'Autopilot (beta) kan nå planlegge oppvarming og varmtvann etter strømprisen. Kjør Reparer på enheten Nibe Oppvarming eller Nibe Varmtvann, og velg Autopilot under Smartmodus.',
+            da: 'Autopilot (beta) kan nu planlægge varme og varmt vand efter elprisen. Kør Reparer på din enhed Nibe Varme eller Nibe Varmt vand, og vælg Autopilot under Smart tilstand.'
         }
     }]
 };
@@ -60,22 +62,26 @@ export async function deliverAnnouncement(
     services.settings.set(ANNOUNCEMENT_SETTING, [...new Set([...handled, ...ids])]);
 }
 
-export function announcementDevices(devices: Record<string, any>, appId: string): Device[] {
-    const owner = `homey:app:${appId}`;
-    // driverId is the full `homey:app:<app>:<driver>` on current Homey. Never touch driverUri:
-    // homey-api keeps it only as a getter that returns undefined and logs a deprecation warning
-    // per call — one per device on the whole Homey, which buried every startup log.
-    return Object.values(devices).flatMap(device => {
-        const fullId = String(device.driverId ?? '');
-        const driverId = fullId.startsWith(`${owner}:`) ? fullId.slice(owner.length + 1) : null;
-        return driverId ? [{driverId, role: device.data?.role ?? 'main'}] : [];
-    });
-}
+const DRIVER_WAIT_MS = 1000;
+const DRIVER_TRIES = 60;
 
-async function pairedDevices(homey: Homey.App['homey']): Promise<Record<string, any>> {
-    const {HomeyAPI} = require('homey-api');
-    const api = await HomeyAPI.createAppAPI({homey});
-    return api.devices.getDevices({$cache: false, $timeout: 10000});
+/** The app's own paired devices, from the SDK: Homey's device list leaves them out where the owner has
+ *  limited the app's devices. Waits for every driver, since a list that is short would count as a fresh
+ *  install and use the announcement up; if one never starts, the next app start tries again. */
+export async function pairedDevices(homey: any): Promise<Device[]> {
+    await homey.ready();
+    const ids: string[] = (homey.manifest.drivers ?? []).map((driver: any) => driver.id);
+    const devices: Device[] = [];
+    for (const driverId of ids) {
+        for (let tries = 0; !homey.drivers.getDrivers()[driverId]; tries++) {
+            if (tries >= DRIVER_TRIES) throw new Error(`Driver ${driverId} did not start`);
+            await new Promise<void>((resolve) => homey.setTimeout(resolve, DRIVER_WAIT_MS));
+        }
+        const driver = homey.drivers.getDrivers()[driverId];
+        await driver.ready();
+        for (const device of driver.getDevices()) devices.push({driverId, role: device.getData()?.role ?? 'main'});
+    }
+    return devices;
 }
 
 export async function announceRelease(
@@ -83,8 +89,5 @@ export async function announceRelease(
     inventory = pairedDevices
 ): Promise<void> {
     if (!announcement) return;
-    // App onInit precedes driver/device creation. Read Homey's persisted inventory instead
-    // of the SDK's still-empty in-process driver list. No pump connection is required.
-    const devices = announcementDevices(await inventory(homey), homey.manifest.id);
-    await deliverAnnouncement(homey, announcement, devices, homey.i18n.getLanguage());
+    await deliverAnnouncement(homey, announcement, await inventory(homey), homey.i18n.getLanguage());
 }

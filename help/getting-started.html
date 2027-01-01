@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting started · Nibe Live</title>
+<meta name="description" content="Turn on Modbus TCP on your heat pump, add Nibe Live in Homey and pick the devices you want.">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<nav class="nav"><div class="in"><a class="brand" href="index.html"><b>Nibe Live</b></a><div class="links"><a href="getting-started.html" class="on">Get started</a><a href="your-setup.html">Your setup</a><a href="heating.html">Heating</a><a href="hot-water.html">Hot water</a><a href="energy.html">Energy</a><a href="smart-mode.html">Autopilot</a><a href="flows.html">Flows</a><a href="troubleshooting.html">Questions</a></div><a class="menu" href="index.html">All topics</a></div></nav>
+
+<header class="hero center">
+  <div class="wrap">
+    <p class="eyebrow display reveal">Get started</p>
+    <h1 class="display reveal">Getting started</h1>
+    <p class="lead reveal">For a NIBE S-series heat pump, turn on Modbus TCP/IP and add Nibe Live in Homey. <b>You’ll need a Homey Pro on the same network.</b></p>
+    <div class="status reveal"><b>NIBE heat pump</b> · <em>Outdoor temperature 4.5 °C</em></div>
+  </div>
+</header>
+
+<section class="center">
+  <div class="wrap">
+    <h2 class="display reveal">On your heat pump</h2>
+    <p class="lead reveal">Homey connects over Modbus TCP/IP. Turn it on in menu 7.5.9 on your heat pump.</p>
+    <div class="crumbs reveal"><span>Menu 7.5.9</span><i>›</i><span>Modbus TCP/IP</span><i>›</i><span>On</span></div>
+    <div class="steps">
+      <div class="tile reveal"><div class="k">On your heat pump</div><h3>Update the software</h3><p>Many readings need recent software. Approve the update in myUplink, or install it from a USB stick in menu 8.1. Your settings are kept. You can also save a copy of them on a USB stick, in menu 8.3.</p></div>
+      <div class="tile reveal"><div class="k">On your heat pump</div><h3>Turn on Modbus TCP</h3><p>It's in menu 7.5.9. Nibe Live can't find your heat pump without it.</p></div>
+      <div class="tile reveal"><div class="k">In your home</div><h3>Same network</h3><p>Your heat pump and Homey Pro must be on the same home network.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="center">
+  <div class="wrap">
+    <h2 class="display reveal">Adding it in Homey</h2>
+    <p class="lead reveal">Add a device and pick <b>Nibe Live</b>, then <b>NIBE S-series</b>. For an F-series model, choose <b>NIBE F-series (experimental)</b> and enter your gateway details. The menus above are for the S-series.</p>
+    <div class="how">
+      <div class="reveal"><div class="n">01</div><h3>Find your heat pump</h3><p>Homey searches your network. Check the outdoor temperature to see that it's yours, then tap to confirm. If nothing is found, choose <b>Enter the IP address manually</b>.</p></div>
+      <div class="reveal"><div class="n">02</div><h3>Detecting features</h3><p>For about half a minute, the app watches which values change to see what your heat pump has.</p></div>
+      <div class="reveal"><div class="n">03</div><h3>Add devices</h3><p>Choose your devices and complete Device Setup. Then tap <b>Add selected devices</b>.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2 class="display center reveal">Choosing devices</h2>
+    <p class="lead center reveal">Each function gets its own device. Add the ones you'll use.</p>
+    <div class="bento">
+      <div class="tile s4 reveal">
+        <h3>Devices with data are selected</h3>
+        <p>The list shows <b>Data detected</b> or <b>No data</b> for each device. You can add devices without data too.</p>
+        <div class="toggles">
+          <div class="tg"><span class="sw on"></span><div><b>Nibe Heating</b><p>Data detected</p></div></div>
+          <div class="tg"><span class="sw on"></span><div><b>Nibe Hot Water</b><p>Data detected</p></div></div>
+          <div class="tg"><span class="sw"></span><div><b>Nibe Pool</b><p>No data</p></div></div>
+        </div>
+      </div>
+      <div class="tile s2 dark reveal">
+        <h3>Main and the other devices</h3>
+        <p>Main, Heating, Hot water, Pool, Cooling and Solar. <a href="devices.html">What each one does</a>.</p>
+        <div class="big">6</div>
+      </div>
+      <div class="tile s6 reveal">
+        <h3>Device setup</h3>
+        <p>In <b>Hot water setup</b>, choose your tank to see litres available. In <b>Heating setup</b>, choose Smart mode and temperature sensors. To change them later, open the device and choose <b>Repair</b>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2 class="display center reveal">When readings appear</h2>
+    <p class="lead center reveal">Most readings show right away. Energy and COP build up over time.</p>
+    <div class="bento">
+      <div class="tile s2 reveal">
+        <h3>Right away</h3>
+        <p>Key readings update about every 10 seconds. Others can take longer, especially through a gateway.</p>
+        <div class="big">10 s</div>
+      </div>
+      <div class="tile s2 reveal">
+        <h3>From the day you add it</h3>
+        <p>Energy counts from the day you add the device, so it won't match the lifetime totals in myUplink.</p>
+        <div class="big">0 kWh</div>
+      </div>
+      <div class="tile s2 dark reveal">
+        <h3>Over 30 days</h3>
+        <p>COP covers up to 30 days and appears once there's enough energy data. It can change a lot in the first few days.</p>
+        <div class="big">30</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2 class="display center reveal">Good to know</h2>
+    <div class="faq reveal">
+      <details><summary>Nibe Live didn't find my heat pump.</summary><p>Check that Modbus TCP is on in menu 7.5.9 and that Homey is on the same network. Then tap <b>Search again</b> or enter the IP address.</p></details>
+      <details><summary>Can I keep using myUplink?</summary><p>Yes. It uses NIBE's cloud. Don't connect another Modbus app or integration at the same time, because the two can interfere.</p></details>
+      <details><summary>Some values stay blank.</summary><p>Your model probably doesn't report them. COP stays blank until there's enough data.</p></details>
+      <details><summary>My heat pump's IP address changed.</summary><p>Nibe Live searches your network for it after a few minutes. To prevent it, reserve an IP address for your heat pump in your router.</p></details>
+      <details><summary>Can I add more devices later?</summary><p>Yes. Add a device again and pick the same heat pump. Only devices you haven't added are shown.</p></details>
+      <details><summary>I updated my heat pump's software after pairing.</summary><p>Run Repair on each device to check for new readings.</p></details>
+    </div>
+  </div>
+</section>
+
+<section><div class="wrap"><div class="next">
+<a href="index.html"><small>Previous</small><b>Overview</b></a>
+<a class="r" href="devices.html"><small>Next</small><b>One heat pump, several devices</b></a>
+</div></div></section>
+
+<footer><div class="wrap">Nibe Live is a Homey app for NIBE heat pumps. Questions? Ask in the <a href="https://community.homey.app/t/app-pro-nibe-live-local-nibe-control-split-into-the-devices-you-actually-automate/157330">community thread</a>.</div></footer>
+
+<script src="assets/site.js" defer></script>
+</body>
+</html>

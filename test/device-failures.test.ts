@@ -8,6 +8,10 @@ import {sProfile} from '../drivers/nibe_s/profile';
 import {existingConnection} from '../lib/connection';
 import {sensorInventory} from '../lib/indoor-sensors';
 import {tcpRuntime} from '../lib/pump-runtime';
+import {withPump} from '../lib/pairing-pump';
+import {observePoll} from '../lib/pump-observation';
+import {heatingObservation} from '../lib/autopilot/observations';
+import {pairingAnswers} from '../lib/autopilot/pairing-answers';
 import {ManualClock} from './fixtures/pump-session';
 
 const Device = deviceClass(path.resolve(__dirname, '..'));
@@ -36,12 +40,13 @@ function house(t: TestContext) {
     let links = 0;
     let drop!: () => void;
     let effective = 190;
+    const pump = {externalBt50: 1};
     const original = {...tcpRuntime};
     tcpRuntime.clock = clock;
     tcpRuntime.createLink = (address, _transport, _timeout, listener) => {
         assert.equal(address, host);
         const read = async (register: number, count: number) => {
-            const value = register === 26 ? effective : register === 5986 ? 1 : register === 1028 ? 10 : 0;
+            const value = register === 26 ? effective : register === 5986 ? pump.externalBt50 : register === 1028 ? 10 : 0;
             return [value, 0].slice(0, count);
         };
         return {
@@ -66,6 +71,9 @@ function house(t: TestContext) {
     async function boot() {
         const listeners = new Map<string, (value: unknown) => Promise<void>>();
         const d = Object.assign(new Device(), {
+            // Simulate Homey's background services independently from the real
+            // indoor feed, command queue, pump polling and lifecycle under test.
+            startAutopilotHistory: async () => {},
             profile: sProfile, driver, listeners,
             getData: () => ({role: 'heating', id: host + '#heating'}), getName: () => 'Heating',
             getStoreValue: (key: string) => structuredClone(store[key]),
@@ -88,7 +96,9 @@ function house(t: TestContext) {
             async setAvailable() {}, async setUnavailable() {}, async setEnergy() {},
             async setWarning() {}, async unsetWarning() {},
             homey: {
-                settings: {get: () => false}, drivers: {getDrivers: () => ({driver})},
+                setTimeout: (callback: () => void, ms: number) => clock.after(ms, callback),
+                clearTimeout: (cancel: () => void) => cancel(),
+                settings: {get: () => false, set() {}, unset() {}}, drivers: {getDrivers: () => ({driver})},
                 i18n: {getLanguage: () => 'en'}, __: (key: string) => key,
                 clock: {getTimezone: () => 'Europe/Stockholm'},
                 flow: {getDeviceTriggerCard: () => ({trigger: async () => {}})},
@@ -118,7 +128,7 @@ function house(t: TestContext) {
         assert.equal(links, 0);
         assert.equal(clock.tasks.size, 0);
     }
-    return {boot, stop, drop: () => drop(), clock, store, temperatures, writes, alerts, errors, values, options};
+    return {pump, boot, stop, drop: () => drop(), clock, store, temperatures, writes, alerts, errors, values, options};
 }
 
 test('restarting Heating resumes one active feed and releases the session on every stop', async t => {
@@ -363,3 +373,166 @@ for (const operation of ['addCapability', 'removeCapability', 'setCapabilityOpti
         await h.stop(d);
     });
 }
+
+test('AP reads the Homey average and only maintains BT50 while the pump requests it', async t => {
+    const h = house(t);
+    h.store.indoorSensors.state = 'read';
+    h.store.selection.addresses.measure_temperature = 111;
+    h.pump.externalBt50 = 0;
+    const d = await h.boot();
+    await h.clock.step(1000);
+    assert.equal(d.feed.indoorNow, 21);
+    assert.equal(h.values.get('measure_temperature'), 21);
+    assert.deepEqual(h.writes, []);
+    h.pump.externalBt50 = 1;
+    h.temperatures.set('b', 24);
+    await h.clock.step(60_000);
+    assert.deepEqual(h.writes, [[5987, 220]]);
+    assert.equal(d.feed.status.state, 'read');
+    assert.equal(h.store.selection.addresses.measure_temperature, 111);
+    await d.setValue(sProfile.registerByName.measure_temperature, 16);
+    assert.equal(h.values.get('measure_temperature'), 22);
+    await assert.rejects(d.writeRegister(sProfile.registerByName['external_temperature.h5987_bt50'], 25, 'flow'),
+        /automatic indoor sensor/);
+    h.pump.externalBt50 = 0;
+    await h.clock.step(60_000);
+    assert.equal(h.writes.length, 1);
+    await h.stop(d);
+    assert.equal(d.feed.indoorNow, undefined);
+    h.pump.externalBt50 = 1;
+    await h.boot();
+    await h.clock.step(61_000);
+    assert.deepEqual(h.writes, [[5987, 220], [5987, 220], [5987, 220]]);
+});
+
+test('AP expires a missing room average after ten minutes and never resends stale values', async t => {
+    const h = house(t);
+    h.store.indoorSensors.state = 'read';
+    const d = await h.boot();
+    await h.clock.step(1000);
+    h.temperatures.delete('b');
+    await h.clock.step(599_999);
+    assert.equal(d.feed.indoorNow, 21);
+    await h.clock.step(1);
+    assert.equal(d.feed.indoorNow, undefined);
+    assert.deepEqual(h.writes, [[5987, 210]]);
+    assert.equal(h.alerts.length, 1);
+    h.temperatures.set('b', 26);
+    await h.clock.step(60_000);
+    assert.equal(d.feed.indoorNow, 23);
+    assert.deepEqual(h.writes, [[5987, 210], [5987, 230]]);
+});
+
+test('stopping AP with a queued BT50 update invalidates it before dispatch', async t => {
+    const h = house(t);
+    h.store.indoorSensors.state = 'read';
+    const d = await h.boot();
+    await h.clock.step(500);
+    let release!: () => void;
+    const blocker = d.connection.runCommand(() => new Promise<void>(resolve => { release = resolve; }));
+    await h.clock.step(500);
+    assert.equal(d.indoorBusy(), true);
+    const stopping = d.feed.stop();
+    release();
+    await Promise.all([blocker, stopping]);
+    await h.clock.step(120_000);
+    assert.deepEqual(h.writes, []);
+});
+
+test('a tile failure cannot interrupt BT50 and an unknown BT50 setting cannot authorise a write', async t => {
+    const h = house(t);
+    h.store.indoorSensors.state = 'read';
+    const d = await h.boot();
+    const update = d.setCapabilityValue;
+    d.setCapabilityValue = async (name: string, value: unknown) => {
+        if (name === 'measure_temperature') throw new Error('Tile unavailable');
+        return update(name, value);
+    };
+    await h.clock.step(1000);
+    assert.deepEqual(h.writes, [[5987, 210]]);
+    assert.equal(d.feed.status.state, 'error');
+    d.setCapabilityValue = update;
+    h.pump.externalBt50 = 0x8000;
+    h.temperatures.set('b', 26);
+    await h.clock.step(60_000);
+    assert.equal(h.values.get('measure_temperature'), 23);
+    assert.equal(d.feed.status.state, 'error');
+    assert.equal(h.writes.length, 1);
+    h.pump.externalBt50 = 1;
+    await h.clock.step(60_000);
+    assert.deepEqual(h.writes, [[5987, 210], [5987, 230]]);
+    assert.equal(d.feed.status.state, 'read');
+});
+
+test('returning to the pump sensor cancels AP refresh and releases the mailbox', async t => {
+    const h = house(t);
+    h.store.indoorSensors.state = 'read';
+    const d = await h.boot();
+    await h.clock.step(1000);
+    await assert.rejects(d.deactivateIndoor(), /disable external BT50/);
+    assert.equal(d.feed.indoorNow, 21);
+    h.pump.externalBt50 = 0;
+    await d.deactivateIndoor();
+    assert.equal(h.store.indoorSensors, undefined);
+    assert.equal(d.feed.indoorNow, undefined);
+    assert.equal(d.feed.manualAllowed(d.feed.version), true);
+    assert.equal(h.store.selection.addresses.measure_temperature, 111);
+    await h.clock.step(120_000);
+    assert.deepEqual(h.writes, [[5987, 210]]);
+});
+
+test('AP observes one accepted poll and leaves gaps in indoor, power and priority data', () => {
+    const {numeric, priority, immersion} = sProfile.autopilotHistory!;
+    const sample = (pairs: [string,number][], read: boolean, indoorNow?: number) => {
+        const poll = observePoll({generation: 1, configuration: 1, sequence: 2, completedAt: 50, priority: priority.heating},
+            pairs.map(([name]) => sProfile.registerByName[name]), new Map(pairs), pairs.map(() => 45));
+        return heatingObservation(sProfile, poll, {readsForAutopilot: read, indoorNow}).sample;
+    };
+    const accepted: [string,number][] = [[numeric.ti!, 207], [priority.register, priority.hotwater], [immersion, 0]];
+    const s = sample(accepted, false);
+    assert.equal(s.ti, 20.7);
+    assert.equal(s.heat, false);
+    assert.equal(s.dhw, true);
+    assert.equal(s.aux, false);
+    assert.equal(sample(accepted, true, 22.3).ti, 22.3);
+    assert.equal(sample(accepted, true).ti, undefined);
+    const gap = sample([], false);
+    for (const value of [gap.dhw, gap.heat, gap.aux, gap.pw, gap.ti]) assert.equal(value, undefined);
+});
+
+test('pairing stores only verified AP answers and never accepts an injected verification flag', () => {
+    const draft = {mode: 'autopilot', range: 'balanced', verified: true, smartMode: 'autopilot', pumpId: 'old'};
+    assert.throws(() => pairingAnswers('heating', draft, false), /Verify/);
+    assert.throws(() => pairingAnswers('hotwater', {mode: 'test'}, true), /Invalid/);
+    assert.deepEqual(pairingAnswers('heating', draft, true), {
+        pairedSmartMode: {mode: 'autopilot', range: 'balanced', verified: true, expensive: undefined, curve: undefined}});
+    const saved = (expensive: unknown) => (pairingAnswers('heating', {...draft, range: 'save', expensive}, true) as any).pairedSmartMode.expensive;
+    assert.deepEqual(saved({limit: 2.5, target: 20, other: 1}), {limit: 2.5, target: 20});
+    assert.equal(saved({limit: 'x', target: 5}), undefined);
+});
+
+test('BT1 follows the shared command queue and loses authority while a write is waiting', async t => {
+    const h = house(t);
+    delete h.store.indoorSensors;
+    const d = await h.boot();
+    await h.clock.step(16_000);
+    h.store.smartMode = 'autopilot';
+    d.heatingFeed = {running: true, stop: async () => {}};
+    await d.writeBt1(4.5, 'feed');
+    assert.deepEqual(h.writes, [[5217,45]]);
+    await assert.rejects(d.writeRegister(sProfile.registerByName[sProfile.autopilotFeed!.bt1], 6), /managed/);
+    let release!: () => void;
+    const held = d.connection.runCommand(() => new Promise<void>(resolve => { release = resolve; }));
+    const queued = d.writeBt1(7, 'feed');
+    const pairing = withPump(sProfile, host, sProfile.transport, pump => pump.read(sProfile.autopilotFeed!.outdoor));
+    d.heatingFeed.running = false;
+    release();
+    await held;
+    await assert.rejects(queued, /superseded|changed|cancel|valid/i);
+    assert.equal(await pairing, 0);
+    assert.deepEqual(h.writes, [[5217,45]]);
+    await d.writeBt1(2.5, 'handback');
+    assert.deepEqual(h.writes, [[5217,45],[5217,25]]);
+    d.heatingFeed = null;
+    await h.stop(d);
+});

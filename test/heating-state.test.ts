@@ -104,3 +104,35 @@ test('main COP uses its own counters, six-hour snapshots and the last 30 days', 
     assert.equal(first.save?.length, 1);
     assert.deepEqual(estimate(1, 500, 140), {value: null, save: [{t: 1, p: 500, u: 140}]});
 });
+
+test('after a restart a nearly empty tank still reads nearly empty', () => {
+    const at = Date.UTC(2026, 11, 28), minute = 60_000;
+    let saved: unknown, writes = 0;
+    const poll = (tank: TankState, m: number, top: number, lower: number, heating: boolean | undefined) => {
+        tank.temperatures(at + m * minute, top, lower, heating);
+        const save = tank.plateauToSave(heating);
+        if (save) { saved = JSON.parse(JSON.stringify(save)); writes++; }
+        return tank.volume(175, 8).current!;
+    };
+    const before = new TankState(at);
+    for (let m = 0; m <= 40; m++) poll(before, m, 38 + m / 4, 20 + m * 0.7, true);
+    assert.equal(writes, 0, 'nothing is saved during a run');
+    // Eight idle hours cooling at the usual rate, then the hot water is used.
+    for (let m = 41; m <= 521; m++) poll(before, m, 48 - 0.34 * (m - 41) / 60, 46, false);
+    assert.ok(writes >= 1 && writes <= 3, `${writes} writes in eight hours`);
+    let last = 0;
+    for (let m = 522; m <= 540; m++) last = poll(before, m, 45.3 - (m - 521) * 0.23, 16.6, false);
+    poll(before, 541, 41, 16.6, undefined);
+    const after = new TankState(at + 550 * minute);
+    after.restorePlateau(saved);
+    const kept = poll(after, 550, 41, 16.6, false);
+    assert.ok(Math.abs(kept - last) < 8, `${last} L before the restart, ${kept} after`);
+    const forgotten = poll(new TankState(at + 550 * minute), 550, 41, 16.6, false);
+    assert.ok(forgotten > last + 40, 'without the saved value it reads half full');
+    // Nothing saved, or something unreadable, starts from the first reading as before.
+    for (const bad of [undefined, null, 'x', {topC: 'a', at: 1}]) {
+        const tank = new TankState(at);
+        tank.restorePlateau(bad);
+        assert.equal(poll(tank, 550, 41, 16.6, false), forgotten);
+    }
+});

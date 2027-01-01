@@ -27,7 +27,7 @@
 // Run for at least 90 minutes so it spans a :00 boundary, ideally across a hot-water cycle.
 // The pump accepts a single Modbus client, so the Homey app loses its connection meanwhile.
 //
-//   node dev/probe-energylog.mjs [host] [--minutes 90] [--interval 30]
+//   node dev/probe-energylog.mjs <address> [--minutes 90] [--interval 30]
 
 import net from 'net';
 import {createRequire} from 'module';
@@ -40,7 +40,11 @@ const flag = (name, fallback) => {
     const i = argv.indexOf(`--${name}`);
     return i >= 0 && argv[i + 1] ? Number(argv[i + 1]) : fallback;
 };
-const host = argv.find((a) => !a.startsWith('--') && !/^\d+$/.test(a)) ?? '10.136.1.93';
+const host = argv.find((a) => !a.startsWith('--') && !/^\d+$/.test(a));
+if (!host) {
+    console.error('Usage: node dev/probe-energylog.mjs <heat pump address>');
+    process.exit(1);
+}
 const minutes = flag('minutes', 90);
 const intervalMs = flag('interval', 30) * 1000;
 

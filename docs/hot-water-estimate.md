@@ -82,8 +82,9 @@ where it is, so it is held at **B = 0.45** of the volume, the value a water mete
 200 (`BORDER_SHARE` in `lib/hotwater.ts`). The **plateau** is BT7 since the last hot water run,
 falling no faster than an idle tank cools (0.4 K/h). With BT6 cold, BT7 dropping below it means the
 border has reached the top, and the figure ramps to zero as BT7 falls to 40 °C. The first 0.5 K of
-that fall (half the headroom on a tank barely above 40) is treated as cooling. After an app restart
-the plateau starts from the current BT7, which can only delay the ramp.
+that fall (half the headroom on a tank barely above 40) is treated as cooling. The plateau is
+saved a few times a day, so an app restart carries on from it. If the heat pump ran hot water while
+the app was off, the saved value is from the run before.
 
 **One parameter, B,** the same for every tank until another tank is measured. Each run's implied B is
 in the daily log line (since 1.5.8), so a diagnostic report from another tank can calibrate it; see

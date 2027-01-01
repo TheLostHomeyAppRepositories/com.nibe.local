@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Troubleshooting · Nibe Live</title>
+<meta name="description" content="Short answers to the questions Nibe Live owners ask most, from connection trouble to blank values and failed Flows.">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<nav class="nav"><div class="in"><a class="brand" href="index.html"><b>Nibe Live</b></a><div class="links"><a href="getting-started.html">Get started</a><a href="your-setup.html">Your setup</a><a href="heating.html">Heating</a><a href="hot-water.html">Hot water</a><a href="energy.html">Energy</a><a href="smart-mode.html">Autopilot</a><a href="flows.html">Flows</a><a href="troubleshooting.html" class="on">Questions</a></div><a class="menu" href="index.html">All topics</a></div></nav>
+
+<header class="hero center">
+  <div class="wrap">
+    <p class="eyebrow display reveal">Questions</p>
+    <h1 class="display reveal">Common problems</h1>
+    <p class="lead reveal">Find the message or reading you see in Homey.</p>
+    <div class="status reveal">Can't reach the heat pump at 192.168.1.40. <em>Searching the network for it…</em></div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2 class="display center reveal">Connection</h2>
+    <div class="faq reveal">
+      <details><summary>“Can't reach the heat pump”</summary><p>Your heat pump probably has a new IP address or has lost its network connection. Nibe Live keeps retrying, and searches your network after three minutes. If it finds one heat pump of the same model, it moves your devices to the new address and tells you. If it finds several, nothing changes.</p><p>To prevent it, reserve an IP address for your heat pump in your router. To change the address yourself, edit <b>IP address</b> in the settings of one device. The others follow.</p></details>
+      <details><summary>“Refused the connection”</summary><p>Check the IP address, and that Modbus TCP/IP is on in menu 7.5.9. For an F-series gateway, check the port.</p></details>
+      <details><summary>“Answers, but returns no heat pump data”</summary><p>Something answers at that address, but returns no heat pump data. Check the address and the Modbus settings.</p></details>
+      <details><summary>Pairing didn't find my heat pump.</summary><p>Check that Modbus TCP is on (menu 7.5.9) and that Homey is on the same network. You can also enter the IP address.</p></details>
+      <details><summary>Can I keep using myUplink?</summary><p>Yes. It uses NIBE's cloud. Other apps that connect over Modbus can interfere, so turn those off.</p></details>
+    </div>
+  </div>
+</section>
+
+<section id="app-permissions">
+  <div class="wrap">
+    <h2 class="display center reveal">App Permissions</h2>
+    <div class="faq reveal">
+      <details open><summary>A sensor or meter is missing, or has no access.</summary><p>Homey lets you choose which devices an app can read. Choose <b>All Devices</b>, or <b>Selected Devices</b> and select your sensors and electricity meter.</p><div class="crumbs" style="justify-content:flex-start;margin:-8px 0 24px"><span>Nibe Live</span><i>›</i><span>App Settings</span><i>›</i><span>App Permissions</span></div><p>Nibe Live restarts when you save. New sensors aren't added to Selected Devices automatically.</p></details>
+      <details><summary>What does Nibe Live read?</summary><p>The temperature sensors you choose, and your electricity meter if you use solar. It also reads Homey's history, electricity prices and location. It can't control your other devices.</p></details>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2 class="display center reveal">Values</h2>
+    <div class="faq reveal">
+      <details><summary>A value stays blank.</summary><p>Your model probably doesn't have that reading. With <b>Debug logging</b> on, the log lists every reading that failed.</p><div class="crumbs" style="justify-content:flex-start;margin:-8px 0 24px"><span>Device settings</span><i>›</i><span>Advanced</span><i>›</i><span>Debug logging</span></div></details>
+      <details><summary>A number doesn't match my heat pump's display.</summary><p>Temperatures and settings should match. If one doesn't, report it.</p><p>Energy counts from the day you added the device, so compare a whole day. More on the <a href="energy.html">Energy page</a>.</p></details>
+      <details><summary>Power right now doesn't match myUplink.</summary><p>Nibe Live reads your heat pump directly. myUplink can lag by minutes.</p></details>
+      <details><summary>COP is blank.</summary><p>It appears once enough electricity has been used. A function that barely runs, like a pool you don't have, stays blank.</p></details>
+      <details><summary>A value went blank for a moment.</summary><p>A reading was missing. The value returns with the next one.</p></details>
+      <details><summary>Many values are missing or wrong.</summary><p>Update your heat pump's software. Then run Repair on each device to check for new readings.</p></details>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2 class="display center reveal">Hot water</h2>
+    <div class="faq reveal">
+      <details><summary>Hot water available says 0 L, but the tank isn't empty.</summary><p>The figure only counts water you can shower in at 40 °C. It shows 0 L when the hottest water in the tank is colder than that.</p></details>
+      <details><summary>Hot water available is missing.</summary><p>Choose your tank in <b>Hot water → Repair → Hot water setup</b>. If you already have, check that your heat pump reports tank temperatures.</p></details>
+      <details><summary>A boost heated past my stop temperature, or stopped short.</summary><p>A boost always heats to <b>Hot water stop (Large)</b>. If it stops early, the immersion heater probably isn't allowed. More on the <a href="hot-water.html">Hot water page</a>.</p></details>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2 class="display center reveal">Flows</h2>
+    <div class="faq reveal">
+      <details><summary>A Flow action failed.</summary><p>The function is probably turned off on your heat pump. For example, More hot water and Hot water demand can't be changed while <b>Allow hot water</b> is off. With Debug logging on, the log shows what was refused.</p></details>
+      <details><summary>My heat pump didn't confirm a setting.</summary><p>Nibe Live reads each setting back after a change, and couldn't confirm this one. Check the value before you try again.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="center">
+  <div class="wrap">
+    <h2 class="display reveal">Still stuck?</h2>
+    <p class="lead reveal">Ask in the <a href="https://community.homey.app/t/app-pro-nibe-live-local-nibe-control-split-into-the-devices-you-actually-automate/157330">community thread</a>. Turn on Debug logging first, so the log has the details.</p>
+  </div>
+</section>
+
+<section><div class="wrap"><div class="next">
+<a href="flows.html"><small>Previous</small><b>Flows</b></a>
+<a class="r" href="index.html"><small>Next</small><b>Overview</b></a>
+</div></div></section>
+
+<footer><div class="wrap">Nibe Live is a Homey app for NIBE heat pumps. Questions? Ask in the <a href="https://community.homey.app/t/app-pro-nibe-live-local-nibe-control-split-into-the-devices-you-actually-automate/157330">community thread</a>.</div></footer>
+
+<script src="assets/site.js" defer></script>
+</body>
+</html>

@@ -399,6 +399,7 @@ export class PumpConnection {
     // attached devices has "Debug logging" enabled; errors always log via this.log().
     private debugOn = false;
     private readDiagnostics = new Map<string, ReadDiagnostic>();
+    private feedOutcome?: Map<string, string>;
     private diagnosticCapture?: DiagnosticCapture;
     private captureUntil = 0;
     private captureCounts = new Map<string, number>();
@@ -409,7 +410,7 @@ export class PumpConnection {
         return sample ? formatReadDiagnostic(sample) : 'not sampled';
     }
 
-    private recordRead(register: Register, sample: ReadDiagnostic) {
+    private recordRead(register: Register, sample: ReadDiagnostic, probe = false) {
         this.diagnosticCapture?.observe(register, sample, this.runtime.clock.now());
         const previous = this.readDiagnostics.get(register.name);
         this.readDiagnostics.set(register.name, sample);
@@ -419,7 +420,7 @@ export class PumpConnection {
             this.captureRemaining--;
             this.log(`Read sample ${count + 1}/3 ${register.name} NIBE=${register.address}: `
                 + formatReadDiagnostic(sample));
-        } else if (this.debugOn && sample.error && sample.error !== previous?.error) {
+        } else if (this.debugOn && !probe && sample.error && sample.error !== previous?.error) {
             this.log(`Read failed ${register.name}: ${formatReadDiagnostic(sample)}`);
         }
     }
@@ -449,6 +450,7 @@ export class PumpConnection {
             this.traceUntil = this.runtime.clock.now() + 2 * 3600_000;
             this.lastEnergyTestAt = 0;
             this.captureUntil = this.runtime.clock.now() + 60_000;
+            this.feedOutcome = undefined;
             this.captureCounts.clear();
             this.captureRemaining = 200;
             this.log(`Read capture started: up to 3 samples per register / 200 total over 60 seconds; `
@@ -903,7 +905,8 @@ export class PumpConnection {
     // whole table, and its misses are the expected answer to a question we chose to ask, not
     // faults. Without this a dump adds a second "N registers did not read" line naming things
     // the dump has already printed as "no answer", which reads like new breakage.
-    async readRegisterRaw(register: Register, track = true, lane: WireLane = 'read'): Promise<number | undefined> {
+    // `probe`: a read of the diagnostic capture, which reports its own failures.
+    async readRegisterRaw(register: Register, track = true, lane: WireLane = 'read', probe = false): Promise<number | undefined> {
         const generation = this.generation;
         const count = register.size === 32 ? 2 : 1;
         const address = this.pduAddress(register);
@@ -921,17 +924,17 @@ export class PumpConnection {
                 if (generation !== this.generation) return undefined;
                 const raw = combineRaw(words, register.size);
                 if (words.length !== count || raw === undefined || Number.isNaN(raw)) {
-                    this.recordRead(register, evidence(words, `Short response: expected ${count} words, got ${words.length}`));
+                    this.recordRead(register, evidence(words, `Short response: expected ${count} words, got ${words.length}`), probe);
                     if (track) this.noteRead(register, false);
                     return undefined;
                 }
-                this.recordRead(register, evidence(words));
+                this.recordRead(register, evidence(words), probe);
                 if (track) this.noteRead(register, true);
                 return raw;
             })
             .catch((error) => {
                 if (generation !== this.generation) return undefined;
-                this.recordRead(register, evidence([], describeModbusError(error).summary));
+                this.recordRead(register, evidence([], describeModbusError(error).summary), probe);
                 if (track) {
                     this.noteRead(register, false);
                     const code = describeModbusError(error).code;
@@ -1028,6 +1031,12 @@ export class PumpConnection {
         const queue = this.commandQueue ??= new CommandQueue();
         const report = (outcome: string) => {
             const origin = context ? ` (${context.source}, ${context.setting})` : '';
+            // The temperature feeds write every half minute: theirs is told when the outcome changes.
+            if (context?.setting.startsWith('external_temperature.')) {
+                const told = this.feedOutcome ??= new Map();
+                if (told.get(origin) === outcome) return;
+                told.set(origin, outcome);
+            }
             this.debug(`Command${origin} ${outcome} including queue: ${Math.round(this.runtime.clock.elapsed() - started)} ms`);
         };
         return queue.submit(async current => {
@@ -1088,7 +1097,7 @@ export class PumpConnection {
             const payload = typeof data === 'number' ? `value ${data}` : `values ${data.join(', ')}`;
             this.log(`Error writing register ${address} (${payload}): ${detail.summary}`,
                 '\n  raw error:', safeJson(reason));
-            throw new CommandError(!sent || refused ? 'rejected' : 'uncertain', detail.summary, sent && refused);
+            throw new CommandError(!sent || refused ? 'rejected' : 'uncertain', detail.summary, sent && refused, detail.code);
         }
     }
 
@@ -1278,12 +1287,14 @@ export class PumpConnection {
             this.pollDeadline?.();
             this.pollDeadline = null;
             const capture = this.diagnosticCapture;
-            if (capture) for (let i = 0; i < 2; i++) {
+            // Two sweep, watch or hunt reads, then two status reads, each with its own budget.
+            if (capture) for (let i = 0; i < 4; i++) {
                 if (generation !== this.generation || !this.connected || !this.debugOn
                     || capture !== this.diagnosticCapture) break;
-                const job = capture.next(this.runtime.clock.now());
-                if (!job) break;
-                await this.readRegisterRaw(job.register, false);
+                const now = this.runtime.clock.now();
+                const job = i < 2 ? capture.next(now) : capture.nextStatus(now);
+                if (!job) continue;
+                await this.readRegisterRaw(job.register, false, 'read', true);
                 if (generation !== this.generation || capture !== this.diagnosticCapture) break;
                 capture.complete(job, this.readDiagnostics.get(job.register.name), this.runtime.clock.now());
             }
@@ -1761,6 +1772,12 @@ export class PumpConnection {
         return this.knownAbsent.has(name) || this.runtime.clock.now() < (this.unsupportedUntil.get(name) ?? 0);
     }
 
+    // The pump answered that it has no such register (exception 1 or 2), rather than not answering.
+    // Ask right after a tracked read that gave nothing.
+    lacks(name: string): boolean {
+        return this.onCooldown(name);
+    }
+
     private learnAbsent(name: string) {
         if (this.knownAbsent.has(name))
             return;
@@ -1776,6 +1793,22 @@ export class PumpConnection {
 
     shutdown() {
         this.destroy();
+    }
+    /** The operating priority (1028) last read, raw: what the pump is doing now. */
+    priorityNow(): number | undefined { return this.lastPriority; }
+
+    /** The poll interval in force, which main's setting decides for every device of the pump. */
+    currentPollSeconds(): number {
+        return this.pollSeconds;
+    }
+
+    /** Something the pump cannot tell, for the model's explanation of the next change
+     *  (profile.ts `AUTOPILOT_HOTWATER_NOTE`). `forMs`: how long it may wait for that change, if not
+     *  the model's own limit. */
+    noteReason(key: string, text: string, forMs?: number) {
+        this.reasonState[key] = text;
+        this.reasonState[`${key}At`] = Date.now();
+        this.reasonState[`${key}For`] = forMs;
     }
 }
 

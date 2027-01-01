@@ -1,3 +1,4 @@
+import type {HomeFacts} from './autopilot/home-facts';
 import {randomUUID} from 'crypto';
 import {createInstance, Identify} from '@amplitude/analytics-node';
 import {Http} from '@amplitude/analytics-node/lib/cjs/transports/http';
@@ -104,6 +105,19 @@ export function initAnalytics(host: AnalyticsHost, logger: Logger, errorLogger: 
     enableIfConsented(host);
 }
 
+/** Minted on first use and reused afterwards. This is the *only* identifier sent, and it is
+ *  random: not the pump IP, not a serial, not a model. It exists because Amplitude requires a
+ *  device_id or user_id per event, not because we want to know who anyone is. Error reports carry
+ *  the same one (lib/error-reports.ts). Call it only with consent. */
+export function anonymousId(host: AnalyticsHost): string {
+    let id = host.settings.get(DEVICE_ID_SETTING);
+    if (typeof id !== 'string' || !id) {
+        id = randomUUID();
+        host.settings.set(DEVICE_ID_SETTING, id);
+    }
+    return id;
+}
+
 function enableIfConsented(host: AnalyticsHost): void {
     if (enabled)
         return;
@@ -112,15 +126,7 @@ function enableIfConsented(host: AnalyticsHost): void {
         return;
     }
 
-    // Minted on first use and reused afterwards. This is the *only* identifier sent, and it is
-    // random: not the pump IP, not a serial, not a model. It exists because Amplitude requires a
-    // device_id or user_id per event, not because we want to know who anyone is.
-    let deviceId: string = host.settings.get(DEVICE_ID_SETTING);
-    if (typeof deviceId !== 'string' || !deviceId) {
-        deviceId = randomUUID();
-        host.settings.set(DEVICE_ID_SETTING, deviceId);
-    }
-
+    const deviceId = anonymousId(host);
     try {
         const client = createInstance();
         const transportProvider = new ConsentTransport(() => enabled?.client === client && analyticsConsent(host));
@@ -169,6 +175,26 @@ export interface InstallProfile {
     // Enabled feature groups per role — the "which features within a function" question.
     // e.g. {main: ['diagnostics', 'ventilation'], heating: ['heating', 'energy'], hotwater: ['hotwater']}
     featuresByFunction: Record<string, string[]>;
+    // How Autopilot is set up, each only where the install has it. Bounded values only: Smart
+    // modes as `off`/`spa`/`simulation`/`autopilot`, solar as two
+    // switches, and whether the day type is set (by the owner or a Flow) or the calendar's.
+    autopilot?: {
+        smartModeHeating?: string;
+        smartModeHotwater?: string;
+        // How Autopilot weighs comfort and cost, per function, while it runs that function.
+        heatingMode?: string;
+        hotwaterMode?: string;
+        solarLive?: boolean;
+        solarForecast?: boolean;
+        dayTypeSource?: 'calendar' | 'set';
+        // What the owner chose in setup and what kind of home it is, by property name: a choice, a count or a
+        // broad group (autopilot/home-facts.ts), never a temperature, a price or a time.
+        home?: HomeFacts;
+    };
+    // Which of the app's own dashboard widgets this Homey has placed anywhere, as a sorted set of
+    // widget ids. Undefined while unknown (the dashboards could not be read), so a failed read
+    // never overwrites what was last seen.
+    widgets?: string[];
     // The individual features on each device, as capability ids: a group can be on with half of it
     // switched off.
     capabilitiesByFunction: Record<string, string[]>;
@@ -226,10 +252,22 @@ export function reportInstallProfile(profile: InstallProfile): void {
                 timezone: snapshot.timezone,
                 language: snapshot.language,
                 units: snapshot.units,
+                smart_mode_heating: snapshot.autopilot?.smartModeHeating,
+                smart_mode_hotwater: snapshot.autopilot?.smartModeHotwater,
+                heating_mode: snapshot.autopilot?.heatingMode,
+                hotwater_mode: snapshot.autopilot?.hotwaterMode,
+                solar_live: snapshot.autopilot?.solarLive,
+                solar_forecast: snapshot.autopilot?.solarForecast,
+                day_type_source: snapshot.autopilot?.dayTypeSource,
+                ...snapshot.autopilot?.home,
                 power_limit: snapshot.powerLimit
             }))
                 if (value !== undefined)
                     identity.set(key, value);
+            if (snapshot.widgets) {
+                identity.set('widgets', snapshot.widgets);
+                identity.set('widget_count', snapshot.widgets.length);
+            }
             // One property per function so each is independently segmentable in Amplitude; a
             // single nested object would collapse into something you cannot group by.
             for (const [role, groups] of Object.entries(snapshot.featuresByFunction))
@@ -271,4 +309,39 @@ export function track(name: string, properties?: Record<string, any>, at?: numbe
     } catch (error) {
         logError(`Analytics: "${name}" threw before sending`, error);
     }
+}
+
+/** Which of the app's widgets are on a dashboard. Homey gives an app no read of the dashboards
+ *  (the token lacks `homey.dashboard.readonly`: "Missing Scopes", 2026-11-20), so each widget's
+ *  endpoint says it was shown, and a widget not shown for SHOWN_KEEP_MS counts as removed. Stored
+ *  in a setting as widget id → when last shown, so a restart does not shrink the set. */
+export const SHOWN_SETTING = 'widgetsShown';
+export const SHOWN_KEEP_MS = 14 * 24 * 3_600_000;
+/** A widget polls its endpoint every few seconds: its time is saved again only after a day. */
+export const SHOWN_SAVE_MS = 24 * 3_600_000;
+
+export type Shown = Record<string, number>;
+
+function liveShown(raw: unknown, now: number): Shown {
+    const out: Shown = {};
+    if (raw && typeof raw === 'object')
+        for (const [id, at] of Object.entries(raw as Shown))
+            if (Number.isFinite(at) && now - at < SHOWN_KEEP_MS) out[id] = at;
+    return out;
+}
+
+/** The widgets shown within SHOWN_KEEP_MS, as a sorted set of widget ids. Pure. */
+export function shownWidgets(raw: unknown, now: number): string[] {
+    return Object.keys(liveShown(raw, now)).sort();
+}
+
+/** `id` was shown now. `save`: the stored value to write, when it needs writing. `changed`: the
+ *  set of widgets differs from before. Pure. */
+export function noteShown(raw: unknown, id: string, now: number): {save?: Shown; changed: boolean} {
+    const before = shownWidgets(raw, now), live = liveShown(raw, now);
+    const pruned = Object.keys(live).length !== Object.keys((raw ?? {}) as object).length;
+    const fresh = live[id] !== undefined && now - live[id] < SHOWN_SAVE_MS;
+    if (fresh && !pruned) return {changed: false};
+    const save = {...live, [id]: now};
+    return {save, changed: Object.keys(save).sort().join() !== before.join() || pruned};
 }

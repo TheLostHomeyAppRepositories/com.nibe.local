@@ -1,4 +1,4 @@
-import {averageSensors, cleanIndoorConfig, IndoorConfig, SensorReading} from './indoor-sensors';
+import {averageSensors, cleanIndoorConfig, IndoorConfig, managesIndoor, readOnlyIndoorConfig, SensorReading} from './indoor-sensors';
 import {Selection} from './registers';
 import type {PumpClock} from './pump-runtime';
 
@@ -15,17 +15,22 @@ interface FeedHost {
     sensors(config: IndoorConfig): Promise<SensorReading[]>;
     enabled(): Promise<number | null>;
     deliver(value: number, valid: () => boolean): Promise<number>;
+    maintainDisplay(value: number, valid: () => boolean): Promise<void>;
+    showAverage(value: number): Promise<void>;
     warning(message: string | null): Promise<void>;
     failed(message: string): void;
     alert(message: string): Promise<void>;
 }
 
 const RETRY_MS = 30_000;
+const READ_MS = 60_000;
+const MAX_SAMPLE_AGE_MS = 10 * READ_MS;
 const ALERT_AFTER_MS = 5 * 60_000;
 const PAUSED = 'Indoor feed paused. Verify your sensor setup in Heating → Repair.';
 const DUPLICATE = 'Another Heating device already supplies this pump.';
 
 type FeedStatus = {state: 'idle' | 'pending'} | {state: 'error'; message: string}
+    | {state: 'read'; value: number}
     | {state: 'active'; sent: number; measured: number; deliveredAt: number};
 
 // The feed retains ownership during effective-input verification and between
@@ -39,9 +44,17 @@ export class IndoorFeed {
     private failingSince?: number;
     private alerted = false;
     private revision = 0;
+    private sample?: {value: number; at: number};
     private current: FeedStatus = {state: 'idle'};
 
     constructor(private host: FeedHost, private clock: PumpClock) {}
+
+    get readsForAutopilot() { return this.host.config()?.state === 'read'; }
+
+    get indoorNow(): number | undefined {
+        if (this.stopped || !this.readsForAutopilot || !this.sample) return;
+        if (this.clock.elapsed() - this.sample.at < MAX_SAMPLE_AGE_MS) return this.sample.value;
+    }
 
     get status() { return this.current; }
     get busy() { return !!this.work; }
@@ -49,7 +62,7 @@ export class IndoorFeed {
 
     manualAllowed(version: number) {
         return !this.stopped && !this.busy && this.revision === version
-            && this.host.config()?.state !== 'active' && !IndoorFeed.owners.has(this.host.address());
+            && !managesIndoor(this.host.config()) && !IndoorFeed.owners.has(this.host.address());
     }
 
     private claim(address: string) {
@@ -74,8 +87,8 @@ export class IndoorFeed {
 
     async start() {
         this.stopped = false;
-        const state = this.host.config()?.state;
-        if (state === 'active') {
+        const config = this.host.config();
+        if (managesIndoor(config)) {
             try { this.claim(this.host.address()); }
             catch {
                 // A duplicate may still be paused or removed in Repair. It
@@ -83,8 +96,9 @@ export class IndoorFeed {
                 await this.host.warning(DUPLICATE);
                 return;
             }
-            this.schedule();
-        } else if (state === 'pending') {
+            // Allow the initial connection poll to establish a writable session.
+            this.schedule(config?.state === 'read' ? 1000 : RETRY_MS);
+        } else if (config?.state === 'pending') {
             this.current = {state: 'pending'};
             await this.host.warning('Finish your Homey sensor setup in Heating → Repair.');
         }
@@ -101,7 +115,8 @@ export class IndoorFeed {
         try { return await job; }
         finally {
             this.work = undefined;
-            if (this.host.config()?.state !== 'active') this.release();
+            if (!this.readsForAutopilot) this.sample = undefined;
+            if (!managesIndoor(this.host.config())) this.release();
             this.schedule();
         }
     }
@@ -127,6 +142,25 @@ export class IndoorFeed {
             const status = await this.send(config);
             if (previous?.state === 'active') await this.host.save(config);
             return status;
+        });
+    }
+
+    useForAutopilot(raw: unknown) {
+        return this.change(async () => {
+            this.claim(this.host.address());
+            if (this.host.otherFeed()) throw new Error(DUPLICATE);
+            const config = readOnlyIndoorConfig(raw);
+            const value = averageSensors(config, await this.host.sensors(config));
+            if (this.stopped) throw new Error('Heating feed is unavailable.');
+            if (this.host.config()?.state === 'active') {
+                const selection = this.host.selection();
+                if (selection) await this.host.apply({...selection, addresses: {...selection.addresses,
+                    measure_temperature: this.host.native() ?? 116}});
+            }
+            await this.host.save(config);
+            this.sample = {value, at: this.clock.elapsed()};
+            await this.refresh(config);
+            return {value};
         });
     }
 
@@ -190,14 +224,34 @@ export class IndoorFeed {
         return this.current;
     }
 
-    private schedule() {
+    private async readForAutopilot(raw: IndoorConfig) {
+        const revision = this.revision;
+        const valid = () => !this.stopped && revision === this.revision
+            && this.ownedAddress === this.host.address() && this.readsForAutopilot;
+        const config = cleanIndoorConfig(raw);
+        const value = averageSensors(config, await this.host.sensors(config));
+        if (!valid()) return;
+        this.sample = {value, at: this.clock.elapsed()};
+        // A failed Homey tile must not interrupt BT50. A pump outage must
+        // not hide a fresh average. Settle both before releasing ownership.
+        const [pump, tile] = await Promise.allSettled([
+            this.host.maintainDisplay(value, valid), this.host.showAverage(value)
+        ]);
+        if (!valid()) return;
+        if (pump.status === 'rejected') throw pump.reason;
+        if (tile.status === 'rejected') throw tile.reason;
+        this.current = {state: 'read', value};
+        await this.host.warning(null);
+    }
+
+    private schedule(delay = this.readsForAutopilot ? READ_MS : RETRY_MS) {
         this.cancel?.();
         this.cancel = undefined;
-        if (this.stopped || this.ownedAddress === undefined || this.host.config()?.state !== 'active') return;
-        this.cancel = this.clock.after(RETRY_MS, () => {
+        if (this.stopped || this.ownedAddress === undefined || !managesIndoor(this.host.config())) return;
+        this.cancel = this.clock.after(delay, () => {
             this.cancel = undefined;
             const config = this.host.config();
-            if (this.stopped || config?.state !== 'active' || this.work) return;
+            if (this.stopped || !config || !managesIndoor(config) || this.work) return;
             this.work = this.refresh(config).finally(() => {
                 this.work = undefined;
                 this.schedule();
@@ -207,7 +261,8 @@ export class IndoorFeed {
 
     private async refresh(config: IndoorConfig) {
         try {
-            await this.send(config);
+            if (config.state === 'read') await this.readForAutopilot(config);
+            else await this.send(config);
             this.recovered();
         } catch (error) {
             if (this.stopped) return;
@@ -225,6 +280,7 @@ export class IndoorFeed {
 
     async stop() {
         this.stopped = true;
+        this.sample = undefined;
         this.revision++;
         this.cancel?.();
         this.cancel = undefined;

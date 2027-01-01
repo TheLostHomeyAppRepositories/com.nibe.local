@@ -39,7 +39,7 @@ try {
 const settings = new Map<string, any>();
 const homey: any = {
     settings: {get: (key: string) => settings.get(key) ?? null, set: (key: string, value: any) => settings.set(key, value)},
-    manifest: {id: 'com.nibe.local', version: '1.6.4'}, __: (key: string) => key,
+    manifest: {id: 'com.nibe.local', version: '1.9.0'}, __: (key: string) => key,
     i18n: {getLanguage: () => 'en'}, drivers: {getDrivers: () => ({})}, cloud: {getLocalAddress: async () => { throw new Error('192.0.2.1 is offline'); }}
 };
 beforeEach(() => {
@@ -169,7 +169,7 @@ test('Repair reports its device, and closes as saved only when something was', a
 });
 
 test('the views report every screen the app knows, and no other', async () => {
-    const files = ['firmware', 'ip-address', 'detect', 'devices', 'features', 'setup', 'sensors'];
+    const files = ['intro', 'backup', 'firmware', 'ip-address', 'detect', 'devices', 'features', 'setup', 'sensors'];
     const used = files.flatMap(file => {
         const source = readFileSync(`assets/pair/${file}.js`, 'utf8');
         return [...source.matchAll(/(?:viewed\(|setup_screen', \{screen: )([^;{}]*)/g)]
@@ -190,7 +190,7 @@ test('the install profile names the features on each device and whether the powe
         powerLimitSetUp: () => setUp
     });
     let devices = [device('main', ['b', 'a']), device('heating', ['target_temperature'])];
-    const driver = Object.assign(new DriverClass(), {homey: {...homey, clock: {getTimezone: () => 'Europe/Stockholm'},
+    const driver = Object.assign(new DriverClass(), {profile: sProfile, homey: {...homey, clock: {getTimezone: () => 'Europe/Stockholm'},
         i18n: {getLanguage: () => 'en', getUnits: () => 'metric'}}, getDevices: () => devices});
     analytics.setAnalyticsConsent(homey, true);
     driver.syncInstallProfile(); t.mock.timers.tick(5000);
@@ -200,6 +200,51 @@ test('the install profile names the features on each device and whether the powe
     devices = [device('heating', []), device('main', [], false)];
     driver.syncInstallProfile(); t.mock.timers.tick(5000);
     assert.equal(profiles[1].power_limit, false);
+});
+
+test('the install profile has the Heating and Hot water mode only while Autopilot runs them', t => {
+    t.mock.timers.enable({apis: ['setTimeout']} as any);
+    const device = (role: string, mode: string) => ({getData: () => ({role}), getSettings: () => ({}), getStoreValue: () => null,
+        smartMode: () => mode, heatingRange: () => 'save', hotwaterComfort: () => 'balanced',
+        houseFacts: () => ({heat_curve: 'auto', indoor_sensors: 1}), waterFacts: () => ({tank_size: '150-200', household_size: '3-4'})});
+    let mode = 'off';
+    const driver = Object.assign(new DriverClass(), {profile: sProfile, homey: {...homey, clock: {getTimezone: () => 'Europe/Stockholm'},
+        i18n: {getLanguage: () => 'en', getUnits: () => 'metric'}}, getDevices: () => [device('heating', mode), device('hotwater', mode)]});
+    analytics.setAnalyticsConsent(homey, true);
+    driver.syncInstallProfile(); t.mock.timers.tick(5000);
+    mode = 'autopilot';
+    driver.syncInstallProfile(); t.mock.timers.tick(5000);
+    assert.deepEqual(profiles.map(p => [p.heating_mode, p.hotwater_mode]), [[undefined, undefined], ['save', 'balanced']]);
+    assert.deepEqual(profiles.map(p => [p.heat_curve, p.indoor_sensors, p.tank_size, p.household_size, p.days_off_count]),
+        [[undefined, undefined, undefined, undefined, undefined], ['auto', 1, '150-200', '3-4', 2]]);
+});
+
+test('Autopilot cards are tracked: actions and conditions as every other card, triggers where a Flow starts', async () => {
+    const run: Record<string, (args: any, state?: any) => Promise<any>> = {};
+    const card = (id: string): any => {
+        const c = {registerRunListener: (fn: any) => { run[id] = fn; return c; }, registerArgumentAutocompleteListener: () => c};
+        return c;
+    };
+    const flow = {getActionCard: card, getConditionCard: card, getDeviceTriggerCard: card};
+    const driver = Object.assign(new DriverClass(), {profile: sProfile, homey: {...homey, flow}, getDevices: () => [], log() {}, error() {}});
+    driver.registerFlows();
+    analytics.setAnalyticsConsent(homey, true);
+    const device = {getData: () => ({role: 'hotwater'}), hotwaterComfortIs: (v: string) => v === 'save',
+        setHotwaterComfort: async () => { throw new Error('Autopilot is off'); }};
+    assert.equal(await run.autopilot_hotwater_comfort_is({device, comfort: 'save'}), true);
+    await assert.rejects(run.autopilot_hotwater_set_comfort({device, comfort: 'save'}), /Autopilot is off/);
+    assert.equal(await run.hotwater_charge_started({device}), true);
+    assert.equal(await run.autopilot_heating_cheap_soon({device, minutes: 1}, {start: 0, now: 1}), false);
+    assert.deepEqual(sent.map(e => [e.name, e.properties.card, e.properties.role, e.properties.ok, e.properties.result]), [
+        ['Checked AND Card', 'autopilot_hotwater_comfort_is', 'hotwater', true, true],
+        ['Ran THEN Card', 'autopilot_hotwater_set_comfort', 'hotwater', false, undefined],
+        ['Fired WHEN Card', 'hotwater_charge_started', 'hotwater', undefined, undefined]]);
+    // Every Autopilot card in the manifest has a listener, so none is left out of the figures.
+    const {triggers, actions, conditions} = sProfile.compose as any;
+    const own = [...triggers, ...actions, ...conditions].map((c: any) => c.id)
+        .filter((id: string) => /^autopilot_|^hotwater_charge_|^set_day_type$|^set_away_until$|^back_home$/.test(id));
+    assert.ok(own.length >= 14, String(own.length));
+    assert.deepEqual(own.filter((id: string) => !run[id]), []);
 });
 
 test('a change by hand is reported as made or as failed, with the kind of failure and nothing else', async () => {

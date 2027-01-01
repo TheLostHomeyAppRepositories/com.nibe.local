@@ -18,7 +18,7 @@
 // The pump accepts a single Modbus client, so the running Homey app loses its connection while
 // this runs (it reconnects by itself afterwards).
 //
-//   node dev/probe-power.mjs [host] [--minutes 5] [--interval 10]
+//   node dev/probe-power.mjs <address> [--minutes 5] [--interval 10]
 
 import net from 'net';
 import {createRequire} from 'module';
@@ -31,7 +31,11 @@ const flag = (name, fallback) => {
     const i = argv.indexOf(`--${name}`);
     return i >= 0 && argv[i + 1] ? Number(argv[i + 1]) : fallback;
 };
-const host = argv.find((a) => !a.startsWith('--') && !/^\d+$/.test(a)) ?? '10.136.1.93';
+const host = argv.find((a) => !a.startsWith('--') && !/^\d+$/.test(a));
+if (!host) {
+    console.error('Usage: node dev/probe-power.mjs <heat pump address>');
+    process.exit(1);
+}
 const minutes = flag('minutes', 5);
 const intervalMs = flag('interval', 10) * 1000;
 

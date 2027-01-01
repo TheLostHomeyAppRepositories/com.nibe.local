@@ -1,0 +1,36 @@
+{
+  "name": {
+    "en": "Heating Autopilot",
+    "sv": "Autopilot för värme",
+    "de": "Autopilot Heizung",
+    "nl": "Autopilot voor verwarming",
+    "no": "Autopilot for varme",
+    "da": "Autopilot for varme"
+  },
+  "height": 116,
+  "transparent": false,
+  "settings": [
+    {
+      "id": "device",
+      "type": "autocomplete",
+      "title": {
+        "en": "Device",
+        "sv": "Enhet",
+        "de": "Gerät",
+        "nl": "Apparaat",
+        "no": "Enhet",
+        "da": "Enhed"
+      }
+    }
+  ],
+  "api": {
+    "getData": {
+      "method": "GET",
+      "path": "/"
+    },
+    "saveView": {
+      "method": "PUT",
+      "path": "/view"
+    }
+  }
+}

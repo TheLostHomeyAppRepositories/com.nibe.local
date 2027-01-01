@@ -1,12 +1,12 @@
 {
   "type": "number",
   "title": {
-    "en": "Measure Hour",
-    "de": "Stunden",
-    "nl": "Uren",
-    "no": "Timer",
-    "da": "Timer",
-    "sv": "Timmar"
+    "en": "Runtime",
+    "de": "Laufzeit",
+    "nl": "Bedrijfstijd",
+    "no": "Driftstid",
+    "da": "Driftstid",
+    "sv": "Drifttid"
   },
   "uiComponent": "sensor",
   "getable": true,

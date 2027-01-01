@@ -1,56 +1,56 @@
 {
   "title": {
-    "en": "Hotwater demand set",
-    "sv": "Ställ in varmvattenbehov",
-    "de": "Brauchwasserbedarf einstellen",
-    "nl": "Warmtapwaterbehoefte instellen",
-    "no": "Still inn varmtvannsbehov",
-    "da": "Indstil varmtvandsbehov"
+    "en": "Hot water demand",
+    "sv": "Varmvattenbehov",
+    "de": "Brauchwasserbedarf",
+    "nl": "Warmwatervraag",
+    "no": "Varmtvannsbehov",
+    "da": "Varmtvandsbehov"
   },
   "type": "enum",
   "values": [
     {
       "id": "0",
       "title": {
-        "en": "0 = Small",
-        "sv": "0 = Litet",
-        "de": "0 = Klein",
-        "nl": "0 = Klein",
-        "no": "0 = Liten",
-        "da": "0 = Lille"
+        "en": "Small",
+        "sv": "Litet",
+        "de": "Niedrig",
+        "nl": "Klein",
+        "no": "Lite",
+        "da": "Lille"
       }
     },
     {
       "id": "1",
       "title": {
-        "en": "1 = Medium",
-        "sv": "1 = Medel",
-        "de": "1 = Mittel",
-        "nl": "1 = Gemiddeld",
-        "no": "1 = Middels",
-        "da": "1 = Middel"
+        "en": "Medium",
+        "sv": "Medel",
+        "de": "Mittel",
+        "nl": "Gemiddeld",
+        "no": "Middels",
+        "da": "Middelstort"
       }
     },
     {
       "id": "2",
       "title": {
-        "en": "2 = Large",
-        "sv": "2 = Stort",
-        "de": "2 = Groß",
-        "nl": "2 = Groot",
-        "no": "2 = Stor",
-        "da": "2 = Stor"
+        "en": "Large",
+        "sv": "Stort",
+        "de": "Hoch",
+        "nl": "Groot",
+        "no": "Stort",
+        "da": "Stort"
       }
     },
     {
       "id": "4",
       "title": {
-        "en": "4 = Smart control",
-        "sv": "4 = Smart kontrol",
-        "de": "4 = Smart Control",
-        "nl": "4 = Smart control",
-        "no": "4 = Smart styring",
-        "da": "4 = Smart styring"
+        "en": "Smart control",
+        "sv": "Smart control",
+        "de": "Smart control",
+        "nl": "Smart control",
+        "no": "Smart control",
+        "da": "Smart control"
       }
     }
   ],

@@ -1,11 +1,11 @@
 {
   "title": {
-    "en": "Heatcurve displacement",
-    "sv": "Ställ in kurvförskjutning",
+    "en": "Curve offset",
+    "sv": "Kurvförskjutning",
     "de": "Parallelverschiebung",
     "nl": "Verschuiving stooklijn",
-    "no": "Varmeforskyvning",
-    "da": "Varmeforskydning"
+    "no": "Kurveforskyvning",
+    "da": "Kurveforskydning"
   },
   "type": "enum",
   "values": [

@@ -1,0 +1,73 @@
+{
+  "name": {
+    "en": "Heat pump",
+    "sv": "Värmepump",
+    "de": "Wärmepumpe",
+    "nl": "Warmtepomp",
+    "no": "Varmepumpe",
+    "da": "Varmepumpe"
+  },
+  "height": 350,
+  "transparent": false,
+  "settings": [
+    {
+      "id": "device",
+      "type": "autocomplete",
+      "title": {
+        "en": "Device",
+        "sv": "Enhet",
+        "de": "Gerät",
+        "nl": "Apparaat",
+        "no": "Enhet",
+        "da": "Enhed"
+      }
+    },
+    {
+      "id": "look",
+      "type": "dropdown",
+      "title": {
+        "en": "View",
+        "sv": "Visning",
+        "de": "Ansicht",
+        "nl": "Weergave",
+        "no": "Visning",
+        "da": "Visning"
+      },
+      "value": "timeline",
+      "values": [
+        {
+          "id": "timeline",
+          "title": {
+            "en": "Timeline",
+            "sv": "Tidslinje",
+            "de": "Zeitachse",
+            "nl": "Tijdlijn",
+            "no": "Tidslinje",
+            "da": "Tidslinje"
+          }
+        },
+        {
+          "id": "dial",
+          "title": {
+            "en": "Dial",
+            "sv": "Urtavla",
+            "de": "Zifferblatt",
+            "nl": "Wijzerplaat",
+            "no": "Urskive",
+            "da": "Urskive"
+          }
+        }
+      ]
+    }
+  ],
+  "api": {
+    "getData": {
+      "method": "GET",
+      "path": "/"
+    },
+    "saveView": {
+      "method": "PUT",
+      "path": "/view"
+    }
+  }
+}

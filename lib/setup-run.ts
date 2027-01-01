@@ -9,19 +9,29 @@ import {Role, allRoles} from './roles';
 
 export const setupScreens = [
     // Views of their own
-    'firmware', 'ip_address', 'detect', 'devices', 'features',
+    'intro', 'firmware', 'backup', 'ip_address', 'detect', 'devices', 'features',
     // Inside the devices and features views
     'setup_tasks', 'review', 'heating_zone', 'heating_indoor', 'heating_sensors', 'heating_check',
     'heating_checked', 'heating_handover', 'hotwater_tank',
+    // Autopilot
+    'heating_smart', 'heating_home', 'heating_mode', 'heating_curve', 'heating_curve_facts', 'heating_outdoor', 'heating_expect',
+    'heating_interrupted', 'heating_summary', 'heating_compare', 'hotwater_smart', 'hotwater_household', 'hotwater_mode',
+    'hotwater_legionella', 'hotwater_review', 'hotwater_summary', 'hotwater_compare', 'home_summary', 'days_off',
+    'solar', 'smart_mode',
     // Room sensor pairing
     'sensors_intro', 'sensors_list', 'sensors_none', 'sensors_all_added', 'sensors_no_pump', 'sensors_no_answer'
 ] as const;
 export type SetupScreen = typeof setupScreens[number];
 
-// Requests that change something, so a run with one of them is not one closed without saving.
-const SAVING = new Set(['selection_done', 'set_power_limit', 'activate_indoor', 'pause_indoor', 'deactivate_indoor']);
+// Requests that change something in Repair, so a run with one of them is not one closed without
+// saving. In pairing nothing is saved until a device is added.
+const SAVING = new Set(['selection_done', 'set_power_limit', 'activate_indoor', 'pause_indoor', 'deactivate_indoor',
+    'smart_choose', 'activate_autopilot', 'read_indoor', 'stop_reading_indoor', 'set_outdoor_sensor', 'heating_range', 'heating_home',
+    'heating_curve', 'heating_curve_undo', 'hotwater_household', 'hotwater_comfort', 'hotwater_legionella',
+    'solar_save', 'days_off_save']);
 // Requests the views do without when they fail, so the owner sees no error.
-const QUIET = new Set(['power_limit_status', 'indoor_status']);
+const QUIET = new Set(['power_limit_status', 'indoor_status', 'solar_scan', 'days_off', 'hotwater_learned',
+    'expensive_cancel', 'expensive_estimate', 'expensive_example']);
 // Requests after which the view closes itself.
 const CLOSING = new Set(['selection_done', 'pause_indoor']);
 // A first pairing holds about twenty events. This only stops a view that never closes.
@@ -63,7 +73,7 @@ export class SetupRun {
                     if (this.failing?.startsWith(event)) this.failing = undefined;
                     try {
                         const result = await handler(data);
-                        if (SAVING.has(event)) this.saved = true;
+                        if (this.mode === 'repair' && SAVING.has(event)) this.saved = true;
                         if (CLOSING.has(event)) this.end();
                         return result;
                     } catch (error) {

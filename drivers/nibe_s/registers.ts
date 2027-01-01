@@ -75,7 +75,7 @@ export const registers: Register[] = [
      info: {en: "External indoor temperature (BT50)", sv: "Extern inomhustemperatur (BT50)"}},
     {address: 5217, name: "external_temperature.h5217_bt1", direction: Dir.Out,
      group: "heating", role: "heating", internal: true, writeOnly: true, scale: 10, min: -50, max: 60,
-     info: {en: "External outdoor temperature (BT1)", sv: "Extern utomhustemperatur (BT1)"}},
+     info: {en: "External outdoor temperature (BT1)", sv: "Extern utetemperatur (BT1)"}},
     // Rad 1 Temp
     // Outdoor temperature lives with heating rather than on Main. It is only ever interesting
     // against something heating owns — the heat curve it drives, and the outdoor average the
@@ -114,9 +114,9 @@ export const registers: Register[] = [
     {address:  116, name: "measure_temperature",                    direction: Dir.In,  group: "heating",     scale:  10, // Rumstemperatur (BT50) klimatsystem 1
      altPlausible: {min: 5, max: 40},
      sources: [
-         {address: 116, label: {en: "Climate system 1 average — wired or wireless room sensors", sv: "Medelvärde klimatsystem 1 — trådade eller trådlösa rumsgivare"}},
+         {address: 116, label: {en: "Climate system 1 average — wired or wireless room sensors", sv: "Medelvärde klimatsystem 1 (trådade eller trådlösa rumsgivare)"}},
          {address: 111, label: {en: "Climate system 6 average", sv: "Medelvärde klimatsystem 6"}},
-         {address:  26, label: {en: "Room sensor BT50 — wired or external input", sv: "Rumsgivare BT50 — trådad eller extern ingång"}},
+         {address:  26, label: {en: "Room sensor BT50 — wired or external input", sv: "Rumsgivare BT50 (trådad eller extern ingång)"}},
          ...wirelessSlots.map((address) => ({address, label: {en: "Wireless room sensor", sv: "Trådlös rumsgivare"}}))
      ],
      info: {en: "Indoor temperature used to regulate climate system 1", sv: "Inomhustemperatur som reglerar klimatsystem 1"}},
@@ -125,10 +125,10 @@ export const registers: Register[] = [
     // the slot gets its sensor device.
     ...wirelessSlots.map((address, i): Register => ({address, name: `measure_temperature.i${address}_wireless_${i + 1}`,
      direction: Dir.In, group: "heating", scale: 10, optIn: true, retired: true, plausible: {min: 5, max: 40},
-     info: {en: "The temperature at one wireless room sensor. NIBE's slot order follows neither the zones nor menu 5.4, so match it by its reading", sv: "Temperaturen vid en trådlös rumsgivare. NIBE:s ordning följer varken zonerna eller meny 5.4, så känn igen den på värdet"}})),
+     info: {en: "Wireless room sensor temperature. The order can differ from the zones and menu 5.4", sv: "Temperatur från en trådlös rumsgivare. Ordningen kan skilja sig från zonerna och meny 5.4"}})),
     // Rad 2 Framledning
     {address: 1017, name: "measure_temperature.i1017_calculated_supply", direction: Dir.In, group: "heating", scale:  10, // Beräknad framledning klimatsystem 1
-     info: {en: "Supply temperature the pump is aiming for (climate system 1)", sv: "Framledningstemperatur pumpen siktar på (klimatsystem 1)"}},
+     info: {en: "Target supply temperature (climate system 1)", sv: "Önskad framledningstemperatur (klimatsystem 1)"}},
     {address:    5, name: "measure_temperature.i5_heating_supply",  direction: Dir.In,  group: "heating",     scale:  10, // Framledning (BT2) klimatsystem 1
      info: {en: "Actual heating supply line temperature (BT2)", sv: "Verklig framledningstemperatur (BT2)"}},
     // External supply line sensor, fitted after a buffer tank or an extra heat source (S1155/S1255,
@@ -157,12 +157,12 @@ export const registers: Register[] = [
      info: {en: "Brine pump speed (GP2)", sv: "Köldbärarpumpens hastighet (GP2)"}},
     // Rad 5
     {address:   10, name: "measure_temperature.i10_source_in",      direction: Dir.In,  group: "groundsource", scale: 10, // Köldbärare in (BT10)
-     info: {en: "Brine temperature entering the pump (BT10)", sv: "Köldbärartemperatur in till pumpen (BT10)"}},
+     info: {en: "Brine temperature entering your heat pump (BT10)", sv: "Köldbärartemperatur in till din värmepump (BT10)"}},
     {address:   11, name: "measure_temperature.i11_source_out",     direction: Dir.In,  group: "groundsource", scale: 10, // Köldbärare ut (BT11)
-     info: {en: "Brine temperature leaving the pump (BT11)", sv: "Köldbärartemperatur ut från pumpen (BT11)"}},
+     info: {en: "Brine temperature leaving your heat pump (BT11)", sv: "Köldbärartemperatur ut från din värmepump (BT11)"}},
     // Rad 6
     {address: 1028, name: "measure_enum_NIBE.i1028_priority",                 direction: Dir.In,  group: "core",       enum: priorityMap, // Prio
-     info: {en: "What the pump is producing right now (heating, hot water, pool…)", sv: "Vad pumpen producerar just nu (värme, varmvatten, pool…)"}},
+     info: {en: "Current production (heating, hot water, pool…)", sv: "Pågående produktion (värme, varmvatten, pool…)"}},
     // Same register 1028 as the enum above, kept as a raw number so it can be logged in
     // Insights (the enum is a string capability Homey can't chart). Hidden from the tile, and
     // `secondary` keeps it out of the pairing/repair lists too: it is one register with two
@@ -175,14 +175,14 @@ export const registers: Register[] = [
     // 3821/3823 rather than beside 1028. Internal corroboration for an idle 1028.
     // See docs/energy-attribution.md for missing evidence and correction rules.
     {address: 3804, name: "measure_priority_NIBE.i3804_energylog_priority",  direction: Dir.In,  group: "energy",     role: "main", internal: true, // Prio (energy log, undocumented)
-     info: {en: "Undocumented second priority register, logged for comparison against 1028", sv: "Odokumenterat andra prioritetsregister, loggas för jämförelse med 1028"}},
+     info: {en: "Undocumented second priority value, logged for comparison with Priority", sv: "Odokumenterat andra prioritetsvärde, loggas för jämförelse med Driftprioritering"}},
     {address:   40, name: "measure_water.i40_flow_sensor",          direction: Dir.In,  group: "heating", advanced: true,     scale:  10, // Flödesgivare (BF1)
      info: {en: "Heating medium flow (sensor BF1)", sv: "Värmebärarflöde (givare BF1)"}},
     // Rad 7
     {address: 1048, name: "measure_watt_NIBE.i1048_compressor_add_power",     direction: Dir.In,  group: "energy", advanced: true, role: "main", scale: 1, // Kompressor tillförd effekt
      info: {en: "Electrical power drawn by the compressor", sv: "Eleffekt som kompressorn drar"}},
     {address: 2166, name: "measure_watt_NIBE.i2166_energy_usage",             direction: Dir.In,  group: "energy", role: "main", scale: 1, size: 32, // Momentan använd effekt (u32)
-     info: {en: "Total electrical power used by the pump right now", sv: "Total eleffekt pumpen använder just nu"}},
+     info: {en: "Total electrical power used by your heat pump right now", sv: "Total eleffekt din värmepump använder just nu"}},
     // Fallback power source for the energy allocator on models with no 2166 — it does not
     // exist on S320/S325, S330/S332 or S2125, and without a power reading the allocator is
     // skipped entirely, leaving every per-function meter and COP permanently empty.
@@ -199,7 +199,7 @@ export const registers: Register[] = [
     // every read but sat at a flat zero through a 3.3 kW compressor run, tracking the EME 20
     // accessory registers (2176/2178) rather than the pump.
     {address: 2305, name: "measure_watt_NIBE.i2305_energylog_power",          direction: Dir.In,  group: "energy", role: "main", scale: 0.1, size: 32, internal: true, // Energilogg momentan förbrukning
-     info: {en: "Total electrical power used by the pump right now (energy log, averaged)", sv: "Total eleffekt pumpen använder just nu (energilogg, medelvärde)"}},
+     info: {en: "Total electrical power used by your heat pump right now (energy log, averaged)", sv: "Total eleffekt din värmepump använder just nu (energilogg, medelvärde)"}},
     // Rad 8
     {address: 1047, name: "measure_temperature.i1047_inverter",     direction: Dir.In,  group: "diagnostics", advanced: true, scale:  10, // Invertertemperatur
      info: {en: "Temperature of the compressor inverter", sv: "Temperatur på kompressorns inverter"}},
@@ -209,7 +209,7 @@ export const registers: Register[] = [
     {address:    8, name: "measure_temperature.i8_warmwater_top",   direction: Dir.In,  group: "hotwater",    scale:  10, // Varmvatten topp (BT7)
      info: {en: "Hot water temperature at the top of the tank (BT7)", sv: "Varmvattentemperatur i toppen av tanken (BT7)"}},
     {address:    9, name: "measure_temperature.i9_hot_water",       direction: Dir.In,  group: "hotwater",    scale:  10, // Varmvatten laddning (BT6)
-     info: {en: "Hot water charging temperature (BT6)", sv: "Varmvatten laddtemperatur (BT6)"}},
+     info: {en: "Hot water charging temperature (BT6)", sv: "Laddtemperatur varmvatten (BT6)"}},
     // Rad 10 Frånluft
     {address:   19, name: "measure_temperature.i19_return_air",     direction: Dir.In,  group: "ventilation", scale:  10, // Frånluft (AZ10-BT20)
      info: {en: "Extract air temperature from the house (BT20)", sv: "Frånluftstemperatur från huset (BT20)"}},
@@ -249,8 +249,8 @@ export const registers: Register[] = [
      info: {en: "Extract air temperature the ERS bypass opens above, plus the margin set on the heat pump", sv: "Frånluftstemperatur som ERS-bypassen öppnar över, plus marginalen som ställs in på värmepumpen"}},
     {address: 4089, name: "boolean_NIBE.h4089_bypass_during_heating", since: '1.6.1',       direction: Dir.Out, group: "ventilation", advanced: true, bool: true, optIn: true, plausible: {min: 0, max: 1}, // Bypass during heating (ERS 1)
      info: {en: "Lets the ERS bypass open while heating is still permitted", sv: "Låter ERS-bypassen öppna medan värme fortfarande är tillåten"}},
-    {address:  997, name: "target_percentage_NIBE.h997_humidity_setpoint", since: '1.6.1',  direction: Dir.Out, group: "ventilation", advanced: true, scale: 1, min: 30, max: 90, optIn: true, manualOnly: true, // Set point value (RH)
-     info: {en: "Relative humidity the heat pump aims for. Requires an HTS 40 humidity sensor", sv: "Relativ luftfuktighet som värmepumpen siktar på. Kräver en fuktgivare HTS 40"}},
+    {address:  997, name: "target_percentage_NIBE.h997_humidity_setpoint", since: '1.6.1', direction: Dir.Out, group: "ventilation", advanced: true, scale: 1, min: 30, max: 90, optIn: true, manualOnly: true, // Set point value (RH)
+     info: {en: "Target relative humidity. Requires an HTS 40 humidity sensor", sv: "Önskad relativ luftfuktighet. Kräver en fuktgivare HTS 40"}},
     // Rad 11 Frånluft status
     // scale 100 is a unit conversion, not the register's factor (which is 1): the register
     // holds a 0..100 percentage, and Homey's official `fan_speed` expects a 0..1 fraction,
@@ -272,11 +272,11 @@ export const registers: Register[] = [
     // line already said driftläge. Exposed as a flag because that is the question a user has
     // ("is the immersion heater running?") and the mode's non-zero values are undocumented.
     {address: 1029, name: "status_NIBE.i1029_additive_heat_active",          direction: Dir.In,  group: "core",       bool: true, // Driftläge intern tillsats
-     info: {en: "Whether the internal electric additional heat is running", sv: "Om den interna eltillsatsen är igång"}},
+     info: {en: "Immersion heater status", sv: "Elpatronens status"}},
     // Incoming main fuse rating (A). Read-only info on the main device (replaces the old
     // static setting so it only appears there).
     {address:  103, name: "fuse_NIBE.h103_fuse",                              direction: Dir.Out, group: "electrical", advanced: true,       scale: 1, noAction: true, // Säkring inkommande (A)
-     info: {en: "Incoming main fuse rating", sv: "Inkommande huvudsäkring"}},
+     info: {en: "Main fuse rating", sv: "Huvudsäkringens storlek"}},
     // 16-bit raw with scale 100 means the register carries hundredths of a kW (a multi-kW
     // value in watts wouldn't fit 16 bits), so scale 0.1 converts that to plain watts to
     // match the other measure_watt_NIBE power registers. Retyped off meter_power so it no
@@ -287,19 +287,19 @@ export const registers: Register[] = [
     // raw / 0.1 == raw * 10 == watts. Don't "correct" this to 100 against the open-source
     // datasets — that would report kW into a watt capability (1000x low).
     {address: 1027, name: "measure_watt_NIBE.i1027_additive_effect",          direction: Dir.In,  group: "energy", role: "main", scale: 0.1, // Effekt intern tillsats
-     info: {en: "Power from the internal electric additive heater", sv: "Effekt från intern eltillsats"}},
+     info: {en: "Power from the immersion heater", sv: "Effekt från elpatronen"}},
     // Rad 13 Eltillsats statistik
     {address: 1025, name: "measure_hour_NIBE.i1025_additive_usage_total",     direction: Dir.In,  group: "statistics", scale:  10, size: 32, // Total drifttid tillsats (s32)
-     info: {en: "Total runtime of the additive heater", sv: "Total drifttid för tillsatsen"}},
+     info: {en: "Total runtime of the immersion heater", sv: "Total drifttid för elpatronen"}},
     {address: 1069, name: "measure_hour_NIBE.i1069_additive_usage_hotwater",  direction: Dir.In,  group: "hotwater", advanced: true,   scale:  10, size: 32, // Total varmvatten drifttid tillsats (s32, tiondels timmar)
-     info: {en: "Additive heater runtime spent on hot water", sv: "Tillsatsens drifttid för varmvatten"}},
+     info: {en: "Immersion heater runtime for hot water", sv: "Elpatronens drifttid för varmvatten"}},
     // Rad 14 Kompressor utomhus temp avg
     {address: 1083, name: "measure_count_NIBE.i1083_compressor_starts",       direction: Dir.In,  group: "statistics", scale: 1, size: 32, // Kompressorstarter (s32)
      info: {en: "Number of compressor starts", sv: "Antal kompressorstarter"}},
     // In "heating" rather than "statistics": this is the value register 184 is compared against,
     // so it belongs beside the setting it decides, not in a statistics list on another device.
     {address:   37, name: "measure_temperature.i37_outside_avg",    direction: Dir.In,  group: "heating",     scale:  10, // BT1 - Average outside temperature -Medeltemperatur (BT1)
-     info: {en: "Average outdoor temperature — what the heating cut-off is judged against", sv: "Medelutetemperatur — det som värmestoppet jämförs mot"}},
+     info: {en: "Average outdoor temperature, used to decide when heating stops", sv: "Medelutetemperatur, används för att avgöra när värmen stoppar"}},
     // Rad 15 Kompressor statistik
     {address: 1087, name: "measure_hour_NIBE.i1087_compressor_usage_total",   direction: Dir.In,  group: "statistics", scale: 1, size: 32, // Total drifttid kompressor (s32)
      info: {en: "Total compressor runtime", sv: "Total drifttid för kompressorn"}},
@@ -309,18 +309,18 @@ export const registers: Register[] = [
     // would double-count. These feed the derived total COP (production / consumption) on
     // the main device — see TOTAL_COP_CAPABILITY in roles.ts.
     {address: 3821, name: "meter_kwh_NIBE.i3821_total_production",            direction: Dir.In,  group: "energy", role: "main", scale: 10, size: 32, relative: true, // Tot. production
-     info: {en: "Heat energy the pump has delivered since this device was added", sv: "Levererad värmeenergi sedan enheten lades till"}},
+     info: {en: "Heat energy your heat pump has delivered since this device was added", sv: "Värmeenergi din värmepump har levererat sedan enheten lades till"}},
     {address: 3823, name: "meter_kwh_NIBE.i3823_total_consumption",           direction: Dir.In,  group: "energy", role: "main", scale: 10, size: 32, relative: true, // Tot. consumption
-     info: {en: "Electricity the pump has consumed since this device was added", sv: "Elförbrukning sedan enheten lades till"}},
+     info: {en: "Electricity your heat pump has used since this device was added", sv: "El din värmepump har använt sedan enheten lades till"}},
     // Per-function delivered energy (u32, tenths of kWh), shown since pairing like the
     // totals above. incl-additive for heating/hot water (fair for COP, which is charged the
     // additive heater's electricity too); pool/cooling only exist compressor-only. Each
     // lands on its function device via its group and, with that device's used energy from
     // the allocator, drives the device's rolling COP (see producedRegisterForRole).
     {address: 1577, name: "meter_kwh_NIBE.i1577_heating_produced",           direction: Dir.In,  group: "energy", role: "heating",  scale: 10, size: 32, relative: true, // Heating, incl. int. add.
-     info: {en: "Heat energy delivered to heating (incl. electric additive)", sv: "Levererad värmeenergi till värme (inkl. eltillsats)"}},
+     info: {en: "Heat energy delivered to heating, including the immersion heater", sv: "Värmeenergi levererad till uppvärmningen, inklusive elpatronen"}},
     {address: 1575, name: "meter_kwh_NIBE.i1575_hotwater_produced",          direction: Dir.In,  group: "energy", role: "hotwater", scale: 10, size: 32, relative: true, // Hot water, incl. int. add.
-     info: {en: "Heat energy delivered to hot water (incl. electric additive)", sv: "Levererad värmeenergi till varmvatten (inkl. eltillsats)"}},
+     info: {en: "Heat energy delivered to hot water, including the immersion heater", sv: "Värmeenergi levererad till varmvattnet, inklusive elpatronen"}},
     {address: 1581, name: "meter_kwh_NIBE.i1581_pool_produced",              direction: Dir.In,  group: "energy", role: "pool",     scale: 10, size: 32, relative: true, // Pool, compressor only
      info: {en: "Heat energy delivered to the pool", sv: "Levererad värmeenergi till poolen"}},
     {address: 1579, name: "meter_kwh_NIBE.i1579_cooling_produced",           direction: Dir.In,  group: "energy", role: "cooling",  scale: 10, size: 32, relative: true, // Cooling, compressor only
@@ -360,7 +360,7 @@ export const registers: Register[] = [
     // the block, as it predates 3821/3823), so the CSV titles and live observation are all the
     // documentation there is. div=100 -> scale 100.
     {address: 2283, name: "meter_kwh_NIBE.i2283_log_produced_heating",       direction: Dir.In,  group: "energy", role: "main", scale: 100, size: 32, internal: true, // Energy log - produced heating, past hour
-     info: {en: "Heat delivered to heating in the last completed hour", sv: "Levererad värme till värme senaste hela timmen"}},
+     info: {en: "Heat delivered to heating in the last completed hour", sv: "Värme levererad till uppvärmningen senaste hela timmen"}},
     {address: 2285, name: "meter_kwh_NIBE.i2285_log_produced_hotwater",      direction: Dir.In,  group: "energy", role: "main", scale: 100, size: 32, internal: true,
      info: {en: "Heat delivered to hot water in the last completed hour", sv: "Levererad värme till varmvatten senaste hela timmen"}},
     {address: 2287, name: "meter_kwh_NIBE.i2287_log_produced_pool",          direction: Dir.In,  group: "energy", role: "main", scale: 100, size: 32, internal: true,
@@ -390,9 +390,9 @@ export const registers: Register[] = [
     {address: 1583, name: "meter_kwh_NIBE.i1583_hotwater_produced_compressor", direction: Dir.In, group: "energy", role: "main", scale: 10, size: 32, internal: true,
      info: {en: "Heat delivered to hot water by the compressor alone", sv: "Levererad värme till varmvatten enbart från kompressorn"}},
     {address: 1585, name: "meter_kwh_NIBE.i1585_heating_produced_compressor",  direction: Dir.In, group: "energy", role: "main", scale: 10, size: 32, internal: true,
-     info: {en: "Heat delivered to heating by the compressor alone", sv: "Levererad värme till värme enbart från kompressorn"}},
+     info: {en: "Heat delivered to heating by the compressor alone", sv: "Värme levererad till uppvärmningen enbart från kompressorn"}},
     {address: 1091, name: "measure_hour_NIBE.i1091_compressor_usage_hotwater",direction: Dir.In,  group: "hotwater", advanced: true,   scale: 1, size: 32, // Total drifttid kompressor varmvatten (s32)
-     info: {en: "Compressor runtime spent on hot water", sv: "Kompressorns drifttid för varmvatten"}},
+     info: {en: "Compressor runtime for hot water", sv: "Kompressorns drifttid för varmvatten"}},
     // Nibe splits compressor runtime three ways and no further: the lifetime total (1087), hot
     // water (1091) and cooling (279). There is no heating or pool equivalent on any of the six
     // model maps, and deriving one as total minus the others would be wrong — defrost cycles and
@@ -400,7 +400,7 @@ export const registers: Register[] = [
     // cooling gets the one Nibe does publish rather than being left short of hot water for no
     // reason. Present on the S1155/S1255 and S735; absent elsewhere, where detection drops it.
     {address:  279, name: "measure_hour_NIBE.i279_compressor_usage_cooling", direction: Dir.In,  group: "cooling", advanced: true,    scale: 1, size: 32, // Total drifttid kompressor kyla (u32)
-     info: {en: "Compressor runtime spent on cooling", sv: "Kompressorns drifttid för kyla"}},
+     info: {en: "Compressor runtime for cooling", sv: "Kompressorns drifttid för kyla"}},
     // Rad 16b Rumstemperatur (zoner)
     //
     // The indoor setpoint. This is the register the myUplink app writes when you set an indoor
@@ -449,7 +449,7 @@ export const registers: Register[] = [
     {address: 2505, name: "target_temperature",                                direction: Dir.Out, group: "heating",    scale: 10, size: 32, min: 5, max: 35,
      plausible: {min: 5, max: 35}, altPlausible: {min: 5, max: 35}, // Rumstemperatur börvärde zon 1
      sources: Array.from({length: 40}, (_, i) => ({address: 2505 + 2 * i, label: {en: `Zone ${i + 1}`, sv: `Zon ${i + 1}`}})),
-     info: {en: "The indoor temperature the pump aims for (menu 1.1, the chosen zone)", sv: "Inomhustemperaturen pumpen siktar på (meny 1.1, vald zon)"}},
+     info: {en: "Target indoor temperature (menu 1.1, selected zone)", sv: "Önskad inomhustemperatur (meny 1.1, vald zon)"}},
     //
     // Smart Price Adaption. Worth having as a setting in its own right, and it is also the prime
     // suspect for why writes to the zone setpoint (2505) are accepted and then discarded: SPA
@@ -470,7 +470,7 @@ export const registers: Register[] = [
     // and answers on the pump this was built against, and the alternative, a feature group holding
     // a single register, cost a GroupId, five roleGroups entries and twelve locale strings.
     {address:  843, name: "boolean_NIBE.h843_spa_activated",                   direction: Dir.Out, group: "core",       bool: true, // Aktiverad (Smart prisanpassning)
-     info: {en: "Smart Price Adaption — shift consumption towards cheaper hours", sv: "Smart prisanpassning — flytta förbrukningen mot billigare timmar"}},
+     info: {en: "Smart Price Adaption. Shifts consumption towards cheaper hours", sv: "Smart Price Adaption. Flyttar förbrukningen mot billigare timmar"}},
     // SG Ready requested mode, written over Modbus instead of the wired SG Ready inputs. Flow-only,
     // for owners who drive SG Ready from an automation: its own "Set SG Ready mode" card on Main
     // and nothing else — no capability, no polling. The pump only acts on it once SG Ready is set
@@ -486,7 +486,7 @@ export const registers: Register[] = [
     // "Activate SG Ready via API": on hands SG Ready to Modbus (6008 above), off hands it back to
     // the wired inputs. Flow-only the same way, with its own "SG Ready – On/Off" card on Main.
     {address: 3032, name: "sg_ready.h3032_api_control",                        direction: Dir.Out, group: "core",       role: "main", internal: true, writeOnly: true, flowOnly: true, bool: true, // Aktivera SG Ready via API
-     info: {en: "Let Homey set the SG Ready mode instead of the wired inputs", sv: "Låt Homey styra SG Ready-läget i stället för de trådade ingångarna"}},
+     info: {en: "SG Ready mode set by Homey instead of the wired inputs", sv: "SG Ready-läget styrs av Homey i stället för de trådade ingångarna"}},
     // External power limitation (menu 7.4.2, "Extern effektbegränsning"). The pump offers it as a
     // function of the "AUX from Modbus" row in menu 7.4: 2740 picks that row's function (0 = not
     // used, 66 = this one), 2741 switches the input and 6007 is the limit in tenths of a kW.
@@ -526,7 +526,7 @@ export const registers: Register[] = [
     // neither states a unit, so their true scale was never settled. dev/probe-spa.mjs still reads
     // all of them if that changes.
     {address:  844, name: "boolean_NIBE.h844_spa_heating_activated",          direction: Dir.Out, group: "heating",    bool: true, onValue: 3, offValue: 0, keepsLevel: true, // Prisanpassning värme aktiverad
-     info: {en: "Let Smart Price Adaption act on heating", sv: "Låt smart prisanpassning påverka värmen"}},
+     info: {en: "Smart Price Adaption for heating", sv: "Smart Price Adaption för värme"}},
     {address:  844, name: "spa_heating_level_NIBE.h844_spa_heating_level",     direction: Dir.Out, group: "heating",    picker: true, pickerValues: [0, 1, 2, 3], since: "1.6.5", // Prisanpassning värme, läge
      info: {en: "How far the electricity price may move heating", sv: "Hur mycket elpriset får flytta värmen"}},
     // 1918, "Operating mode (Smart Price Adaption)", is deliberately not a capability — but the
@@ -565,21 +565,24 @@ export const registers: Register[] = [
     // 851 ("area", 0..255, read 22 on the live pump) stays out: it is the electricity price area,
     // and neither Nibe nor any community source publishes what the numbers mean.
     {address:  846, name: "boolean_NIBE.h846_spa_hotwater_activated",         direction: Dir.Out, group: "hotwater",   bool: true, onValue: 4, offValue: 0, // Prisanpassning varmvatten aktiverad
-     info: {en: "Let Smart Price Adaption act on hot water", sv: "Låt smart prisanpassning påverka varmvattnet"}},
+     info: {en: "Smart Price Adaption for hot water", sv: "Smart Price Adaption för varmvatten"}},
     {address:  902, name: "spa_hotwater_influence_NIBE.h902_spa_hotwater_influence", direction: Dir.Out, group: "hotwater", enum: spaHotwaterInfluenceMap, picker: true, pickerValues: [1, 2, 3, 4], // Prisanpassning varmvatten grad av påverkan
-     info: {en: "How strongly the electricity price is allowed to move hot water charging (1-4)", sv: "Hur mycket elpriset får påverka varmvattenladdningen (1-4)"}},
+     info: {en: "Effect of electricity price on hot water (1–4)", sv: "Elprisets påverkan på varmvattnet (1–4)"}},
     {address:  848, name: "spa_influence_NIBE.h848_spa_pool_influence",       direction: Dir.Out, group: "pool",       enum: spaInfluenceMap, picker: true, pickerValues: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], // Prisanpassning pool grad av påverkan
-     info: {en: "How strongly the electricity price is allowed to move pool heating (0 = not at all)", sv: "Hur mycket elpriset får påverka poolvärmen (0 = inte alls)"}},
+     info: {en: "Effect of electricity price on pool heating (0 = none)", sv: "Elprisets påverkan på poolvärmen (0 = ingen)"}},
     {address:  849, name: "boolean_NIBE.h849_spa_cooling_activated",          direction: Dir.Out, group: "cooling",    bool: true, // Prisanpassning kyla aktiverad
-     info: {en: "Let Smart Price Adaption act on cooling", sv: "Låt smart prisanpassning påverka kylan"}},
+     info: {en: "Smart Price Adaption for cooling", sv: "Smart Price Adaption för kyla"}},
     {address:  850, name: "spa_influence_NIBE.h850_spa_cooling_influence",    direction: Dir.Out, group: "cooling",    enum: spaInfluenceMap, picker: true, pickerValues: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], // Prisanpassning kyla grad av påverkan
-     info: {en: "How strongly the electricity price is allowed to move cooling (0 = not at all)", sv: "Hur mycket elpriset får påverka kylan (0 = inte alls)"}},
+     info: {en: "Effect of electricity price on cooling (0 = none)", sv: "Elprisets påverkan på kylan (0 = ingen)"}},
     // The same setting by menu 4.2.5's names, each selected on a controller and read back by
     // whatsinabyte/nibe-smo-mqtt-bridge. Any other number shows no level.
     {address:  850, name: "spa_cooling_level_NIBE.h850_spa_cooling_level",     direction: Dir.Out, group: "cooling",    picker: true, pickerValues: [0, 2, 6, 8], follows: "spa_influence_NIBE.h850_spa_cooling_influence", since: "1.6.5", // Prisanpassning kyla, läge
      info: {en: "How far the electricity price may move cooling", sv: "Hur mycket elpriset får flytta kylan"}},
     // Not here: 202 "Use room sensor climate system 1". An S1155 on zone software reads 1 there with
     // room control off (2978 reads 0). Removed in 1.6.5; read 2978 for room control.
+    // Room control for climate system 1 (0 = off), for Autopilot's history: with it on, 1017 is not the curve alone.
+    {address: 2978, name: "boolean_NIBE.h2978_room_control",                  direction: Dir.Out, group: "heating", role: "heating", internal: true, noAction: true, // Rumsgivarstyrning klimatsystem 1
+     info: {en: "Room-sensor control for climate system 1", sv: "Rumsgivarstyrning för klimatsystem 1"}},
     // Menu 2.1 "More hot water". Nibe's Modbus manual (M12676EN) omits 697 entirely, and the
     // S1155 manual describes menu 2.1 as a fixed list ("Setting range: 3, 6 and 12 hours, as well
     // as the modes 'Off' and 'One-time increase'"), which makes it look like an enum. It isn't.
@@ -605,7 +608,7 @@ export const registers: Register[] = [
      info: {en: "Current on phase L3 (sensor BE3)", sv: "Ström på fas L3 (givare BE3)"}},
     // Rad 21 Driftläge / pool
     {address:  237, name: "operating_mode_NIBE.h237_operating_mode",            direction: Dir.Out, group: "core",       enum: modeMap, picker: true, pickerValues: [0, 1, 2], // Driftläge
-     info: {en: "Operating mode: auto, manual or additional heat only", sv: "Driftläge: auto, manuellt eller endast tillsats"}},
+     info: {en: "Auto, Manual or Immersion heater only", sv: "Auto, Manuellt eller Endast elpatron"}},
     {address:   27, name: "measure_temperature.i27_pool",           direction: Dir.In,  group: "pool",        scale:  10, // Pooltemperatur
      info: {en: "Pool water temperature", sv: "Poolens vattentemperatur"}},
     // Rad 22
@@ -673,15 +676,15 @@ export const registers: Register[] = [
      info: {en: "Enable the periodic hot water boost", sv: "Aktivera periodisk varmvattenhöjning"}},
 
     {address: 1828, name: "status_NIBE.i1828_pool_circulation",                     direction: Dir.In,  group: "pool", advanced: true,       bool: true, // Pool 1 pump status
-     info: {en: "Whether the pool pump is circulating", sv: "Om poolpumpen cirkulerar"}},
+     info: {en: "Pool pump status", sv: "Poolpumpens status"}},
     {address:  691, name: "onoff.h691_pool_active",                           direction: Dir.Out, group: "pool",       bool: true,
      info: {en: "Enable pool heating", sv: "Aktivera poolvärme"}},
 
     // Inställning värmekurva
     {address:   26, name: "curve_mode_NIBE.h26_heat_curve",                   direction: Dir.Out, group: "heating",    picker: true, pickerValues: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], // Värmekurva klimatsystem 1
-     info: {en: "Selector for the heat curve slope (0–15)", sv: "Väljare för värmekurvans lutning (0–15)"}},
+     info: {en: "Selector for the heating curve slope (0–15)", sv: "Väljare för värmekurvans lutning (0–15)"}},
     {address:   30, name: "curve_displacement_NIBE.h30_heat_curve_displacement", direction: Dir.Out, group: "heating", picker: true, pickerValues: [-10, -9, -8, -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], // Värmeförskjutning klimatsystem 1 RW
-     info: {en: "Selector for the heat curve offset (−10…+10)", sv: "Väljare för kurvförskjutning (−10…+10)"}},
+     info: {en: "Selector for the curve offset (−10…+10)", sv: "Väljare för kurvförskjutning (−10…+10)"}},
     // Inställning varmvatten
     {address:   56, name: "hotwater_demand_NIBE.h56_hotwater_demand_mode",    direction: Dir.Out, group: "hotwater",   picker: true, pickerValues: [0, 1, 2, 4], // Varmvatten behovsläge RW 0 = small, 1 = medium, 2 = large, 3 = not in use, 4 = Smart control
      info: {en: "Selector for the hot water demand mode", sv: "Väljare för varmvattnets behovsläge"}},
@@ -698,20 +701,20 @@ export const registers: Register[] = [
     // S2125 allow up to 70 °C), and the pool/ventilation ranges below come from the manual
     // rather than hardware, since those accessories aren't docked here to check against.
     {address:   34, name: "target_temperature.h34_min_supply",                direction: Dir.Out, group: "heating", advanced: true,    scale: 10, min: 5, max: 80, // Min framledning klimatsystem 1
-     info: {en: "Lowest supply temperature the pump may produce (climate system 1)", sv: "Lägsta framledningstemperatur pumpen får producera (klimatsystem 1)"}},
+     info: {en: "Lowest supply temperature your heat pump may produce (climate system 1)", sv: "Lägsta framledningstemperatur din värmepump får producera (klimatsystem 1)"}},
     {address:   38, name: "target_temperature.h38_max_supply",                direction: Dir.Out, group: "heating", advanced: true,    scale: 10, min: 5, max: 80, // Max framledning klimatsystem 1
-     info: {en: "Highest supply temperature the pump may produce (climate system 1)", sv: "Högsta framledningstemperatur pumpen får producera (klimatsystem 1)"}},
+     info: {en: "Highest supply temperature your heat pump may produce (climate system 1)", sv: "Högsta framledningstemperatur din värmepump får producera (klimatsystem 1)"}},
     {address:  184, name: "target_temperature.h184_auto_stop_heating",        direction: Dir.Out, group: "heating", advanced: true,    scale: 10, min: -20, max: 40, // Auto: stopptemp värme
      info: {en: "Outdoor temperature where automatic mode stops heating", sv: "Utetemperatur där autoläget stoppar värmen"}},
     {address:  185, name: "target_temperature.h185_auto_stop_addition",       direction: Dir.Out, group: "heating", advanced: true,    scale: 10, min: -25, max: 40, // Auto: stopptemp tillsats
-     info: {en: "Outdoor temperature where automatic mode stops the additive heater", sv: "Utetemperatur där autoläget stoppar tillsatsen"}},
+     info: {en: "Outdoor temperature where automatic mode stops the immersion heater", sv: "Utetemperatur där autoläget stoppar elpatronen"}},
     {address:   93, name: "measure_minute_NIBE.h93_periodtime_heating",       direction: Dir.Out, group: "heating", advanced: true,    scale: 1, min: 0, max: 180, // Periodtid värme
-     info: {en: "How long the pump makes heating before switching demand", sv: "Hur länge pumpen gör värme innan den byter behov"}},
+     info: {en: "Maximum heating time before switching to hot water or pool", sv: "Längsta tid för värme innan växling till varmvatten eller pool"}},
     {address:   97, name: "measure_degree_minutes_NIBE.h97_dm_start_compressor", direction: Dir.Out, group: "heating", advanced: true, scale: 1, min: -1000, max: -30, // Startgradminuter kompressor
      info: {en: "Degree minutes at which the compressor starts heating", sv: "Gradminuter då kompressorn startar värmen"}},
     // A difference from h97, not an absolute degree-minute value — hence the positive range.
     {address:  679, name: "measure_degree_minutes_NIBE.h679_dm_diff_start_addition", direction: Dir.Out, group: "heating", advanced: true, scale: 1, min: 100, max: 2000, // Gradminuter differens start tillsats
-     info: {en: "How many degree minutes below the compressor start the additive heater joins in", sv: "Hur många gradminuter under kompressorstarten som tillsatsen går in"}},
+     info: {en: "Degree minutes below the compressor start at which the immersion heater starts", sv: "Gradminuter under kompressorstarten då elpatronen startar"}},
     // Holding 18 "Limit DM" is deliberately not mapped. It is the degree minutes clamped to the
     // band the controller regulates in, not a setting: on a live pump it changes in the same poll
     // as register 11 and pins at the edge of the band (summer 2026: 11 drifted 0..100 while 18 sat
@@ -759,14 +762,14 @@ export const registers: Register[] = [
     // Its floor is 55 °C, and the top of its 55..70 range needs the immersion heater — which is
     // exactly what the periodic charge is for.
     {address:   61, name: "target_temperature.h61_hotwater_stop_periodic",    direction: Dir.Out, group: "hotwater", advanced: true,   scale: 10, min: 55, max: 70, // Stopptemp. VV periodisk höjning
-     info: {en: "Stop temperature for the periodic anti-legionella hot water charge. Reaching it usually needs the immersion heater — a compressor alone tops out in the high 50s, and lower still when the ground loop is cold.",
-            sv: "Stopptemperatur för den periodiska legionellakörningen. För att nå den behövs oftast elpatronen — en kompressor ensam når knappt 60 °C, och lägre än så när köldbärarkretsen är kall."}},
+     info: {en: "Stop temperature for the periodic anti-legionella hot water charge. It usually needs the immersion heater.",
+            sv: "Stopptemperatur för den periodiska legionellakörningen. Den kräver oftast elpatronen."}},
     {address:   94, name: "measure_minute_NIBE.h94_periodtime_pool",          direction: Dir.Out, group: "pool", advanced: true,       scale: 1, min: 0, max: 180, // Periodtid pool
-     info: {en: "How long the pump heats the pool before switching demand", sv: "Hur länge pumpen värmer poolen innan den byter behov"}},
+     info: {en: "Maximum pool heating time before switching to heating or hot water", sv: "Längsta tid för poolvärme innan växling till värme eller varmvatten"}},
 
     // Alarm handling. h22 is a command: write 1 to acknowledge, it reads back 0.
     {address:   22, name: "button.h22_reset_alarm",                           direction: Dir.Out, group: "alarm",      bool: true, writeOnly: true, noAction: true, // Återställ larm
-     info: {en: "Acknowledge and reset an active alarm on the pump", sv: "Kvittera och återställ ett aktivt larm på pumpen"}},
+     info: {en: "Acknowledge and reset an active alarm on your heat pump", sv: "Kvittera och återställ ett aktivt larm på din värmepump"}},
     // Registers 196/197 ("on an alarm, lower the room / hot water temperature") are deliberately
     // not mapped. They are install-time pump configuration that fires only during a fault, so
     // they earn a permanent row in every user's pairing list for something nobody automates.
@@ -787,7 +790,7 @@ export const registers: Register[] = [
     // also gates hot water could not be tested, since the immersion is never called for heating
     // in summer. Main claims less than Heating does.
     {address:  180, name: "boolean_NIBE.h180_enable_addition",                       direction: Dir.Out, group: "core",       bool: true, // Tillåt tillsats
-     info: {en: "Nibe's permit for additional heat, which they label as heating-only. Note the pump's own schedule modes carry a separate, global \"block additional heat\" that this cannot see or override.", sv: "Nibes tillstånd för tillsatsvärme, som de märker som endast värme. Observera att värmepumpens schemalägen har en egen, global \"blockera tillsatsvärme\" som den här inte ser eller kan åsidosätta."}},
+     info: {en: "NIBE's permit for the immersion heater, labelled for heating only. A block set in your heat pump's schedule still applies.", sv: "NIBEs tillstånd för elpatronen, märkt för endast uppvärmning. En blockering i din värmepumps schema gäller ändå."}},
     {address:  181, name: "onoff.h181_enable_heating",                        direction: Dir.Out, group: "heating",    bool: true, // Tillåt värme
      info: {en: "Allow heating operation", sv: "Tillåt värmedrift"}},
     {address:  182, name: "onoff.h182_enable_cooling",                        direction: Dir.Out, group: "cooling",    bool: true, // Tillåt kyla
@@ -821,7 +824,7 @@ export const registers: Register[] = [
      info: {en: "Active alarm code (0 = no alarm)", sv: "Aktiv larmkod (0 = inget larm)"}},
     // Compressor running status (read-only on/off).
     {address: 1100, name: "status_NIBE.i1100_compressor_status",                    direction: Dir.In,  group: "diagnostics", bool: true, // Compressor status
-     info: {en: "Whether the compressor is running", sv: "Om kompressorn är igång"}},
+     info: {en: "Compressor status", sv: "Kompressorns status"}},
     // External pulse energy meter BE6 — only present if such a meter is wired to the pump.
     // Relocated to 396 on the S320/S325. A meter that has counted nothing yet genuinely reads
     // 0, so the band includes it — unlike the room sensor, 0 here is data, not a dead read.
@@ -853,7 +856,7 @@ export const registers: Register[] = [
     {address:  175, name: "measure_temperature.i175_hw_comfort_heater", direction: Dir.In, group: "hotwater", advanced: true, scale: 10, // Hot water comfort heater (BT83)
      info: {en: "Hot water comfort heater temperature (BT83)", sv: "Temperatur varmvattenkomfortvärmare (BT83)"}},
     {address: 1063, name: "status_NIBE.i1063_hw_circulation",                       direction: Dir.In,  group: "hotwater", advanced: true,    bool: true, // Hot water circulation (GP11)
-     info: {en: "Whether the hot water circulation pump is running", sv: "Om varmvattencirkulationspumpen är igång"}},
+     info: {en: "Hot water circulation pump status", sv: "Varmvattencirkulationspumpens status"}},
     // Auto-mode cooling start temperature (sibling of h184/h185); holding register 183.
     {address:  183, name: "target_temperature.h183_auto_start_cooling",       direction: Dir.Out, group: "cooling", advanced: true,     scale: 10, min: -20, max: 40, // Auto mode, start temp cooling
      info: {en: "Outdoor temperature where automatic mode starts cooling", sv: "Utetemperatur där autoläget startar kylan"}}

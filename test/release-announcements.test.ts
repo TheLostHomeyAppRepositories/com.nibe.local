@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {Announcement, CURRENT_ANNOUNCEMENT, ANNOUNCEMENT_SETTING, announcementDevices, announceRelease, deliverAnnouncement} from '../lib/release-announcements';
+import {Announcement, CURRENT_ANNOUNCEMENT, ANNOUNCEMENT_SETTING, announceRelease, deliverAnnouncement, pairedDevices} from '../lib/release-announcements';
 
 const announcement: Announcement = {id: 'feature-release', snippets: [
     {driverIds: ['nibe_s'], roles: ['hotwater'], text: {en: 'Hot water setup', sv: 'Varmvatten'}},
@@ -88,28 +88,39 @@ test('disabled announcements leave state untouched', async () => {
 });
 
 
-test('startup uses persisted inventory even before SDK drivers exist', async () => {
+/** The SDK at app start: each driver exists only after the app is ready, and has its devices once it is. */
+function startingHomey(drivers: Record<string, {role?: string}[]>, startAfter: Record<string, number> = {}) {
+    const running: Record<string, any> = {};
+    let waited = 0;
+    const start = () => {
+        for (const [id, list] of Object.entries(drivers)) {
+            if (running[id] || waited < (startAfter[id] ?? 0)) continue;
+            let ready = false;
+            running[id] = {ready: async () => { ready = true; }, getDevices: () => (ready ? list.map((data) => ({getData: () => data})) : [])};
+        }
+    };
+    return {manifest: {id: 'com.nibe.local', drivers: Object.keys(drivers).map((id) => ({id}))}, i18n: {getLanguage: () => 'en'},
+        ready: async () => { start(); }, drivers: {getDrivers: () => running},
+        setTimeout: (done: () => void) => { waited++; start(); done(); }};
+}
+
+test('startup announces to the app\'s own devices, without asking Homey for its device list', async () => {
     const h = harness();
-    const homey = {...h, manifest: {id: 'com.nibe.local'}, i18n: {getLanguage: () => 'en'}};
-    await announceRelease(homey as unknown as Parameters<typeof announceRelease>[0], announcement,
-        async () => ({one: {driverId: 'homey:app:com.nibe.local:nibe_s', data: {role: 'hotwater'}}}));
+    const homey = {...h, ...startingHomey({nibe_f: [], nibe_s: [{role: 'hotwater'}]}, {nibe_s: 3})};
+    await announceRelease(homey as unknown as Parameters<typeof announceRelease>[0], announcement);
     assert.deepEqual(h.messages, ['Hot water setup']);
 });
 
-test('inventory recognizes this app\'s devices by driverId and excludes other apps', () => {
-    assert.deepEqual(announcementDevices({
-        one: {driverId: 'homey:app:com.nibe.local:nibe_s', data: {role: 'hotwater'}},
-        two: {driverId: 'homey:app:com.nibe.local:nibe_s', data: {role: 'heating'}},
-        other: {driverId: 'homey:app:another.app:nibe_s', data: {role: 'hotwater'}}
-    }, 'com.nibe.local'), devices);
+test('a device without a role counts as main', async () => {
+    assert.deepEqual(await pairedDevices(startingHomey({nibe_s: [{}, {role: 'heating'}]})),
+        [{driverId: 'nibe_s', role: 'main'}, {driverId: 'nibe_s', role: 'heating'}]);
 });
 
-// homey-api's Device.driverUri is a getter that logs a deprecation warning on every access; one
-// read per device filled a startup log with ~190 lines. Nothing may touch it.
-test('inventory never reads the deprecated driverUri', () => {
-    const device = {driverId: 'homey:app:com.nibe.local:nibe_s', data: {role: 'heating'}};
-    Object.defineProperty(device, 'driverUri', {get: () => { throw new Error('driverUri was read'); }});
-    assert.deepEqual(announcementDevices({device}, 'com.nibe.local'), [{driverId: 'nibe_s', role: 'heating'}]);
+test('a driver that never starts leaves the announcement for the next start', async () => {
+    const h = harness();
+    const homey = {...h, ...startingHomey({nibe_f: [], nibe_s: [{role: 'hotwater'}]}, {nibe_s: Infinity})};
+    await assert.rejects(announceRelease(homey as unknown as Parameters<typeof announceRelease>[0], announcement), /nibe_s did not start/);
+    assert.equal(h.values.size, 0);
 });
 
 test('failed inventory does not silently consume an announcement', async () => {

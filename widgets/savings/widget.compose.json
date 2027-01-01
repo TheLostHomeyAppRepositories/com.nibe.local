@@ -1,0 +1,36 @@
+{
+  "name": {
+    "en": "Energy costs",
+    "sv": "Energikostnader",
+    "de": "Energiekosten",
+    "nl": "Energiekosten",
+    "no": "Energikostnader",
+    "da": "Energiudgifter"
+  },
+  "height": 164,
+  "transparent": false,
+  "settings": [
+    {
+      "id": "device",
+      "type": "autocomplete",
+      "title": {
+        "en": "Device",
+        "sv": "Enhet",
+        "de": "Gerät",
+        "nl": "Apparaat",
+        "no": "Enhet",
+        "da": "Enhed"
+      }
+    }
+  ],
+  "api": {
+    "getData": {
+      "method": "GET",
+      "path": "/"
+    },
+    "saveView": {
+      "method": "PUT",
+      "path": "/view"
+    }
+  }
+}

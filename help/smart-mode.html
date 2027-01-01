@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart mode · Nibe Live</title>
+<meta name="description" content="Smart mode decides who moves your heating and hot water to cheaper hours: nobody, your heat pump, or Autopilot.">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<nav class="nav"><div class="in"><a class="brand" href="index.html"><b>Nibe Live</b></a><div class="links"><a href="getting-started.html">Get started</a><a href="your-setup.html">Your setup</a><a href="heating.html">Heating</a><a href="hot-water.html">Hot water</a><a href="energy.html">Energy</a><a href="smart-mode.html" class="on">Autopilot</a><a href="flows.html">Flows</a><a href="troubleshooting.html">Questions</a></div><a class="menu" href="index.html">All topics</a></div></nav>
+
+<header class="hero center">
+  <div class="wrap">
+    <p class="eyebrow display reveal">Smart mode</p>
+    <h1 class="display reveal">Smart mode</h1>
+    <p class="lead reveal">Smart mode sets what moves heating and hot water to cheaper hours. <b>You choose for each function.</b></p>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2 class="display center reveal">The choices</h2>
+    <p class="lead center reveal">You choose during pairing and can change it at any time.</p>
+
+    <div class="bento" data-pills="Off|Smart Price Adaption|Autopilot" data-pills-start="2" data-pills-on="phone" data-pills-label="Smart mode">
+      <div class="tile s3 reveal">
+        <h3>Off</h3>
+        <p>Heating follows your heating curve, and hot water follows your heat pump's own settings.</p>
+      </div>
+      <div class="tile s3 reveal">
+        <h3>Smart Price Adaption</h3>
+        <p>NIBE's price feature in your heat pump. It gets prices from myUplink and works without Homey. You set how much the price affects each function.</p>
+        <div class="tanks">
+          <div class="tk"><div class="glass"><b style="height:100%"></b></div><div class="v">1–10</div><div class="w">Heating</div></div>
+          <div class="tk"><div class="glass"><b style="height:40%"></b></div><div class="v">1–4</div><div class="w">Hot water</div></div>
+        </div>
+      </div>
+      <div class="tile s6 dark reveal">
+        <h3>Autopilot</h3>
+        <p>Planning in Nibe Live, based on electricity prices, the weather, your home and your routine.</p>
+        <div class="flow"><span>Prices</span><span>Weather</span><span>Your house</span><span class="end">A plan</span></div>
+      </div>
+    </div>
+    <div class="bento" style="margin-top:20px">
+      <div class="tile s6 reveal">
+        <h3>Example day</h3>
+        <p>In Heating setup, select Autopilot to see an example day with each heating mode.</p>
+        <p>It uses sample prices and temperatures, and doesn't change your heat pump.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="center">
+  <div class="wrap">
+    <h2 class="display reveal">Which one to choose</h2>
+    <p class="lead reveal">Heating and hot water can use different modes.</p>
+    <div class="how">
+      <div class="reveal"><div class="n">Autopilot</div><h3>Learns your home</h3><p>Uses the weather forecast and your price in Homey Energy, and can heat hot water with solar power. Requires Homey and a few days of learning.</p></div>
+      <div class="reveal"><div class="n">Smart Price Adaption</div><h3>Works from day one</h3><p>Runs in your heat pump, even when Homey is off. Covers heating, hot water, pool and cooling.</p></div>
+      <div class="reveal"><div class="n">Off</div><h3>Ignores prices</h3><p>Your heat pump heats when needed, at any price.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="center">
+  <div class="wrap">
+    <h2 class="display reveal">What Autopilot adds</h2>
+    <p class="lead reveal">What Autopilot takes into account when it plans.</p>
+    <div class="reasons">
+      <div class="pill reveal" style="--c:var(--green)"><b>Grid fees and tax</b><p>Your full price in Homey Energy, with the fees and tax you've added. For Smart Price Adaption, enter them in heat pump menu 4.2.5.2.</p></div>
+      <div class="pill reveal" style="--c:var(--green)"><b>The weather forecast</b><p>Plans ahead for cold nights and sunny days. Smart Price Adaption doesn't use the forecast.</p></div>
+      <div class="pill reveal" style="--c:var(--green)"><b>Your house</b><p>Learns how long your home holds heat.</p></div>
+      <div class="pill reveal" style="--c:var(--green)"><b>Hot water before the showers</b><p>Learns when you use hot water, and heats it in the cheapest hours before.</p></div>
+      <div class="pill reveal" style="--c:var(--green)"><b>Your solar power</b><p>Can heat hot water with solar power you would otherwise sell.</p></div>
+      <div class="pill reveal" style="--c:var(--green)"><b>The immersion heater</b><p>Learns how hot your heat pump can heat without the immersion heater, and plans below that.</p></div>
+      <div class="pill reveal" style="--c:var(--green)"><b>Heating and hot water together</b><p>Plans heating around hot water, so your home stays warm while hot water is heated.</p></div>
+      <div class="pill reveal" style="--c:var(--green)"><b>Energy costs</b><p>Shows what heating and hot water cost, and what Autopilot saved. <a href="savings.html">How savings are calculated</a></p></div>
+    </div>
+  </div>
+</section>
+
+<section class="center">
+  <div class="wrap">
+    <h2 class="display reveal">What Autopilot covers</h2>
+    <p class="lead reveal">Autopilot covers heating and hot water. Pool and cooling come later.</p>
+    <table class="cover reveal">
+      <thead><tr><td></td><th scope="col">Autopilot</th><th scope="col">Smart Price Adaption</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><a href="autopilot-heating.html">Heating</a></th><td class="y" aria-label="Yes">✓</td><td class="y" aria-label="Yes">✓</td></tr>
+        <tr><th scope="row"><a href="autopilot-hot-water.html">Hot water</a></th><td class="y" aria-label="Yes">✓</td><td class="y" aria-label="Yes">✓</td></tr>
+        <tr><th scope="row">Pool</th><td class="soon">Soon</td><td class="y" aria-label="Yes">✓</td></tr>
+        <tr><th scope="row">Cooling</th><td class="soon">Soon</td><td class="y" aria-label="Yes">✓</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="autopilot-settings">
+  <div class="wrap">
+<h2 class="display center reveal">Settings Autopilot changes</h2>
+<p class="lead center reveal">Autopilot manages these settings on your heat pump while it runs. The temperatures are examples.</p>
+<div class="bento" data-pills="Hot water|Heating|Both" data-pills-on="phone" data-pills-label="Settings Autopilot changes">
+ <div data-pill="0" class="tile s4 fill reveal"><span class="ap-k w">Hot water</span><h3>Start and stop temperatures</h3>
+  <p>Autopilot sets Hot water demand to Small and lowers its start and stop temperatures. Hot water is then heated at the planned times.</p>
+  <div class="scale" role="img" aria-label="Before Autopilot, start 42 and stop 48 °C. With Autopilot, start 5 and stop 8 °C.">
+   <div class="r"><b>Before Autopilot <span>42 to 48 °C</span></b><div class="bar"><i style="left:70%;width:10%;background:var(--warm)"></i></div></div>
+   <div class="r"><b>With Autopilot <span>5 to 8 °C</span></b><div class="bar"><i style="left:8.3%;width:5%;background:var(--water)"></i></div></div>
+   <div class="t"><span>0 °C</span><span>20</span><span>40</span><span>60 °C</span></div></div></div>
+ <div data-pill="0" class="tile s2 reveal"><span class="ap-k w">Hot water</span><h3>Temperature for each heating</h3><p>Autopilot sets Hot water stop (Large) and turns on More hot water.</p>
+  <div class="tanks"><div class="tk def"><div class="glass"><b style="height:62%"></b></div><div class="v">46 °C</div><div class="w">05:30</div></div><div class="tk def"><div class="glass"><b style="height:78%"></b></div><div class="v">50 °C</div><div class="w">13:30</div></div></div></div>
+ <div data-pill="1" class="tile s4 reveal"><span class="ap-k h">Heating</span><h3>Outdoor temperature (BT1)</h3>
+  <p>Autopilot sends your heat pump a lower outdoor temperature to heat more, and a higher one to heat less.</p>
+  <svg class="apv" viewBox="0 0 360 184" role="img" aria-label="Before an expensive period Autopilot sends a lower outdoor temperature than measured, and during it a higher one.">
+   <rect x="200" y="4" width="104" height="156" rx="8" fill="var(--warm)" opacity=".16"/><text x="252" y="150" text-anchor="middle">Expensive</text>
+   <path d="M6 88 C70 92 120 84 180 86 S300 92 354 89" fill="none" stroke="var(--sub)" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/>
+   <path d="M6 88 C40 90 60 90 85 97 C112 105 118 124 148 124 C192 124 195 46 235 46 C275 46 280 50 300 70 C315 84 330 89 354 89" fill="none" stroke="var(--water)" stroke-width="3.5" stroke-linecap="round"/>
+   <text class="b" x="128" y="148" text-anchor="middle">Heats more</text><text class="b" x="252" y="32" text-anchor="middle">Heats less</text>
+   <line class="ax" x1="6" x2="354" y1="163" y2="163"/><text x="6" y="180">12:00</text><text x="180" y="180" text-anchor="middle">16:00</text><text x="354" y="180" text-anchor="end">20:00</text></svg>
+  <div class="legend" style="justify-content:flex-start"><span><i style="background:var(--water)"></i>Sent to your heat pump</span><span><i style="background:var(--sub);height:3px;vertical-align:4px"></i>Measured outdoors</span></div></div>
+ <div data-pill="1" class="tile s2 fill reveal"><span class="ap-k h">Heating</span><h3>Curve offset</h3><p>Moves the whole heating curve up or down, if Heating curve is set to Automatic.</p>
+  <svg class="apv n" viewBox="0 0 220 214" role="img" aria-label="The heating curve moved up one step"><line class="ax" x1="6" x2="214" y1="194" y2="194"/>
+   <path d="M10 170 C80 158 145 122 210 60" fill="none" stroke="var(--sub)" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/><path d="M10 136 C80 124 145 88 210 26" fill="none" stroke="var(--warm)" stroke-width="3.5" stroke-linecap="round"/>
+   <path d="M110 134 V113 M105 118 L110 112 L115 118" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text class="b" x="76" y="88" text-anchor="middle">+7 → +8</text><text x="8" y="211">Mild</text><text x="212" y="211" text-anchor="end">Cold</text></svg></div>
+ <div data-pill="2" class="tile s3 reveal"><span class="ap-k">Hot water and heating</span><h3>Turned off</h3>
+  <div class="toggles"><div class="tg"><span class="offp">Off</span><div><b>Periodic hot water</b><p>Autopilot heats against <a href="autopilot-hot-water.html#legionella">legionella</a> instead, when it costs little extra.</p></div></div>
+  <div class="tg"><span class="offp">Off</span><div><b>Smart Price Adaption</b><p>For heating, hot water or both, depending on what Autopilot runs.</p></div></div></div></div>
+ <div data-pill="1" class="tile s3 reveal"><span class="ap-k h">Heating</span><h3>Min supply temperature</h3><p>Lowered to your Away temperature while Away is on, then restored.</p>
+  <div class="chips3"><span>20 °C</span><i>›</i><span class="aw">Away 17 °C</span><i>›</i><span>20 °C</span></div></div>
+ <div data-pill="all" class="tile s6 dark reveal"><h3>When you turn Autopilot off</h3>
+  <div class="after"><div><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></span><b>Hot water settings</b><p>Restored to what they were before Autopilot.</p></div>
+  <div><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></span><b>Curve offset</b><p>Stays at the latest value.</p></div>
+  <div><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></span><b>Smart Price Adaption</b><p>Stays off until you turn it on.</p></div>
+  <div class="do"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 5v9M12 18.5v.1"/></svg></span><b>External BT1</b><p>Turn it off on your heat pump, in menu 7.5.9.2.</p></div></div></div>
+</div>
+  </div>
+</section>
+
+<section class="center">
+  <div class="wrap">
+    <h2 class="display reveal">Where to change it</h2>
+    <p class="lead reveal">During pairing, Smart mode is in Heating setup and Hot water setup. To change it later, open the device and choose Repair.</p>
+    <div class="crumbs reveal"><span>Heating</span><i>›</i><span>Repair</span><i>›</i><span>Heating setup</span></div>
+    <div class="steps">
+      <div class="tile reveal"><div class="k">Step 1</div><h3>Pick a mode</h3><p>Autopilot, Smart Price Adaption or Off. Only the options your heat pump supports are shown.</p></div>
+      <div class="tile reveal"><div class="k">Step 2</div><h3>Follow the checks</h3><p>For Autopilot, setup lists what to change on your heat pump.</p></div>
+      <div class="tile reveal"><div class="k">Step 3</div><h3>See what changes</h3><p>Review your choices before you continue. In Repair, changes take effect straight away.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2 class="display center reveal">Good to know</h2>
+    <div class="faq reveal">
+      <details><summary>Can I run Smart Price Adaption and Autopilot together?</summary><p>Not for the same function. Autopilot for heating turns off Smart Price Adaption for heating.</p></details>
+      <details><summary>What if someone turns Smart Price Adaption back on?</summary><p>Autopilot stops for that function, and you get a message in the Timeline.</p></details>
+      <details><summary>What if I change a setting Autopilot manages?</summary><p>If you raise the start or stop temperature for Small, your heat pump may start heating hot water on its own. Hot water setup then shows a warning. To reset, turn Autopilot off and on.</p></details>
+      <details><summary>Does the example day change my heating?</summary><p>No. It only shows how each heating mode affects the plan.</p></details>
+      <details><summary>Why does Autopilot say Experimental?</summary><p>Autopilot is new and still being tested.</p></details>
+      <details><summary>I don't see Smart Price Adaption.</summary><p>Your heat pump doesn't have it.</p></details>
+      <details><summary>Does Autopilot save more than Smart Price Adaption?</summary><p>The two haven't been compared yet. Energy costs compares Autopilot with a heat pump that ignores the price.</p></details>
+      <details><summary>Can heating and hot water use different choices?</summary><p>Yes. For example, Autopilot for hot water and Smart Price Adaption for heating.</p></details>
+    </div>
+  </div>
+</section>
+
+<section><div class="wrap"><div class="next">
+<a href="energy.html"><small>Previous</small><b>Energy</b></a>
+<a class="r" href="autopilot-heating.html"><small>Next</small><b>Autopilot for heating</b></a>
+</div></div></section>
+
+<footer><div class="wrap">Nibe Live is a Homey app for NIBE heat pumps. Questions? Ask in the <a href="https://community.homey.app/t/app-pro-nibe-live-local-nibe-control-split-into-the-devices-you-actually-automate/157330">community thread</a>.</div></footer>
+
+<script src="assets/site.js" defer></script>
+</body>
+</html>

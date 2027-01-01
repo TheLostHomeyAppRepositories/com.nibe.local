@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flows · Nibe Live</title>
+<meta name="description" content="What you can automate with Nibe Live in Homey Flows, with three ready-made examples to copy.">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+.fl{display:grid;gap:10px;margin-top:24px}
+.fl .row{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:12px;align-items:center}
+.fl .k{font-size:13px;font-weight:700;letter-spacing:.04em}
+.fl .when{color:var(--warm-ink)}.fl .and{color:var(--water-ink)}.fl .then{color:var(--green-ink)}.fl .else{color:var(--sub)}
+.fl .card{background:var(--page);border-radius:14px;padding:11px 14px;font-weight:500;line-height:1.4}
+.fl .card small{display:block;color:var(--sub);font-size:13px;font-weight:400;margin-top:3px}
+.fl .tok{display:inline-block;background:color-mix(in srgb,var(--water) 18%,transparent);color:var(--water-ink);border-radius:7px;padding:0 7px;font-size:15px}
+.fl .gap{height:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.chips span{background:var(--page);border-radius:99px;padding:7px 12px;font-size:14px;font-weight:500}
+.note{margin-top:24px;background:var(--page);border-radius:18px;padding:14px 16px;max-width:360px}
+.note b{display:block;font-size:15px}
+.note span{color:var(--sub);font-size:15px}
+</style>
+</head>
+<body>
+<nav class="nav"><div class="in"><a class="brand" href="index.html"><b>Nibe Live</b></a><div class="links"><a href="getting-started.html">Get started</a><a href="your-setup.html">Your setup</a><a href="heating.html">Heating</a><a href="hot-water.html">Hot water</a><a href="energy.html">Energy</a><a href="smart-mode.html">Autopilot</a><a href="flows.html" class="on">Flows</a><a href="troubleshooting.html">Questions</a></div><a class="menu" href="index.html">All topics</a></div></nav>
+
+<header class="hero center">
+  <div class="wrap">
+    <p class="eyebrow display reveal">Flows</p>
+    <h1 class="display reveal">Flows</h1>
+    <p class="lead reveal">Flow cards change a setting, check a reading or start a Flow when something changes.</p>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2 class="display center reveal">Flow cards</h2>
+    <p class="lead center reveal">Each card is named after its setting, and is on the device that has it.</p>
+
+    <div class="bento">
+      <div class="tile s4 reveal">
+        <h3>One card per setting</h3>
+        <p>Change or check a setting on the Heating, Hot water and Main devices.</p>
+        <div class="chips"><span>More hot water</span><span>Set curve offset</span><span>Set the hot water stop temperature for Medium demand</span><span>Set operating mode</span><span>Allow immersion heater</span><span>An alarm occurred</span><span>Reset the alarm</span></div>
+      </div>
+      <div class="tile s2 dark reveal">
+        <h3>Cards from earlier versions</h3>
+        <p>Older cards with a long list of settings still work in your existing Flows. They're hidden in new ones.</p>
+      </div>
+
+      <div class="tile s3 dark reveal">
+        <h3>Autopilot cards</h3>
+        <p>Start a Flow when Autopilot acts, check the plan or change the mode.</p>
+        <div class="flow"><span>Hot water heating started</span><span>Hot water heating is planned within … h</span><span>Autopilot heating changed</span><span>Autopilot heating is …</span><span>An expensive period starts in …</span><span>Set Autopilot heating mode</span><span>Set Autopilot hot water mode</span></div>
+      </div>
+      <div class="tile s3 reveal">
+        <h3>Day type and Away</h3>
+        <p>The day type affects hot water. Away is for a week or more and affects the whole home.</p>
+        <div class="chips"><span>Set day type</span><span>Turn Away on until …</span><span>Hot water available dropped below … L</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2 class="display center reveal">Example Flows</h2>
+    <p class="lead center reveal">Build these in the Homey app. The device is named under each card.</p>
+
+    <div class="bento">
+      <div class="tile s6 reveal">
+        <h3>A notification when hot water heating starts</h3>
+        <p>The card includes the reason, whether Autopilot or your heat pump started the heating.</p>
+        <div class="fl" style="max-width:560px">
+          <div class="row"><span class="k when">WHEN</span><div class="card">Hot water heating started<small>Nibe Hot Water</small></div></div>
+          <div class="row"><span class="k then">THEN</span><div class="card">Send a push notification: Hot water <span class="tok">Reason</span>. <span class="tok">Detailed reason</span><small>Mobile</small></div></div>
+        </div>
+        <div class="note"><b>Hot water: Cheapest hours.</b><span>To 55 °C in about 1 h 30 min, at 0.84 kr/kWh.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="day-type">
+  <div class="wrap">
+<h2 class="display center reveal">Days off and vacation</h2>
+<p class="lead center reveal">Set your default days off in Setup on the Main device, under Home settings. A Flow can change a single day.</p>
+<div class="reasons">
+<div class="pill reveal" style="--c:var(--water)"><b>Vacation at home</b><p>Set the day type to Day off for each day.</p></div>
+<div class="pill reveal" style="--c:var(--warm)"><b>Gone a week or more</b><p>Turn on Away, with the time you're back.</p></div>
+<div class="pill reveal" style="--c:var(--green)"><b>Gone for a weekend</b><p>Leave the day type as it is.</p></div>
+</div>
+<div class="bento" data-pills="Holidays|Calendar|Working|Away" data-pills-on="phone" data-pills-label="Example Flows">
+    <div class="tile s3 reveal"><h3>Public holidays</h3><p>The Public Holidays app has the dates for your country.</p><div class="fl">
+        <div class="row"><span class="k when">WHEN</span><div class="card">The time is 00:05<small>Date &amp; time</small></div></div>
+        <div class="row"><span class="k and">AND</span><div class="card">Is public holiday today in …<small>Public Holidays · your country</small></div></div>
+        <div class="row"><span class="k then">THEN</span><div class="card">Set day type to Day off<small>Nibe Main</small></div></div></div></div>
+    <div class="tile s3 reveal"><h3>Days off from your calendar</h3><p>For a day off or a vacation at home. The Flow runs every night, so one event can cover several days.</p><div class="fl">
+        <div class="row"><span class="k when">WHEN</span><div class="card">The time is 00:05<small>Date &amp; time</small></div></div>
+        <div class="row"><span class="k and">AND</span><div class="card">Today has an event called Day off<small>Your calendar app · wording varies</small></div></div>
+        <div class="row"><span class="k then">THEN</span><div class="card">Set day type to Day off<small>Nibe Main</small></div></div></div></div>
+    <div class="tile s3 reveal"><h3>Working on a day off</h3><p>For shifts or a working Saturday.</p><div class="fl">
+        <div class="row"><span class="k when">WHEN</span><div class="card">The time is 00:05<small>Date &amp; time</small></div></div>
+        <div class="row"><span class="k and">AND</span><div class="card">Today has an event called Work<small>Your calendar app · wording varies</small></div></div>
+        <div class="row"><span class="k then">THEN</span><div class="card">Set day type to Working day<small>Nibe Main</small></div></div></div></div>
+    <div class="tile s3 reveal"><h3>Away on vacation</h3><p>For a week or more. Your home is warmed up before you return.</p><div class="fl">
+        <div class="row"><span class="k when">WHEN</span><div class="card">An event called Vacation starts<small>Your calendar app · wording varies</small></div></div>
+        <div class="row"><span class="k then">THEN</span><div class="card">Turn Away on until …<small>Nibe Main · the date and time you're back</small></div></div></div></div>
+</div></div></section>
+
+<section class="center">
+  <div class="wrap">
+    <h2 class="display reveal">Planning around Autopilot</h2>
+    <p class="lead reveal">Check the plan before you use a lot of power.</p>
+    <div class="reasons">
+      <div class="pill reveal" style="--c:var(--water)"><b>Hot water heating is planned within … h</b><p>Wait with the dishwasher when hot water is about to be heated. The condition is also true during heating.</p></div>
+      <div class="pill reveal" style="--c:var(--warm)"><b>Autopilot heating is …</b><p>Coasting means electricity is expensive, so it's a good time to wait.</p></div>
+      <div class="pill reveal" style="--c:var(--green)"><b>Hot water available is less than … L</b><p>Check that there's enough for a bath.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2 class="display center reveal">Good to know</h2>
+    <div class="faq reveal">
+      <details><summary>How long does a day type last?</summary><p>Until midnight. Then your default days off apply again, so the example Flows run every night.</p></details>
+      <details><summary>Will the nightly Flow end Away?</summary><p>No. Away ends at the time you set, when you turn it off on Main or with the <b>Back home</b> card.</p></details>
+      <details><summary>I don't see the Autopilot cards.</summary><p>The heating cards require Autopilot for heating. Set day type is on Main when Autopilot runs hot water. The hot water cards require a tank in Hot water setup.</p></details>
+      <details><summary>Does Hot water heating started trigger for heating Autopilot didn't plan?</summary><p>Yes. It triggers every time, and shows what started the heating.</p></details>
+      <details><summary>A Flow turns on More hot water on a schedule.</summary><p>That heats hot water even when electricity is expensive. Setup lists these Flows, so you can turn them off or keep them for notifications.</p></details>
+    </div>
+  </div>
+</section>
+
+<section><div class="wrap"><div class="next">
+<a href="savings.html"><small>Previous</small><b>How savings are calculated</b></a>
+<a class="r" href="troubleshooting.html"><small>Next</small><b>Questions</b></a>
+</div></div></section>
+
+<footer><div class="wrap">Nibe Live is a Homey app for NIBE heat pumps. Questions? Ask in the <a href="https://community.homey.app/t/app-pro-nibe-live-local-nibe-control-split-into-the-devices-you-actually-automate/157330">community thread</a>.</div></footer>
+
+<script src="assets/site.js" defer></script>
+</body>
+</html>

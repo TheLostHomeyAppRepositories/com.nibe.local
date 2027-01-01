@@ -78,13 +78,35 @@ export function usableLitres(
 
 // The top sensor's temperature since the last hot water run: reset to BT7 while the pump heats hot
 // water, then allowed to fall no faster than an idle tank cools (0.25-0.5 K/h measured, median
-// 0.34). A faster fall is hot water leaving, which is what usableLitres needs to tell apart. After
-// an app restart it starts again from the current BT7, which can only delay the ramp to empty.
+// 0.34). A faster fall is hot water leaving, which is what usableLitres needs to tell apart. Saved, so
+// an app restart carries on from it: started again from the current BT7, a nearly empty tank reads
+// half full (28 Dec 2026: 49 L became 99 L).
 export const TOP_COOLING_K_PER_H = 0.4;
+// Written again once this far from what the saved value has cooled to: a few times a day.
+const PLATEAU_SAVE_K = 0.5;
+
+export type SavedPlateau = {topC: number; at: number};
+const cooled = (from: SavedPlateau, at: number) => from.topC - TOP_COOLING_K_PER_H * Math.max(0, at - from.at) / 3_600_000;
 
 export class TopPlateau {
     private plateauC: number | null = null;
     private at = 0;
+    private saved?: SavedPlateau;
+
+    restore(saved: unknown) {
+        const {topC, at} = (saved ?? {}) as SavedPlateau;
+        if (!Number.isFinite(topC) || !Number.isFinite(at)) return;
+        this.saved = {topC, at};
+        this.plateauC = topC;
+        this.at = at;
+    }
+
+    /** What to save, when it has moved enough since the last save. */
+    toSave(): SavedPlateau | undefined {
+        if (this.plateauC === null || this.saved && Math.abs(cooled(this.saved, this.at) - this.plateauC) < PLATEAU_SAVE_K) return;
+        this.saved = {topC: this.plateauC, at: this.at};
+        return this.saved;
+    }
 
     feed(at: number, topC: number | null, heating: boolean): number | null {
         if (topC === null || !Number.isFinite(topC))
@@ -92,7 +114,7 @@ export class TopPlateau {
         if (heating || this.plateauC === null)
             this.plateauC = topC;
         else
-            this.plateauC = Math.max(topC, this.plateauC - TOP_COOLING_K_PER_H * Math.max(0, at - this.at) / 3_600_000);
+            this.plateauC = Math.max(topC, cooled({topC: this.plateauC, at: this.at}, at));
         this.at = at;
         return this.plateauC;
     }

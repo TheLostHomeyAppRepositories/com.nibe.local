@@ -1,27 +1,37 @@
 {
   "id": "com.nibe.local",
-  "version": "1.6.5",
+  "version": "1.9.0",
   "compatibility": ">=12.4.5",
   "sdk": 3,
   "platforms": [
     "local"
   ],
   "name": {
-    "en": "Nibe Live"
+    "en": "Nibe Live",
+    "nl": "Nibe Live",
+    "no": "Nibe Live",
+    "da": "Nibe Live"
   },
   "description": {
-    "en": "Local Nibe control, split into the devices you actually automate",
-    "sv": "Lokal styrning av Nibe, uppdelad i de enheter du faktiskt automatiserar",
-    "de": "Lokale NIBE-Steuerung, aufgeteilt in die Geräte, die Sie wirklich automatisieren",
-    "nl": "Lokale NIBE-bediening, opgesplitst in de apparaten die je echt automatiseert",
-    "no": "Lokal styring av Nibe, delt opp i enhetene du faktisk automatiserer",
-    "da": "Lokal styring af Nibe, opdelt i de enheder du faktisk automatiserer"
+    "en": "Local control of your NIBE heat pump, with a device for each function",
+    "sv": "Lokal styrning av din NIBE-värmepump, med en enhet för varje funktion",
+    "de": "Lokale Steuerung Ihrer NIBE-Wärmepumpe, mit einem Gerät für jede Funktion",
+    "nl": "Lokale bediening van je NIBE-warmtepomp, met een apparaat per functie",
+    "no": "Lokal styring av NIBE-varmepumpen din, med en enhet for hver funksjon",
+    "da": "Lokal styring af din NIBE-varmepumpe med en enhed til hver funktion"
   },
   "category": [
     "climate"
   ],
   "permissions": [
     "homey:manager:api"
+  ],
+  "apiScopes": [
+    "homey.device.readonly",
+    "homey.zone.readonly",
+    "homey.insights.readonly",
+    "homey.energy.readonly",
+    "homey.geolocation.readonly"
   ],
   "homepage": "https://github.com/lovethyresson/com.nibe.local",
   "source": "https://github.com/lovethyresson/com.nibe.local",
@@ -58,5 +68,31 @@
         "name": "Henrik Aldermo"
       }
     ]
+  },
+  "api": {
+    "getWidgetData": {
+      "method": "GET",
+      "path": "/widget/:id"
+    },
+    "companionHistory": {
+      "method": "GET",
+      "path": "/companion/v1/history/:kind"
+    },
+    "companionGet": {
+      "method": "GET",
+      "path": "/companion/v1/:route"
+    },
+    "companionSettings": {
+      "method": "POST",
+      "path": "/companion/v1/settings"
+    },
+    "companionAway": {
+      "method": "POST",
+      "path": "/companion/v1/away"
+    },
+    "companionBoost": {
+      "method": "POST",
+      "path": "/companion/v1/hotwater/boost"
+    }
   }
 }

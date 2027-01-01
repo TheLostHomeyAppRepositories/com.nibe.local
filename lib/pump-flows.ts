@@ -23,7 +23,7 @@ export class PumpFlows {
     // construction rather than by remembering. A failed run is tracked too (`ok: false`) and then
     // rethrown untouched — an action that fails because the model lacks the register is exactly
     // the signal worth having, and swallowing the error to report it would be worse than useless.
-    private tracked(kind: 'action' | 'condition', card: string, register: Register | null,
+    tracked(kind: 'action' | 'condition', card: string, register: Register | null,
                     run: (args: any, state: any) => any) {
         const event = kind === 'action' ? 'Ran THEN Card' : 'Checked AND Card';
         // `role` answers "which function was this run on?" — heating, hotwater, cooling, main …

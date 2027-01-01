@@ -295,6 +295,6 @@ and the app to read external BT50 disabled before stopping; the saved original m
 is restored. Deleting the Heating device or losing Homey stops the feed and still requires manual
 pump recovery. There is no proven automatic fallback on this firmware.
 
-The broad `homey:manager:api` permission is necessary for the sensor browser. The feed has been live
+The sensor browser needs `homey:manager:api`, with read access to devices and zones (`apiScopes`). The feed has been live
 since 1.3.0. Still unmeasured: how long the pump tolerates a stale BT50 before its own alarm, and
 recovery after a hub outage.

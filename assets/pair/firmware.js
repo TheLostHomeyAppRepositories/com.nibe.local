@@ -10,7 +10,7 @@
 Homey.setTitle(document.getElementById('options-s').hidden ? 'NIBE F-Series' : 'NIBE S-Series');
 Homey.emit('setup_screen', {screen: 'firmware'}, function () {});
 
-document.getElementById('continue').onclick = function (e) {
+document.getElementById('firmware-continue').onclick = function (e) {
     e.preventDefault();
-    Homey.showView('ip_address');
+    Homey.showView(document.getElementById('options-s').hidden ? 'ip_address' : 'backup');
 };

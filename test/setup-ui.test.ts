@@ -1,9 +1,10 @@
+import {pairingAnswers} from '../lib/autopilot/pairing-answers';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import Module from 'node:module';
 import {sProfile} from '../drivers/nibe_s/profile';
-import {capabilitySyncPlan} from '../lib/roles';
+import {capabilitySyncPlan, roleNames} from '../lib/roles';
 import {addedAfter} from '../lib/registers';
 import {buildDetectionResult} from '../lib/detection';
 import {keepInstalled, resolveSetup} from '../lib/pump-setup';
@@ -39,7 +40,7 @@ function fixture(mode = 'pair', role = 'hotwater', zoneCount = 0, storedZone?: n
     const heatingChoices = zoneCount ? {measure_temperature: sources, target_temperature: zones} : {measure_temperature: sources};
     const candidates = ['heating', 'hotwater'].map((role, i) => ({role, name: role, description: role + ' description', detected: true,
         device: {name: role, data: {id: role}, store: {selection: {addresses: {measure_temperature: 116}}}},
-        groups: [group], choices: i ? {} : heatingChoices, tanks: i ? tanks : null}));
+        groups: [group], choices: i ? {} : heatingChoices, tanks: i ? tanks : null, smart: i ? extra.context?.pairSmart : extra.context?.heatingSmart}));
     win.Homey = {__: (key: string, tokens: Record<string, unknown> = {}) => {
             const text = key.split('.').reduce((o: any, k: string) => o?.[k], english) ?? key;
             return Object.entries(tokens).reduce((out, [name, value]) => out.replace(`__${name}__`, String(value)), text);
@@ -53,6 +54,7 @@ function fixture(mode = 'pair', role = 'hotwater', zoneCount = 0, storedZone?: n
                 Object.assign(driver, {profile: sProfile, getDevices: () => [], log: () => {},
                     homey: {__: (key: string) => key, i18n: {getLanguage: () => 'en'}}});
                 const template = driver.deviceTemplate('10.0.0.5', data.role, {}, {}, {}, {measure_temperature: 116}, data);
+                Object.assign(template.store, pairingAnswers(data.role, data.smart, false));
                 callback(null, template);
                 return;
             }
@@ -96,7 +98,6 @@ function fixture(mode = 'pair', role = 'hotwater', zoneCount = 0, storedZone?: n
     const title = () => $('.pair-hero-title').textContent;
     return {win, dom, click, menu, created, emitted, $, $$, row, pick, rows, captions, title};
 }
-const button = (f: any, text: string) => [...f.win.document.querySelectorAll('button')].find((b: any) => (b.textContent || b.getAttribute('aria-label')) === text && !b.closest('[hidden]')) as any;
 test('pairing preserves native source and custom tank through overview and Back, commits only at final review', async () => {
     const f = fixture(); const {win, click, menu} = f;
     click('Device Setup (2)'); menu('Heating Setup');
@@ -145,6 +146,7 @@ test('Homey picker lists every sensor, preserves selections across searches, and
     click('Device Setup (2)'); menu('Heating Setup');
     await firstSensor(f);
     assert.equal(f.title(), 'Choose sensors');
+    assert.ok(!body(f).includes(english.pair.setup.access_sensor), 'this Homey has no App Permissions');
     assert.equal(f.$$('input[name="indoor-sensor"]').length, 30);
     assert.equal(f.rows()[0], 'Sensor 0|20 °C');
     search(f, 'Sensor 29');
@@ -272,6 +274,704 @@ test('Repair preselects the stored zone and saves a new pick; a single zone skip
     assert.equal(one.title(), 'Indoor temperature');
     assert.equal(one.win.document.querySelector('input[data-source="target_temperature"]'), null);
     one.dom.window.close();
+});
+
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+const ticks = async (n = 4) => { for (let k = 0; k < n; k++) await tick(); };
+const DAYS = {days: [6, 0], flow: true};
+const NO_SOLAR = {meters: [], meter: null, solar: [], followsSun: false, peakKw: null, live: null, forecast: null};
+const P1 = {meters: [{id: 'p1', name: 'P1 Meter', w: -1200}], meter: 'p1', solar: [], followsSun: true, peakKw: 2.4, live: null, forecast: null};
+const sm = english.pair.setup.smart;
+/** Equal as JSON: objects made in the page are another realm's. */
+const same = (actual: any, expected: any, message?: string) => assert.equal(JSON.stringify(actual), JSON.stringify(expected), message);
+/** Repair → Hot water setup on a hot water device whose Smart mode can be set; opens the section. */
+async function hotwater(status: any = {}, results: any = {}, context: any = {}) {
+    const f = fixture('repair', 'hotwater', 0, undefined, {context: {smart: true, ...context},
+        results: {smart_status: {role: 'hotwater', mode: 'off', spa: true, spaOn: false, autopilot: true, tank: true, household: null,
+            comfort: null, legionella: null, heatingAutopilot: false, ...status},
+            hotwater_household: true, hotwater_comfort: true, hotwater_legionella: true, smart_choose: true,
+            solar_scan: NO_SOLAR, solar_save: true, hotwater_learned: null, days_off: DAYS, days_off_save: true, ...results}});
+    f.click('Continue'); f.menu(english.pair.setup.hotwater); await ticks();
+    return f;
+}
+const pickMode = (f: any, value: string) => f.pick('smart-choice', value);
+const body = (f: any) => f.win.document.body.textContent as string;
+const heading = (f: any) => f.win.document.querySelector('#nibe-repair-setup .pair-hero-title, #nibe-pair-setup .pair-hero-title').textContent;
+const steps = (f: any) => { const bar = f.win.document.querySelector('.setup-steps'); return bar.hidden || bar.style.visibility === 'hidden' ? null : bar.textContent; };
+const sent = (f: any) => f.emitted.filter((e: any) => ['hotwater_household', 'hotwater_comfort', 'hotwater_legionella', 'solar_save', 'days_off_save', 'smart_choose'].includes(e.name));
+const button = (f: any, text: string) => [...f.win.document.querySelectorAll('button')].find((b: any) => (b.textContent || b.getAttribute('aria-label')) === text && !b.closest('[hidden]')) as any;
+
+test('hot water has no Simulated: Autopilot, Smart Price Adaption and Off, and a step indicator only for Autopilot', async () => {
+    const f = await hotwater();
+    assert.equal(heading(f), sm.row_smart);
+    assert.deepEqual([...f.win.document.querySelectorAll('input[name="smart-choice"]')].map((r: any) => r.value), ['autopilot', 'spa', 'off']);
+    assert.ok(!body(f).includes(sm.mode_simulated));
+    assert.equal(steps(f), null, 'Off is picked: no steps');
+    assert.equal(f.win.document.querySelector('.setup-steps').hidden, false, 'their room is kept: choosing Autopilot moves nothing');
+    assert.ok(button(f, sm.save));
+    pickMode(f, 'autopilot');
+    assert.equal(steps(f), sm.hw_step.replace('__n__', '1').replace('__total__', '5'));
+    assert.ok(button(f, 'Continue'));
+    pickMode(f, 'spa');
+    assert.equal(steps(f), null);
+    f.dom.window.close();
+});
+
+test('hot water without hourly prices: Autopilot is shown but cannot be chosen, unless it already runs', async () => {
+    const radio = (f: any) => f.win.document.querySelector('input[name="smart-choice"][value="autopilot"]');
+    const fixed = await hotwater({prices: false});
+    assert.equal(radio(fixed).disabled, true);
+    assert.ok(body(fixed).includes(english.autopilot.energy.no_prices));
+    assert.ok(!body(fixed).includes(sm.choose_on_desc_hotwater), 'the reason, in place of what it does');
+    assert.equal(fixed.win.document.querySelector('.setup-steps').hidden, true, 'no room kept for steps that cannot come');
+    fixed.dom.window.close();
+    for (const status of [{prices: true}, {}]) {
+        const f = await hotwater(status);
+        assert.equal(radio(f).disabled, false, 'also when Homey did not say');
+        f.dom.window.close();
+    }
+    const running = await hotwater({prices: false, mode: 'autopilot'});
+    assert.ok(!radio(running)?.disabled);
+    running.dom.window.close();
+});
+
+test('Homey\'s title bar gets the short name, the screen keeps the full one', async () => {
+    const f = await hotwater(), titles: string[] = [];
+    f.win.Homey.setTitle = (title: string) => titles.push(title);
+    pickMode(f, 'autopilot'); f.click('Continue'); f.click('Continue'); f.click('Continue'); f.click('Continue'); await ticks();
+    assert.equal(heading(f), 'Hot Water Setup');
+    assert.equal(titles.at(-1), 'Hot water');
+    assert.ok(titles.includes(sm.hw_row_tank), 'other screens keep their title');
+    f.dom.window.close();
+    // Every title a setup screen passes to the bar, or its short name there, in letters: 15 is about what fits.
+    const source = readFileSync('assets/pair/setup.js', 'utf8');
+    const short = new Map([...source.matchAll(/'(pair\.[\w.]+)': '(pair\.[\w.]+)',/g)].map((m) => [m[1], m[2]]));
+    const used = [...source.matchAll(/\b(?:clear|hwScreen|heatingScreen|confirmChange)\((?:leaving \? )?(a|t)\('(\w+)'\)/g)]
+        .map((m) => (m[1] === 'a' ? 'pair.setup.smart.' : 'pair.setup.') + m[2]);
+    assert.ok(short.size > 20 && used.length > 25);
+    for (const lang of ['en', 'sv', 'nl', 'de', 'no', 'da']) {
+        const strings = JSON.parse(readFileSync(`locales/${lang}.json`, 'utf8'));
+        const text = (key: string) => key.split('.').reduce((o: any, k) => o?.[k], strings);
+        for (const key of new Set([...short.keys(), ...used, 'pair.bar.detect', 'pair.bar.room_sensors'])) {
+            const shown = text(short.get(key) ?? key);
+            assert.ok(shown && shown.length <= 15, `${lang} ${key}: ${shown}`);
+        }
+        const full = [...short.keys()].map(text);
+        assert.equal(new Set(full).size, full.length, `${lang}: two titles alike could get each other's short name`);
+    }
+});
+
+test('Autopilot, first time: tank, household, comfort and Review, and Turn on Autopilot saves it all', async () => {
+    const f = await hotwater();
+    pickMode(f, 'autopilot'); f.click('Continue');
+    assert.equal(heading(f), sm.hw_row_tank);
+    assert.ok(steps(f)!.includes('2'));
+    f.click('Continue');
+    assert.equal(heading(f), sm.hw_household);
+    assert.ok(body(f).includes(sm.hw_household_learns));
+    const people = f.win.document.querySelector(`select[aria-label="${sm.hw_people}"]`);
+    people.value = '4'; people.dispatchEvent(new f.win.Event('change'));
+    const morning = f.win.document.querySelector(`select[aria-label="${sm.hw_morning}"]`).closest('.setup-row');
+    assert.equal(morning.hidden, false, 'Both: the morning shower is asked');
+    f.click(sm.hw_work_evening);
+    assert.equal(morning.hidden, true, 'Evenings: no morning shower to ask about');
+    f.click(sm.hw_busy_day_2); f.click(sm.hw_busy_day_4);
+    f.click(sm.hw_free_daytime);
+    const chips = [...f.win.document.querySelectorAll('.hwp-chip')] as any[];
+    assert.ok(chips.length === 12 && chips.every((c) => c.classList.contains('hy-nostyle')), 'Homey styles every button without it');
+    f.click('Continue');
+    assert.equal(heading(f), sm.hw_row_comfort);
+    f.pick('hw-comfort', 'comfort');
+    f.click('Continue'); await ticks();
+    assert.equal(heading(f), 'Hot Water Setup');
+    assert.equal(steps(f), sm.hw_step.replace('__n__', '5').replace('__total__', '5'));
+    assert.deepEqual(f.rows(), ['Smart mode|Autopilot', 'Tank|275 L', 'Hot water mode|Comfort', 'Household|4 people', 'Legionella|65 °C, every 14 days', 'Days off|Sat, Sun', 'Solar|No meter']);
+    assert.equal(f.emitted.some((e: any) => e.name === 'hotwater_household'), false, 'nothing saved before Turn on Autopilot');
+    f.click(sm.hw_turn_on); await ticks();
+    assert.deepEqual(sent(f).map((e: any) => e.name), ['hotwater_household', 'hotwater_comfort', 'hotwater_legionella', 'smart_choose']);
+    assert.equal(JSON.stringify(sent(f)[0].data), JSON.stringify({people: 4, morningHour: 7, freeDay: 'daytime', workShower: 'evening', busyEvenings: [2, 4]}));
+    same(sent(f)[1].data, {value: 'comfort'});
+    same(sent(f)[2].data, {c: 65, days: 14});
+    same(sent(f)[3].data, {value: 'autopilot', tank: {tankId: 'custom', litres: 275}}, 'the tank goes with it');
+    f.dom.window.close();
+});
+
+test('the hot water mode switches the example day; a first run starts on Balanced', async () => {
+    const f = await hotwater();
+    pickMode(f, 'autopilot'); f.click('Continue'); f.click('Continue'); f.click('Continue');
+    assert.equal(f.$('input[name="hw-comfort"]:checked').value, 'balanced');
+    for (const id of ['comfort', 'balanced', 'save']) assert.ok(body(f).includes(sm['hw_comfort_line_' + id]), id);
+    assert.deepEqual(f.captions(), [sm.hw_comfort_example]);
+    const marked = new Set<string>(), chart = f.$('.hw-chart');
+    for (const [id, heatings] of [['comfort', 2], ['balanced', 2], ['save', 1]] as const) {
+        f.pick('hw-comfort', id);
+        assert.equal(f.$$('.hw-chart-line').length, 3, 'every mode stays in view');
+        assert.equal(f.$$('.is-mode').length, 3, 'one line, dot and name are marked');
+        assert.equal(f.$('.hw-chart-name.is-mode').textContent, sm['range_' + id]);
+        assert.equal(f.$$('.hw-chart-band').length, heatings, `${id}: only its own heatings`);
+        assert.ok(chart.getAttribute('aria-label').includes(sm['hw_comfort_line_' + id]));
+        assert.equal(f.$$('.hw-chart-price.is-heated').length, 8);
+        assert.ok(f.$('.hw-chart-low'), 'the line for low');
+        marked.add(f.$('.hw-chart-line.is-mode').getAttribute('d'));
+    }
+    assert.equal(marked.size, 3, 'each keeps its own amount of hot water');
+    assert.equal(f.$('.hw-chart'), chart, 'the lines stay where they are');
+    f.dom.window.close();
+});
+
+test('the example day plays once, and picking another mode shows all of it', async () => {
+    const f = await hotwater();
+    pickMode(f, 'autopilot'); f.click('Continue'); f.click('Continue');
+    let frames: {id: number; cb: (t: number) => void}[] = [], id = 0, now = 0;
+    f.win.requestAnimationFrame = (cb: any) => { frames.push({id: ++id, cb}); return id; };
+    f.win.cancelAnimationFrame = (x: number) => { frames = frames.filter((q) => q.id !== x); };
+    const run = (ms: number) => {
+        const end = now + ms;
+        while (now < end) { now += 16; const due = frames; frames = []; due.forEach((q) => q.cb(now)); }
+    };
+    const seen = () => Number(f.$('.hw-chart svg').getAttribute('width')), line = () => f.$('.hw-chart-line.is-mode').getAttribute('d');
+    f.click('Continue');
+    const drawn = line();
+    run(2500);
+    const half = seen();
+    run(1000);
+    const later = seen();
+    assert.ok(later > half);
+    assert.equal(line(), drawn, 'what is drawn never moves');
+    f.pick('hw-comfort', 'save');
+    const whole = seen();
+    assert.ok(whole > later);
+    assert.ok(half > whole * 0.4 && half < whole * 0.6, `half way: ${half} of ${whole}`);
+    assert.equal(frames.length, 0, 'not played again');
+    f.dom.window.close();
+});
+
+test('Continue stays off until a tank is picked on the Autopilot path; Off allows no estimate', async () => {
+    const f = await hotwater({}, {}, {selection: {groups: {heating: true}}});
+    pickMode(f, 'autopilot'); f.click('Continue');
+    const none = () => f.$('input[name="tank"][value="none"]');
+    assert.equal(none().disabled, true); assert.equal(none().checked, false);
+    assert.ok(body(f).includes(sm.hw_tank_required));
+    const go = button(f, 'Continue');
+    assert.equal(go.disabled, true);
+    f.pick('tank', 'vpb200');
+    assert.equal(go.disabled, false);
+    // Off: the tank is optional, from the Tank row. Back dropped the pick.
+    f.click('Back'); f.click('Back'); await ticks();
+    f.menu(english.pair.setup.hotwater); await ticks();
+    pickMode(f, 'off'); f.click(sm.save); await ticks();
+    f.row('Tank');
+    assert.equal(none().disabled, false); assert.equal(none().checked, true);
+    assert.equal(steps(f), null);
+    f.dom.window.close();
+});
+
+test('Off and Smart Price Adaption show only Smart mode and Tank; the SPA note shows only while heating runs Autopilot', async () => {
+    let f = await hotwater({mode: 'spa', heatingAutopilot: true});
+    assert.equal(heading(f), 'Hot Water Setup');
+    assert.ok(body(f).includes(sm.hw_spa_note));
+    assert.deepEqual(f.rows(), ['Smart mode|Smart Price Adaption', 'Tank|275 L']);
+    f.dom.window.close();
+    f = await hotwater({mode: 'spa', heatingAutopilot: false});
+    f.row('Smart mode');
+    pickMode(f, 'off'); f.click(sm.save); await ticks();
+    assert.deepEqual(sent(f).map((e: any) => [e.name, e.data.value]), [['smart_choose', 'off']]);
+    assert.ok(!body(f).includes(sm.hw_spa_note));
+    let closed = false;
+    f.win.Homey.done = () => { closed = true; };
+    f.click(sm.done);
+    assert.ok(closed, 'no second save when only the planner changed');
+    f.dom.window.close();
+});
+
+test('Repair with Autopilot on opens on the settings; a change there saves at once, and Off says what came back', async () => {
+    const f = await hotwater({mode: 'autopilot', comfort: 'save', household: {people: 2, morningHour: 7, freeDay: 'evening'},
+        legionella: {c: 60, days: 21}}, {solar_scan: {...P1, live: true, forecast: true}});
+    await ticks();
+    assert.equal(heading(f), 'Hot Water Setup');
+    assert.deepEqual(f.rows(), ['Smart mode|Autopilot', 'Tank|275 L', 'Hot water mode|Savings', 'Household|2 people', 'Legionella|60 °C, every 21 days', 'Days off|Sat, Sun', 'Solar|Solar excess · Forecast']);
+    assert.deepEqual(f.captions(), [sm.group_autopilot, sm.group_home]);
+    // Hot water mode from its row saves now and returns.
+    f.row('Hot water mode');
+    assert.equal(steps(f), null, 'no steps from a row');
+    f.pick('hw-comfort', 'balanced'); f.click(sm.save); await ticks();
+    assert.deepEqual(sent(f).map((e: any) => [e.name, e.data.value]), [['hotwater_comfort', 'balanced']]);
+    assert.equal(heading(f), 'Hot Water Setup');
+    assert.ok(f.rows().includes('Hot water mode|Balanced'));
+    // Smart mode → Off requires a separate confirmation.
+    f.row('Smart mode');
+    pickMode(f, 'off'); f.click(english.pair.setup.review_changes);
+    assert.equal(sent(f).length, 1, 'no switch before confirmation');
+    f.click(sm.save); await ticks();
+    same(sent(f).at(-1).data, {value: 'off'});
+    assert.ok(body(f).includes(sm.hw_note_back));
+    f.dom.window.close();
+});
+
+test('Days off: from Hot Water Setup it saves at once, and Household asks only about working evenings', async () => {
+    const f = await hotwater({mode: 'autopilot', household: {people: 2, morningHour: 7, freeDay: 'evening', busyEvenings: [5]}});
+    await ticks();
+    f.row('Days off');
+    const on = () => f.$$('.hwp-chip.on').map((c: any) => c.textContent);
+    assert.deepEqual(f.$$('.hwp-chip').map((c: any) => c.textContent), ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
+    assert.deepEqual(on(), ['Sat', 'Sun']);
+    let opened = ''; f.win.Homey.popup = (url: string) => { opened = url; };
+    f.$('.setup-foot-link').click();
+    assert.ok(opened.endsWith('/flows.html#day-type'));
+    f.click('Fri'); f.click('Sat'); f.click(sm.save); await ticks();
+    same(sent(f), [{name: 'days_off_save', data: {days: [5, 0]}}]);
+    assert.ok(f.rows().includes('Days off|Fri, Sun'));
+    assert.ok(body(f).includes(sm.saved_now.replace('__name__', 'Days off')));
+    f.row('Household');
+    const busy = f.$$('.setup-row').find((r: any) => r.textContent.startsWith(sm.hw_busy));
+    assert.deepEqual([...busy.querySelectorAll('.hwp-chip')].map((c: any) => c.textContent), ['Mon', 'Tue', 'Wed', 'Thu', 'Sat']);
+    f.click(sm.save); await ticks();
+    same(sent(f).at(-1).data.busyEvenings, [5], 'the answer for a day now off is kept');
+    f.dom.window.close();
+});
+
+test('Days off: on the way to Turn on Autopilot a change waits for it', async () => {
+    const f = await hotwater();
+    pickMode(f, 'autopilot'); f.click('Continue'); f.click('Continue'); f.click('Continue'); f.click('Continue'); await ticks();
+    f.row('Days off'); f.click('Sat'); f.click('Sun'); f.click(sm.save); await ticks();
+    assert.ok(f.rows().includes('Days off|None'));
+    assert.equal(sent(f).length, 0);
+    f.click(sm.hw_turn_on); await ticks();
+    assert.deepEqual(sent(f).map((e: any) => e.name), ['hotwater_household', 'hotwater_comfort', 'hotwater_legionella', 'days_off_save', 'smart_choose']);
+    same(sent(f)[3].data, {days: []});
+    f.dom.window.close();
+});
+
+test('Days off: changed in Heating Setup while pairing, saved with Hot Water when Heating is left out', async () => {
+    const f = fixture('pair', 'hotwater', 0, undefined, {context: {pairSmart: true, heatingSmart: true}, results: {solar_scan: NO_SOLAR, days_off: DAYS,
+        smart_status: {mode: 'off', spa: false, autopilot: true, tank: true, household: null, comfort: null, legionella: null,
+            prices: true, indoor: 21, roomControl: 0, status: null, outdoorSensor: null, outdoorName: null, verified: true}}});
+    f.click('Device Setup (2)'); f.menu(english.pair.setup.hotwater); await ticks();
+    pickMode(f, 'autopilot'); f.click('Continue'); f.pick('tank', 'vpb200');
+    f.click('Continue'); f.click('Continue'); f.click('Continue'); await ticks();
+    f.click(sm.when_added); await ticks();
+    f.menu(english.pair.setup.heating); await ticks();
+    pickMode(f, 'autopilot');
+    for (let i = 0; i < 4; i++) { f.click('Continue'); await ticks(); }
+    f.$('.setup-shell input[type=checkbox]').click(); f.click('Check the heat pump'); await ticks(); f.click('Continue'); await ticks();
+    f.row('Days off'); f.click('Fri'); f.click(sm.save); await ticks();
+    assert.ok(f.rows().includes('Days off|Fri, Sat, Sun'));
+    f.click(sm.done); f.click('Back');
+    f.win.document.querySelector('#devices input[data-index="0"]').click();
+    f.click('Device Setup (1)'); await ticks();
+    if (button(f, sm.done)) f.click(sm.done);
+    if (button(f, 'Review setup')) f.click('Review setup');
+    await ticks();
+    assert.ok(body(f).includes('Home settingsDays offFri, Sat, Sun'));
+    assert.equal(f.emitted.some((e: any) => e.name === 'days_off_save'), false, 'not before Add');
+    f.click('Add to Homey (1)'); await ticks();
+    assert.deepEqual(f.created.map((d: any) => d.data.role), ['hotwater']);
+    same(f.emitted.filter((e: any) => e.name === 'days_off_save').map((e: any) => e.data), [{days: [5, 6, 0]}]);
+    f.dom.window.close();
+});
+
+test('Main Setup: the home settings after Select features, only while Autopilot runs', async () => {
+    const main = (home: boolean, days: any = DAYS) => fixture('repair', 'main', 0, undefined, {context: {home}, results: {days_off: days, days_off_save: true, solar_scan: {...P1, live: true, forecast: false},
+        preview_selection: {token: 'fixture', remove: [], add: []}}});
+    const f = main(true);
+    f.click('Continue'); await ticks();
+    assert.equal(heading(f), 'Main Setup');
+    assert.deepEqual(f.rows(), ['Days off|Sat, Sun', 'Solar|Solar excess']);
+    f.row('Days off'); f.click('Mon'); f.click(sm.save); await ticks();
+    assert.equal(heading(f), 'Main Setup');
+    assert.ok(f.rows().includes('Days off|Mon, Sat, Sun'));
+    let closed = false; f.win.Homey.done = () => { closed = true; };
+    f.click(sm.done);
+    assert.ok(closed, 'nothing else changed: no review');
+    f.dom.window.close();
+    const heatingOnly = main(true, {days: [6, 0], flow: false});
+    heatingOnly.click('Continue'); await ticks(); heatingOnly.row('Days off');
+    assert.equal(heatingOnly.$('.setup-foot-link'), null, 'no Set day type card to point at');
+    heatingOnly.dom.window.close();
+    const off = main(false);
+    off.click('Continue'); await ticks();
+    assert.equal(heading(off), english.pair.setup.review);
+    off.dom.window.close();
+});
+
+test('Solar without a meter says what it needs and, on a Homey with App Permissions, where to give access', async () => {
+    const note = english.pair.setup.access_meter;
+    for (const appPermissions of [true, false]) {
+        const f = await hotwater({}, {}, {appPermissions});
+        pickMode(f, 'autopilot'); f.click('Continue'); f.click('Continue'); f.click('Continue'); f.click('Continue'); await ticks();
+        f.row('Solar');
+        assert.ok(body(f).includes(sm.solar_needs));
+        assert.equal(body(f).includes(note), appPermissions);
+        assert.equal(f.$('input[name="solar-live"]'), null, 'nothing to switch on without a meter');
+        f.dom.window.close();
+    }
+    const failed = await hotwater({}, {solar_scan: null});
+    pickMode(failed, 'autopilot'); failed.click('Continue'); failed.click('Continue'); failed.click('Continue'); failed.click('Continue'); await ticks();
+    assert.ok(!failed.rows().some((r: string) => r.startsWith('Solar')), 'a failed read is not "No meter"');
+    failed.dom.window.close();
+});
+
+test('First start: solar where a meter is found, on for solar excess and off for the forecast; a change is kept until Turn on', async () => {
+    const f = await hotwater({}, {solar_scan: {...P1, meters: [...P1.meters, {id: 'b', name: 'Home', w: 300}]}});
+    pickMode(f, 'autopilot'); f.click('Continue'); f.click('Continue'); f.click('Continue'); f.click('Continue'); await ticks();
+    assert.ok(f.rows().includes('Solar|Solar excess'));
+    assert.deepEqual(f.captions(), [sm.group_autopilot, sm.group_home]);
+    // Several meters, a pick; Save returns without saving.
+    f.row('Solar');
+    assert.deepEqual(f.captions(), [sm.solar_meter]);
+    f.pick('solar-meter', 'b');
+    assert.ok(body(f).includes(sm.solar_intro), 'says it is shared');
+    f.click(sm.save); await ticks();
+    // Legionella: their own temperature and interval.
+    f.row('Legionella');
+    for (const [label, was, value] of [[sm.hw_legionella_temperature, '65', '68'], [sm.hw_legionella_interval, '14', '28']]) {
+        const list = f.$(`select[aria-label="${label}"]`);
+        assert.equal(list.value, was, 'the recommended one until changed');
+        list.value = value; list.dispatchEvent(new f.win.Event('change'));
+    }
+    f.click(sm.save); await ticks();
+    assert.equal(heading(f), 'Hot Water Setup');
+    assert.ok(f.rows().includes('Legionella|68 °C, every 28 days'));
+    assert.equal(sent(f).length, 0, 'nothing saved before Turn on Autopilot');
+    f.click(sm.hw_turn_on); await ticks();
+    assert.deepEqual(sent(f).map((e: any) => e.name), ['hotwater_household', 'hotwater_comfort', 'hotwater_legionella', 'solar_save', 'smart_choose']);
+    same(sent(f)[2].data, {c: 68, days: 28});
+    same(sent(f)[3].data, {live: true, forecast: false, meter: 'b'}, 'never answered: the default, saved');
+    f.dom.window.close();
+});
+
+test('First start: a tank size out of range cannot be kept', async () => {
+    const f = await hotwater();
+    pickMode(f, 'autopilot'); f.click('Continue'); f.click('Continue'); f.click('Continue'); f.click('Continue'); await ticks();
+    assert.equal(button(f, sm.hw_turn_on).disabled, false);
+    f.row('Tank');
+    const litres = f.$('.setup-row-field');
+    litres.value = '5'; litres.dispatchEvent(new f.win.Event('input'));
+    assert.equal(button(f, sm.save).disabled, true);
+    f.click('Back'); await ticks();
+    assert.ok(f.rows().includes('Tank|275 L'), 'Back restores the size');
+    assert.equal(button(f, sm.hw_turn_on).disabled, false);
+    f.dom.window.close();
+});
+
+test('a solar answer already given is kept, not saved again', async () => {
+    const f = await hotwater({}, {solar_scan: {...P1, live: false, forecast: false}});
+    pickMode(f, 'autopilot'); f.click('Continue'); f.click('Continue'); f.click('Continue'); f.click('Continue'); await ticks();
+    assert.ok(f.rows().includes('Solar|Off'));
+    f.click(sm.hw_turn_on); await ticks();
+    assert.equal(sent(f).some((e: any) => e.name === 'solar_save'), false);
+    f.dom.window.close();
+});
+
+test('Hot Water Setup warns when Small\'s start or stop is not where Autopilot sets it, only then', async () => {
+    const own = {startC: 42, stopC: 48};
+    const warning = (f: any) => f.$('.setup-warn')?.textContent as string | undefined;
+    for (const [small, shown] of [
+        [{startC: 40, stopC: 43, own, low: false}, true],
+        [{startC: 5, stopC: 8, own, low: true}, false],
+        [{...own, own: null, low: false}, false],
+        [{startC: null, stopC: 8, own, low: null}, false],
+    ] as [any, boolean][]) {
+        const f = await hotwater({mode: 'autopilot', comfort: 'balanced', small});
+        assert.equal(!!warning(f), shown, JSON.stringify(small));
+        if (shown) assert.ok(warning(f)!.includes(sm.hw_small) && warning(f)!.includes('Now 40 °C and 43 °C'), warning(f));
+        f.dom.window.close();
+    }
+});
+
+test('both setups say Autopilot manages settings, with a link to the help section, while it runs or is about to', async () => {
+    const page = '/smart-mode.html#autopilot-settings';
+    const link = (f: any) => [...f.dom.window.document.querySelectorAll('.setup-foot-link')].find((l: any) => l.href.endsWith(page)) as any;
+    assert.ok(readFileSync('help/smart-mode.html', 'utf8').includes('id="autopilot-settings"'));
+    const on = await hotwater({mode: 'autopilot', comfort: 'balanced'});
+    let opened = ''; on.win.Homey.popup = (url: string) => { opened = url; };
+    assert.ok(link(on).parentElement.textContent.startsWith(sm.managed));
+    link(on).click();
+    assert.ok(opened.endsWith(page));
+    on.dom.window.close();
+    const off = await hotwater();
+    assert.equal(link(off), undefined, 'not with Autopilot off');
+    pickMode(off, 'autopilot'); for (let i = 0; i < 4; i++) off.click('Continue');
+    await ticks();
+    assert.ok(link(off), 'before Turn on Autopilot');
+    off.dom.window.close();
+});
+
+test('pairing: hot water on Autopilot is kept for the new device, with its answers', async () => {
+    const f = fixture('pair', 'hotwater', 0, undefined, {context: {pairSmart: true},
+        results: {smart_status: {role: 'hotwater', mode: 'off', spa: false, spaOn: false, autopilot: true, tank: true, household: null,
+            comfort: null, legionella: null}, solar_scan: P1}});
+    f.click('Device Setup (2)'); f.menu(english.pair.setup.hotwater); await ticks();
+    pickMode(f, 'autopilot'); f.click('Continue');
+    f.pick('tank', 'vpb200');
+    f.click('Continue'); f.click('Continue'); f.click('Continue'); await ticks();
+    assert.ok(f.rows().includes('Tank|VPB 200 · 175 L'));
+    f.click(sm.when_added); await ticks();
+    assert.equal(heading(f), 'Device Setup', 'back to the devices: the settings were just on screen');
+    assert.equal(f.emitted.some((e: any) => ['hotwater_household', 'smart_choose', 'hotwater_comfort'].includes(e.name)), false, 'pairing keeps them for the device');
+    f.menu(english.pair.setup.heating); f.click('Save setup'); f.click('Review setup');
+    assert.equal(f.emitted.some(e => e.name === 'solar_save'), false, 'no shared changes before Add');
+    await tick(); f.click('Add to Homey (2)'); await ticks();
+    assert.equal(f.emitted.filter(e => e.name === 'solar_save').length, 1);
+    const device = f.created.find((d: any) => d.data.role === 'hotwater');
+    assert.equal(device.store.pairedSmartMode.mode, 'autopilot');
+    assert.equal(device.store.autopilotHotwaterComfort, 'balanced');
+    same(device.store.autopilotLegionella, {c: 65, days: 14});
+    assert.equal(device.store.autopilotHotwaterHousehold.people, 2);
+    assert.equal(device.store.selection.hotwater.tankId, 'vpb200');
+    assert.equal('autopilotReserve' in device.store, false);
+    f.dom.window.close();
+});
+
+test('Autopilot with Homey sensors sent as BT50: the same sensors, only read, and no BT50 steps', async () => {
+    const s = english.pair.setup;
+    const f = fixture('repair', 'heating', 0, undefined, {
+        context: {smart: true, indoorSensors: {sensors: [{deviceId: 'sensor1', capabilityId: 'measure_temperature'}], state: 'active'}},
+        results: {smart_status: {role: 'heating', mode: 'autopilot', spa: true, spaOn: false, autopilot: true, verified: true, roomControl: 0,
+            indoor: 21.3, prices: true, status: null, outdoorSensor: null, outdoorName: null}, read_indoor: {value: 21}}});
+    f.click('Continue'); f.menu(english.pair.setup.heating); await tick();
+    assert.ok(f.$('.setup-foot-link').href.endsWith('/smart-mode.html#autopilot-settings'));
+    assert.ok(f.rows().includes('Indoor|1 Homey sensor'));
+    f.row('Indoor'); await tick();
+    assert.deepEqual(f.rows().slice(2), ['Sensor 1|20.1 °C', 'Choose sensors|']);
+    f.click(s.smart.save); await tick(); await tick();
+    const after = f.win.document.body.textContent;
+    assert.ok(!after.includes(s.enable_title) && !after.includes(s.control_title), 'no BT50 steps on the Autopilot path');
+    assert.equal(f.emitted.find((e) => e.name === 'read_indoor')?.data?.sensors?.[0]?.deviceId, 'sensor1');
+    assert.equal(f.emitted.some((e) => e.name === 'activate_indoor'), false);
+    f.dom.window.close();
+});
+
+test('First days, after Autopilot starts, shows text and never a string\'s key', async () => {
+    const status = {role: 'heating', mode: 'off', spa: true, spaOn: false, autopilot: true, verified: false, roomControl: 0, indoor: 21.3,
+        prices: true, range: 'balanced', target: 22, ranges: {comfort: {band: 0.5}, balanced: {band: 1.5}, save: {band: 1.5}}};
+    const results: any = {smart_status: status, heating_range: true, heating_curve: {applied: null}, heating_curve_preview: null, activate_autopilot: {fed: 4.2}};
+    const f = fixture('repair', 'heating', 0, undefined, {context: {smart: true}, results});
+    const emit = f.win.Homey.emit;
+    f.win.Homey.emit = (name: string, ...rest: any[]) => {
+        if (name === 'activate_autopilot') results.smart_status = {...status, mode: 'autopilot', verified: true};
+        return emit(name, ...rest);
+    };
+    f.click('Continue'); f.menu(english.pair.setup.heating); await ticks();
+    f.pick('smart-choice', 'autopilot');
+    for (let i = 0; i < 6 && !f.$('.setup-shell input[type="checkbox"]'); i++) { f.click('Continue'); await ticks(); }
+    f.$('.setup-shell input[type="checkbox"]').click();
+    f.$('.setup-shell .homey-button-primary-full').click(); await ticks(8);
+    f.click(sm.exp_title);
+    assert.equal(f.title(), sm.exp_title);
+    assert.deepEqual(f.$$('.setup-tile').map((n) => n.textContent), [sm.ctl_thermostat, sm.ctl_range, sm.ctl_away, sm.ctl_off]);
+    assert.doesNotMatch(f.$('.setup-shell').textContent, /pair\.setup/);
+    f.dom.window.close();
+});
+
+test('the Heating curve step\'s strings exist in all six languages, with the same keys in each', () => {
+    const js = readFileSync('assets/pair/setup.js', 'utf8');
+    const step = js.slice(js.indexOf('function curveStep('), js.indexOf('function pumpStep('));
+    const used = new Set([...step.matchAll(/'((?:curve_|saved_curve|hw_and|decimal)[a-z_]*)'/g)].map((m) => m[1]));
+    for (const key of ['curve_rec_label', 'curve_fact_step_at', 'curve_undo', 'hw_and']) assert.ok(used.has(key), key);
+    const smart = (lang: string) => JSON.parse(readFileSync(`locales/${lang}.json`, 'utf8')).pair.setup.smart;
+    const curveKeys = (o: any) => Object.keys(o).filter((k) => k.startsWith('curve_')).sort();
+    for (const lang of ['en', 'sv', 'nl', 'de', 'no', 'da']) {
+        const strings = smart(lang);
+        assert.deepEqual([...used].filter((k) => typeof strings[k] !== 'string' || !strings[k]), [], `${lang} is missing curve step strings`);
+        assert.deepEqual(curveKeys(strings), curveKeys(smart('en')), `${lang} curve keys`);
+    }
+    // Keys the step no longer uses are gone.
+    for (const dead of ['curve_fact_now', 'curve_fact_holds']) assert.equal(smart('en')[dead], undefined, dead);
+});
+
+const EXPENSIVE = {dynamic: true, unit: 'kr', step: 0.1, limit: 3, target: 20, costs: true, title: '1–6 December',
+    days: [2.5, 2.6, 3.2, 5.03, 3, 2.8].map((average, k) => ({label: `${k + 1} Dec`, average})),
+    example: {from: 1, title: '2–5 December', prices: [2.6, 3.2, 5.03, 3].map((p) => new Array(24).fill(p))}};
+const wait = (ms: number) => new Promise((r) => { setTimeout(r, ms); });
+const savings = (expensive: any = {}, status: any = {}, estimate: any = {mean: 21.5, saving: '105 kr (4.7%)', balanced: '72 kr (3.2%)'}) =>
+    fixture('repair', 'heating', 0, undefined, {context: {smart: true}, results: {
+        smart_status: {role: 'heating', mode: 'autopilot', spa: true, autopilot: true, verified: true, roomControl: 0, indoor: 21.3, prices: true,
+            range: 'balanced', target: 22, ranges: {comfort: {band: 0.5}, balanced: {band: 1.5}, save: {band: 1.5}}, ...status},
+        expensive_prices: {...EXPENSIVE, ...expensive}, expensive_estimate: estimate,
+        expensive_example: estimate && {indoor: new Array(96).fill(21)}}});
+
+test('Prioritize savings asks for a price limit and a target temperature, and saves them with the range', async () => {
+    const f = savings();
+    f.click('Continue'); await ticks(); await ticks();
+    f.row('Heating mode');
+    assert.equal(f.emitted.some((e) => e.name === 'expensive_prices'), false, 'asked for only with Prioritize savings');
+    f.pick('ap-range', 'save'); await ticks(); await wait(170);
+    assert.deepEqual(f.captions().slice(-3), ['Expensive days', 'Example, 2–5 December', 'Estimate, 1–6 December']);
+    for (const row of ['Savings|18.5–23.5 °C', 'Days above price limit|3 of 6', 'Average indoor temperature|21.5 °C', 'Estimated saving|105 kr (4.7%)'])
+        assert.ok(f.rows().includes(row), row);
+    const input = f.$('.setup-limit input');
+    const [minus, plus] = f.$$('.setup-limit button');
+    minus.click(); assert.equal(input.value, '2.90');
+    const type = (v: string) => { input.value = v; input.dispatchEvent(new f.win.Event('blur')); return input.value; };
+    assert.equal(type('2,97'), '2.97');
+    plus.click(); assert.equal(input.value, '3.00', 'to the next even step');
+    assert.equal(type('none'), '3.00');
+    assert.equal(type(''), '3.00');
+    type('3,1');
+    assert.ok(f.rows().includes('Days above price limit|2 of 6'));
+    const target = f.$('.setup-shell select'); target.value = '19'; target.dispatchEvent(new f.win.Event('change'));
+    assert.ok(f.rows().includes('Savings|17.5–23.5 °C'));
+    f.click(sm.save); await ticks();
+    assert.deepEqual(JSON.parse(JSON.stringify(f.emitted.filter((e) => e.name === 'heating_range').map((e) => e.data))), [{value: 'save', expensive: {limit: 3.1, target: 19}}]);
+    assert.ok(f.rows().includes('Heating mode|Savings · 17.5–23.5 °C'));
+    f.dom.window.close();
+});
+
+test('the price limit chart moves to the new limit, lets a move finish, and takes a limit left and picked again', async () => {
+    const f = savings({}, {range: 'save'});
+    f.click('Continue'); await ticks(); await ticks();
+    f.row('Heating mode'); await ticks(); await wait(170);
+    let frames: {id: number; cb: (t: number) => void}[] = [], id = 0, now = 0;
+    f.win.requestAnimationFrame = (cb: any) => { frames.push({id: ++id, cb}); return id; };
+    f.win.cancelAnimationFrame = (x: number) => { frames = frames.filter((q) => q.id !== x); };
+    const run = (ms: number) => {
+        const end = now + ms;
+        while (now < end) { now += 16; const due = frames; frames = []; due.forEach((q) => q.cb(now)); }
+    };
+    const line = () => Number(f.$('.setup-days-limit').getAttribute('y1'));
+    const [minus, plus] = f.$$('.setup-limit button'), before = line();
+    plus.click(); run(250);
+    const half = line();
+    assert.ok(half < before, 'on its way');
+    await wait(170); await ticks(); // the estimate arrives and draws again
+    run(280);
+    const there = line();
+    assert.ok(there < half);
+    assert.equal(frames.length, 0, 'done in the time of one move');
+    minus.click(); plus.click(); minus.click(); run(600);
+    assert.equal(line(), before);
+    f.dom.window.close();
+});
+
+test('Expensive days says when fees are missing and when no day reached the limit, and shows no estimate without one', async () => {
+    const f = savings({costs: false, limit: 9}, {range: 'save'}, null);
+    f.click('Continue'); await ticks(); await ticks();
+    f.row('Heating mode'); await ticks(); await wait(170);
+    const text = f.$('.setup-shell').textContent;
+    for (const key of ['expensive_limit_spot', 'expensive_no_costs', 'expensive_none']) assert.ok(text.includes(sm[key]), key);
+    assert.ok(!f.$$('.setup-chart-legend').some((n) => n.textContent.includes(sm.expensive_key_indoor)));
+    assert.equal(f.$$('.setup-row[hidden]').length, 2, 'no indoor or saving figure');
+    assert.equal(f.captions().at(-1), '1–6 December', 'nothing called an estimate');
+    f.dom.window.close();
+});
+
+test('Heating Repair saves only the range and previews a curve adjustment before applying it', async () => {
+    const f = fixture('repair', 'heating', 0, undefined, {
+        context: {smart: true},
+        results: {smart_status: {role: 'heating', mode: 'autopilot', spa: true, autopilot: true, verified: true, roomControl: 0,
+            indoor: 21.3, prices: true, range: 'balanced', target: 21, ranges: {comfort: {band: 0.5}, balanced: {band: 1.5}}},
+        heating_curve_status: {wait: {days: 4, needed: 7}}, heating_curve_preview: {from: 3, to: 7}}});
+    f.click('Continue'); await ticks(); await ticks();
+    f.row('Heating mode');
+    assert.deepEqual(f.rows(), ['Comfort|20.5–21.5 °C', 'Balanced|19.5–22.5 °C', 'Savings|']);
+    f.pick('ap-range', 'comfort');
+    f.click(sm.save); await ticks();
+    assert.equal(f.emitted.filter(e => e.name === 'heating_range').length, 1);
+    assert.ok(f.rows().includes('Heating mode|Comfort · 20.5–21.5 °C'));
+    f.row('Heating curve'); await ticks();
+    assert.ok(f.rows().includes('Next recommendation|In 3 days'));
+    f.row(sm.curve_based_on);
+    assert.ok(body(f).includes(sm.curve_fact_history));
+    f.click('Back');
+    assert.equal(button(f, sm.save).disabled, false);
+    f.pick('ap-curve', 'auto');
+    f.click(sm.save); await ticks();
+    assert.ok(body(f).includes(sm.saved_curve.replace('__from__', '+3').replace('__to__', '+7')));
+    assert.equal(f.emitted.some(e => e.name === 'heating_curve'), false);
+    f.click(sm.save); await ticks();
+    assert.equal(f.emitted.filter(e => e.name === 'heating_curve').length, 1);
+    assert.equal(f.emitted.some(e => e.name === 'selection_done'), false);
+    f.dom.window.close();
+});
+
+test('With Autopilot on: Smart mode, Autopilot, then the temperature sensors', async () => {
+    const s = english.pair.setup;
+    const f = fixture('repair', 'heating', 0, undefined, {
+        context: {smart: true},
+        results: {smart_status: {role: 'heating', mode: 'autopilot', spa: false, spaOn: false, autopilot: true, verified: true, roomControl: 0,
+            indoor: 21.3, prices: true, status: null, outdoorSensor: null, outdoorName: null, range: 'comfort'},
+        heating_curve_status: null}});
+    f.click('Continue'); await ticks(); await ticks();
+    assert.deepEqual(f.captions(), [s.smart.group_autopilot, s.smart.group_sensors]);
+    assert.deepEqual(f.rows().map((r) => r.split('|')[0]), ['Smart mode', 'Heating mode', 'Home', 'Heating curve', 'Indoor', 'Outdoor']);
+    for (const lang of ['en', 'sv', 'nl', 'de', 'no', 'da']) {
+        const smart = JSON.parse(readFileSync(`locales/${lang}.json`, 'utf8')).pair.setup.smart;
+        assert.ok(smart.group_sensors && smart.group_autopilot, lang);
+    }
+    f.dom.window.close();
+});
+
+test('The home questions: a step of the first start, none required, and a row that saves at once', async () => {
+    const status = {role: 'heating', mode: 'off', spa: true, spaOn: false, autopilot: true, verified: false, roomControl: 0, indoor: 21.3,
+        prices: true, range: 'balanced', target: 22, home: null, ranges: {comfort: {band: 0.5}, balanced: {band: 1.5}, save: {band: 1.5}}};
+    const results: any = {smart_status: status, heating_range: true, heating_home: true, heating_curve: {applied: null}, heating_curve_preview: null,
+        heating_curve_status: null, activate_autopilot: {fed: 4.2}};
+    const f = fixture('repair', 'heating', 0, undefined, {context: {smart: true}, results});
+    const emit = f.win.Homey.emit;
+    f.win.Homey.emit = (name: string, data: any, ...rest: any[]) => {
+        if (name === 'heating_home') results.smart_status = {...results.smart_status, home: data};
+        if (name === 'activate_autopilot') results.smart_status = {...results.smart_status, mode: 'autopilot', verified: true};
+        return emit(name, data, ...rest);
+    };
+    const saved = () => f.emitted.filter((e) => e.name === 'heating_home').map((e) => e.data);
+    const chosen = () => f.$$('[aria-pressed=true]').map((n) => n.textContent);
+    f.click('Continue'); f.menu(english.pair.setup.heating); await ticks();
+    f.pick('smart-choice', 'autopilot'); f.click('Continue'); await ticks();
+    assert.equal(f.title(), sm.home_title);
+    assert.match(body(f), /Step 2 of 5/);
+    assert.deepEqual(chosen(), [], 'nothing chosen for the owner');
+    f.click(sm.home_heat_underfloor); f.click(sm.home_heat_radiators); f.click(sm.home_fire_often); f.click(sm.home_fire_often);
+    assert.deepEqual(chosen(), ['Radiators'], 'one per question, and a second tap clears it');
+    f.click('Continue'); await ticks();
+    assert.equal(f.title(), sm.range_title);
+    f.click('Back'); await ticks();
+    assert.deepEqual(chosen(), ['Radiators'], 'kept when going back');
+    for (let i = 0; i < 3; i++) { f.click('Continue'); await ticks(); }
+    assert.ok(f.rows().includes('Home|Radiators'));
+    same(saved(), []);
+    f.$('.setup-shell input[type="checkbox"]').click();
+    f.$('.setup-shell .homey-button-primary-full').click(); await ticks(8);
+    same(saved(), [{heat: 'radiators'}]);
+    f.dom.window.close();
+
+    const g = fixture('repair', 'heating', 0, undefined, {context: {smart: true}, results: {...results,
+        smart_status: {...status, mode: 'autopilot', verified: true, home: {area: '150_199'}}}});
+    g.click('Continue'); await ticks(); await ticks();
+    assert.ok(g.rows().includes('Home|150–199 m²'));
+    g.row('Home'); g.click(sm.home_built_1980_1999); g.click(sm.save); await ticks();
+    same(g.emitted.filter((e) => e.name === 'heating_home').map((e) => e.data), [{area: '150_199', built: '1980_1999'}]);
+    assert.ok(g.rows().includes('Home|1980–99'));
+    g.dom.window.close();
+});
+
+test('Heating setup shares Solar with hot water: under Home settings, saved at once', async () => {
+    const s = english.pair.setup;
+    const f = fixture('repair', 'heating', 0, undefined, {
+        context: {smart: true},
+        results: {smart_status: {role: 'heating', mode: 'autopilot', spa: false, spaOn: false, autopilot: true, verified: true, roomControl: 0,
+            indoor: 21.3, prices: true, status: null, outdoorSensor: null, outdoorName: null, range: 'comfort'},
+        heating_curve_status: null, solar_scan: {...P1, live: true, forecast: false, functions: ['hotwater', 'heating']}}});
+    f.click('Continue'); await ticks(); await ticks();
+    assert.deepEqual(f.captions(), [s.smart.group_autopilot, s.smart.group_sensors, s.smart.group_home]);
+    f.row('Solar'); await tick();
+    assert.ok(body(f).includes(s.smart.solar_intro));
+    // Solar saves at once.
+    f.click(sm.save); await tick(); await tick();
+    assert.ok(f.emitted.some((e: any) => e.name === 'solar_save' && e.data.live === true && e.data.forecast === false));
+    f.dom.window.close();
+});
+
+test('With Autopilot off only Smart mode and the indoor sensor are left', async () => {
+    const s = english.pair.setup;
+    const f = fixture('repair', 'heating', 0, undefined, {
+        // Homey sensors in use, so Repair opens on the summary with Autopilot off.
+        context: {smart: true, indoorSensors: {sensors: [{deviceId: 'sensor1', capabilityId: 'measure_temperature'}], state: 'active'}},
+        results: {smart_status: {role: 'heating', mode: 'off', spa: false, spaOn: false, autopilot: true, verified: true, roomControl: 0,
+            indoor: 21.3, prices: true, status: null, outdoorSensor: null, outdoorName: null, }}});
+    f.click('Continue'); await tick(); await tick(); f.menu(english.pair.setup.heating); await tick();
+    assert.deepEqual(f.rows(), ['Smart mode|Off', 'Indoor|1 Homey sensor']);
+    f.dom.window.close();
 });
 
 test('skipping detection pairs each device with everything its role carries', () => {
@@ -607,13 +1307,13 @@ test('failed context lookup has a retry and cannot change consent or add anythin
     assert.equal(f.created.length, 0);
 });
 
-test('Select features shows access, and missing data, and keeps a mixed feature mixed', t => {
+test('Select features shows access, missing data and what Autopilot disables, and keeps a mixed feature mixed', t => {
     const f = fixture('repair', 'pool', 0, undefined, undefined, {
         get_context: {role: 'pool', installed: ['spa'], groups: [
             {id: 'empty', name: 'Empty', registers: [{name: 'gone', title: 'Gone', description: 'Never read'}]},
             {id: 'pool', name: 'Pool', registers: [
                 {name: 'read', title: 'Circulation', description: 'Circulation'},
-                {name: 'spa', title: 'SPA', description: 'SPA for pool.', adjustable: true},
+                {name: 'spa', title: 'SPA', description: 'SPA for pool.', adjustable: true, autopilotDisables: true},
                 {name: 'reset', title: 'Reset', description: 'Resets', adjustable: true, writeOnly: true}]}]},
         get_detection: {unsupported: ['gone', 'read'], choices: {}, recommendations: {
             empty: {recommended: false, evidence: 'none'}, pool: {recommended: true, evidence: 'plausible'}}}});
@@ -623,7 +1323,7 @@ test('Select features shows access, and missing data, and keeps a mixed feature 
     const descriptions = (name: string) => Array.from(row(name).querySelectorAll('.register-desc'), (n: any) => n.textContent);
     assert.deepEqual(['read', 'spa', 'reset'].map((n) => row(n).querySelector('.access').textContent), ['R', 'R/W', 'W']);
     assert.deepEqual(descriptions('read'), ['No data from your heat pump'], 'a description equal to the title is not repeated');
-    assert.deepEqual(descriptions('spa'), ['SPA for pool']);
+    assert.deepEqual(descriptions('spa'), ['SPA for pool. Automatically disabled with Autopilot']);
     // Features without data come last, under one caption instead of a note on every reading.
     assert.deepEqual(Array.from(doc.querySelector('#groups').children, (n: any) => n.className),
         ['feature-group', 'feature-caption', 'feature-group']);
@@ -635,6 +1335,17 @@ test('Select features shows access, and missing data, and keeps a mixed feature 
     pool.click();
     assert.equal(pool.indeterminate, true, 'a round trip brings the exceptions back');
     assert.equal(doc.querySelector('[data-register="read"]').checked, false);
+});
+
+test('Select features marks SPA only on the devices Autopilot can run', () => {
+    const driver = new DriverClass();
+    Object.assign(driver, {profile: sProfile, homey: {__: (key: string) => key, i18n: {getLanguage: () => 'en'}}});
+    const marked = (role: string) => driver.groupInfo(role).flatMap((g: any) => g.registers)
+        .filter((r: any) => r.autopilotDisables).map((r: any) => r.name).sort();
+    // The level has no row of its own: it follows the switch's.
+    assert.deepEqual(marked('heating'), sProfile.spaSwitches!.controls.heating!.filter((name) => !sProfile.pickerPrimary[name]).sort());
+    assert.deepEqual(marked('hotwater'), [...sProfile.spaSwitches!.controls.hotwater!].sort());
+    assert.deepEqual([...marked('pool'), ...marked('cooling')], []);
 });
 
 test('Heating labels register 116 independently of the selected thermostat zone', async t => {
@@ -677,6 +1388,203 @@ test('a partially added room sensor is complete and only the remaining sensor is
     assert.equal(action().textContent, 'Retry 1 sensor');
     action().click(); await settle();
     assert.deepEqual(attempts, ['one', 'two', 'two']);
+});
+
+test('S-series pairing opens with the intro: five pages, Skip on all but the last, both lead to the software step', () => {
+    const compose = JSON.parse(readFileSync('drivers/nibe_s/driver.compose.json', 'utf8'));
+    assert.deepEqual(compose.pair.map((v: any) => v.id).slice(0, 2), ['intro', 'firmware']);
+    const open = () => {
+        const dom = new JSDOM(readFileSync('drivers/nibe_s/pair/intro.html', 'utf8'), {runScripts: 'outside-only'});
+        const win: any = dom.window; const visits: string[] = [];
+        win.Homey = {__: (key: string) => key.split('.').reduce((o: any, k: string) => o?.[k], english) ?? 'MISSING ' + key,
+            setTitle() {}, emit() {}, showView: (view: string) => visits.push(view)};
+        for (const file of ['language', 'setup', 'intro']) win.eval(readFileSync('assets/pair/' + file + '.js', 'utf8'));
+        return {win, visits, next: win.document.getElementById('intro-next'), skip: win.document.getElementById('intro-skip')};
+    };
+    const f = open(); const seen: string[] = [];
+    for (let i = 0; i < 5; i++) {
+        seen.push(f.win.document.querySelector('.intro-text h2').textContent);
+        assert.doesNotMatch(f.win.document.body.textContent, /MISSING|__|undefined|NaN/);
+        assert.equal(f.skip.style.visibility, i === 4 ? 'hidden' : '');
+        assert.deepEqual(f.visits, []);
+        f.next.click();
+    }
+    assert.deepEqual(seen, ['Separate devices', 'Dashboard widgets', 'Energy per device', 'Flows', 'Autopilot']);
+    assert.deepEqual(f.visits, ['firmware']);
+    const skipped = open(); skipped.skip.click();
+    assert.deepEqual(skipped.visits, ['firmware']);
+
+    // A swipe turns the page and stops at the first one.
+    const g = open(); const area = g.win.document.getElementById('intro');
+    const swipe = (x: number) => {
+        const touch = (type: string, field: string, at: number) =>
+            area.dispatchEvent(Object.assign(new g.win.Event(type), {[field]: [{clientX: at, clientY: 0}]}));
+        touch('touchstart', 'touches', 200); touch('touchend', 'changedTouches', 200 + x);
+    };
+    const heading = () => g.win.document.querySelector('.intro-text h2').textContent;
+    swipe(-20); assert.equal(heading(), 'Separate devices');
+    swipe(-120); assert.equal(heading(), 'Dashboard widgets');
+    swipe(120); swipe(120); assert.equal(heading(), 'Separate devices');
+});
+
+test('the intro names devices and Flow cards as the app does, in every language', () => {
+    const flow = JSON.parse(readFileSync('drivers/nibe_s/driver.flow.compose.json', 'utf8'));
+    const card = (cards: any[], id: string) => cards.find((c: any) => c.id === id);
+    const keys = Object.keys(english.pair.intro);
+    for (const lang of ['en', 'sv', 'de', 'nl', 'no', 'da']) {
+        const intro = JSON.parse(readFileSync(`locales/${lang}.json`, 'utf8')).pair.intro;
+        assert.deepEqual(Object.keys(intro), keys);
+        for (const [role, names] of Object.entries(roleNames))
+            assert.equal(intro['device_' + role].toLowerCase(), names[lang].replace('Nibe ', '').toLowerCase());
+        assert.equal(intro.flow_low, card(flow.triggers, 'hotwater_volume_dropped_below').titleFormatted[lang].replace('[[litres]]', '__litres__'));
+        assert.equal(intro.flow_more, card(flow.actions, 'boolean_NIBE.h697_more_hotwater.onoff').title[lang]);
+    }
+});
+
+// Homey keeps every view it has shown in the document, hidden, so a lookup by id finds the earliest one.
+test('each pairing and repair page finds its own buttons while the earlier pages are still in the document', () => {
+    for (const driver of ['nibe_s', 'nibe_f', 'nibe_s_sensor']) {
+        const compose = JSON.parse(readFileSync(`drivers/${driver}/driver.compose.json`, 'utf8'));
+        for (const kind of ['pair', 'repair']) {
+            const seen = new Map<string, string>();
+            for (const {id: view} of compose[kind] ?? [])
+                for (const [, id] of readFileSync(`drivers/${driver}/${kind}/${view}.html`, 'utf8').matchAll(/\bid="([^"]+)"/g)) {
+                    assert.equal(seen.get(id), undefined, `${driver} ${kind}: #${id} is in both ${seen.get(id)} and ${view}`);
+                    seen.set(id, view);
+                }
+        }
+    }
+});
+
+test('the button stays at the bottom of the page on screen, not of one shown before it', () => {
+    const dom = new JSDOM('<body style="margin:0"><div class="hy-view"><button class="homey-button-primary-full" id="old"></button></div>'
+        + '<div class="hy-view visible"><button class="homey-button-primary-full" id="new"></button></div>', {runScripts: 'outside-only'});
+    const win: any = dom.window;
+    let frames: (() => void)[] = [];
+    win.requestAnimationFrame = (run: () => void) => frames.push(run);
+    Object.defineProperty(win.HTMLElement.prototype, 'offsetParent', {get() { return win.document.body; }});
+    win.Element.prototype.getBoundingClientRect = () => ({top: 52, bottom: 100});
+    const pin = readFileSync('assets/pair/pin.js', 'utf8');
+    win.eval(pin); win.eval(pin); // each view loads it again
+    assert.equal(frames.length, 1, 'one copy does the work');
+    frames.splice(0).forEach(run => run());
+    assert.equal(win.document.getElementById('old').style.marginTop, '');
+    assert.equal(win.document.getElementById('new').style.marginTop, win.innerHeight - 100 + 'px');
+    win.close();
+});
+
+test('the button gives its space back when a section on the page opens, also on a scrolled page', async () => {
+    const dom = new JSDOM('<body style="margin:0"><div class="hy-view visible"><details><summary></summary></details>'
+        + '<button class="homey-button-primary-full"></button></div>', {runScripts: 'outside-only'});
+    const win: any = dom.window, doc = win.document;
+    let frames: (() => void)[] = [];
+    win.requestAnimationFrame = (run: () => void) => frames.push(run);
+    const view = doc.querySelector('.hy-view'), button = doc.querySelector('button'), details = doc.querySelector('details');
+    Object.defineProperty(win.HTMLElement.prototype, 'offsetParent', {get() { return doc.body; }});
+    // The section is 200 px tall when open; the button follows it, 100 px down without its margin.
+    win.Element.prototype.getBoundingClientRect = () => {
+        const bottom = 100 + (details.open ? 200 : 0) + (parseFloat(button.style.marginTop) || 0) - view.scrollTop;
+        return {top: bottom - 48, bottom};
+    };
+    const draw = async () => { await ticks(); frames.splice(0).forEach(run => run()); };
+    win.eval(readFileSync('assets/pair/pin.js', 'utf8'));
+    await draw();
+    assert.equal(button.style.marginTop, win.innerHeight - 100 + 'px');
+    details.open = true;
+    await draw();
+    assert.equal(button.style.marginTop, win.innerHeight - 300 + 'px');
+    view.scrollTop = 50; view.className += ' moved';
+    await draw();
+    assert.equal(button.style.marginTop, win.innerHeight - 300 + 'px');
+    details.open = false;
+    await draw();
+    assert.equal(button.style.marginTop, win.innerHeight - 100 + 'px');
+    win.close();
+});
+
+test('S-series offers the optional backup before discovery, F-series goes straight to the gateway', () => {
+    for (const series of ['s','f']) {
+        const pages = series === 's' ? ['firmware','backup'] : ['firmware'];
+        const visits: string[] = [];
+        for (const page of pages) {
+            const dom = new JSDOM(readFileSync('drivers/nibe_' + series + '/pair/' + page + '.html', 'utf8'),
+                {runScripts: 'outside-only'});
+            const win = dom.window;
+            win.Homey = {__: (key: string) => key, setTitle() {}, emit() {}, showView: (next: string) => visits.push(next)};
+            win.eval(readFileSync('assets/pair/' + page + '.js', 'utf8'));
+            win.document.getElementById(page + '-continue')!.click();
+            if (page === 'backup') win.document.getElementById('backup-skip')!.click();
+            win.close();
+        }
+        assert.deepEqual(visits, series === 's' ? ['backup', 'ip_address', 'ip_address'] : ['ip_address']);
+    }
+});
+
+test('a late price reply cannot save unseen defaults or start work after leaving Savings', async () => {
+    const f = savings();
+    f.click('Continue'); await ticks(); await ticks();
+    f.row('Heating mode');
+    const emit = f.win.Homey.emit;
+    let reply: any;
+    f.win.Homey.emit = (name: string, data: any, cb: any) => {
+        if (name === 'expensive_prices') reply = cb;
+        else emit(name, data, cb);
+    };
+    f.pick('ap-range', 'save');
+    const save = f.$$('button').find((b: any) => b.textContent === sm.save);
+    assert.ok(save.disabled);
+    save.click();
+    assert.ok(!f.emitted.some(e => e.name === 'heating_range'));
+    f.pick('ap-range', 'balanced');
+    assert.ok(!save.disabled);
+    assert.ok(f.emitted.some(e => e.name === 'expensive_cancel'));
+    reply(null, EXPENSIVE);
+    await ticks(); await wait(170);
+    assert.ok(!f.emitted.some(e => e.name === 'expensive_example' || e.name === 'expensive_estimate'));
+    f.dom.window.close();
+});
+
+for (const timeout of [false, true]) {
+    test(`Savings can retry a price ${timeout ? 'timeout' : 'error'} without saving unseen defaults`, async () => {
+        const f = savings();
+        f.click('Continue'); await ticks(); await ticks();
+        f.row('Heating mode');
+        const {emit} = f.win.Homey;
+        const schedule = f.win.setTimeout;
+        let late: any;
+        f.win.setTimeout = (fn: any, ms: number) => schedule(fn, ms === 45000 ? 0 : ms);
+        f.win.Homey.emit = (name: string, data: any, cb: any) => {
+            if (name !== 'expensive_prices') return emit(name, data, cb);
+            late = cb;
+            if (!timeout) cb(new Error('Prices unavailable'));
+        };
+        f.pick('ap-range', 'save'); await wait(20);
+        assert.ok(button(f, sm.save).disabled);
+        f.win.Homey.emit = emit;
+        f.win.setTimeout = schedule;
+        f.click(english.pair.detect.retry); await ticks();
+        late(null, {...EXPENSIVE, limit: 9}); await ticks();
+        assert.equal(f.$('.setup-limit input').value, '3.00');
+        assert.ok(!button(f, sm.save).disabled);
+        f.click(sm.save); await ticks();
+        assert.equal(f.emitted.find(e => e.name === 'heating_range')?.data.expensive.limit, 3);
+        f.dom.window.close();
+    });
+}
+
+test('a price failure keeps saved Savings settings available without overwriting them', async () => {
+    const f = savings({}, {range: 'save', expensive: {limit: 4.5, target: 19}});
+    f.click('Continue'); await ticks(); await ticks();
+    const {emit} = f.win.Homey;
+    f.win.Homey.emit = (name: string, data: any, cb: any) => {
+        if (name === 'expensive_prices') cb(new Error('Prices unavailable'));
+        else emit(name, data, cb);
+    };
+    f.row('Heating mode'); await ticks();
+    f.click(sm.save); await ticks();
+    assert.ok(!f.emitted.some(e => e.name === 'heating_range'));
+    assert.ok(f.rows().includes('Heating mode|Savings · 17.5–23.5 °C'));
+    f.dom.window.close();
 });
 
 // ---- Power limit: a feature of Main that the heat pump itself has ----
@@ -904,6 +1812,7 @@ test('an advanced reading or setting is off the device view when added, and one 
     const d = new DeviceClass();
     const options: Record<string, any> = {'measure_temperature.i14_liquid_line': {title: {}}};
     Object.assign(d, {profile: sProfile, role: 'main', log: () => {}, error: () => {}, debug: () => {},
+        driver: {getDevices: () => []}, getSettings: () => ({}), getData: () => ({}),
         getCapabilities: () => Object.keys(options), hasCapability: (name: string) => name in options,
         addCapability: async (name: string) => { options[name] = {}; },
         removeCapability: async (name: string) => { delete options[name]; },
@@ -932,4 +1841,15 @@ test('a feature is new when it arrived after the version last saved', () => {
     assert.equal(addedAfter('1.6.4', '1.7.0'), false);
     assert.equal(addedAfter('1.2.0', undefined), true);
     assert.equal(addedAfter(undefined, undefined), false);
+});
+
+test('the shortcut past the review closes only when no power limit change and no New mark is waiting', async t => {
+    for (const [change, isNew, button] of [[false, false, 'Done'], [true, false, 'Review changes'], [false, true, 'Review changes']] as const) {
+        const f = mainRepair({setUp: false, reason: 'not_used'}, {get_context: {role: 'main', installed: [], home: true,
+            groups: [{id: 'energy', name: 'Energy', registers: [{name: 'power', title: 'Compressor power'}]}], powerLimit: {isNew}}});
+        t.after(() => f.dom.window.close());
+        if (change) f.win.document.querySelector('#power-limit').click();
+        f.click('Continue'); await ticks();
+        assert.ok(f.$$('button').some((b: any) => b.textContent === button), button);
+    }
 });

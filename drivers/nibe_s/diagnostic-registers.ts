@@ -76,6 +76,63 @@ const humidityControl: Register[] = [
      noAction: true, internal: true, info: info('HTS 1 activated', 'HTS 1 aktiverad')}
 ];
 
+// What the pump says about being held back, or about why it runs: logged on every change while
+// debug logging is on, so owners' reports show what each value means before any logic uses it.
+// Names are the ones in NIBE's S-series CSVs; not every model lists every address (138, 1811 and
+// 1818 are inverter models' own, 1804 the air/water units'), and an absent one is retried hourly.
+// The three plain "Blocked" (1059, 1131, 1132) are not told apart in any CSV.
+const status = (address: number, id: string, group: Register['group'], en: string, sv: string,
+    size?: 32): Register => ({
+    address, name: `diagnostic_NIBE.i${address}_${id}`, direction: Dir.In, group, noAction: true, internal: true,
+    ...(size ? {size} : {}), info: info(en, sv)
+});
+export const statusRegisters: Register[] = [
+    status(1120, 'current_status', 'diagnostics', 'Current status', 'Aktuell status', 32),
+    // Blocking.
+    status(1058, 'external_blocking', 'diagnostics', 'External blocking', 'Extern blockering'),
+    status(1059, 'blocked', 'diagnostics', 'Blocked (1059)', 'Blockerad (1059)'),
+    status(1131, 'blocked', 'diagnostics', 'Blocked (1131)', 'Blockerad (1131)'),
+    status(1132, 'blocked', 'diagnostics', 'Blocked (1132)', 'Blockerad (1132)'),
+    status(2174, 'blocked_compressors', 'diagnostics', 'Blocked compressors', 'Blockerade kompressorer', 32),
+    // Who else is steering: SG Ready, Smart price adaption, external guide.
+    status(1911, 'sg_ready_mode', 'diagnostics', 'SG Ready operating mode', 'SG Ready driftläge'),
+    status(1912, 'sg_ready_input_a', 'diagnostics', 'SG Ready input A', 'SG Ready ingång A'),
+    status(1913, 'sg_ready_input_b', 'diagnostics', 'SG Ready input B', 'SG Ready ingång B'),
+    status(1918, 'spa_mode', 'diagnostics', 'Smart price adaption operating mode', 'Smart price adaption driftläge'),
+    status(745, 'external_guide', 'diagnostics', 'External guide status', 'Status extern styrning'),
+    // Compressor, its limits and protection.
+    status(1094, 'compressor_mode', 'diagnostics', 'Compressor operating mode', 'Driftläge kompressor'),
+    status(1529, 'compressor_status', 'diagnostics', 'Compressor status (EB100)', 'Kompressorstatus (EB100)'),
+    status(1692, 'compressor_status_ep14', 'diagnostics', 'Compressor status (EP14)', 'Kompressorstatus (EP14)'),
+    status(138, 'inverter_limit', 'diagnostics', 'Inverter limit status', 'Status inverterbegränsning'),
+    status(1818, 'protection_ep14', 'diagnostics', 'Protection status (EP14)', 'Skyddsstatus (EP14)'),
+    status(1811, 'protection_ep15', 'diagnostics', 'Protection status (EP15)', 'Skyddsstatus (EP15)'),
+    status(1804, 'protection_eb101', 'diagnostics', 'Protection mode (EB101)', 'Skyddsläge (EB101)'),
+    status(1805, 'defrosting', 'diagnostics', 'Defrosting (EB101)', 'Avfrostning (EB101)'),
+    status(1018, 'frost_protection', 'diagnostics', 'Frost protection status', 'Status frysskydd'),
+    // Hot water: what started it and what is allowed to make it.
+    status(137, 'hotwater_controlled_by', 'hotwater', 'Hot water mode controlled by', 'Varmvattenläge styrs av'),
+    status(747, 'temp_lux_forces_start', 'hotwater', 'Temporary lux forces a hot water start', 'Tillfällig lyx tvingar varmvattenstart'),
+    status(1038, 'hotwater_mode', 'hotwater', 'Current hot water mode', 'Aktuellt varmvattenläge'),
+    status(1915, 'hotwater_spa_mode', 'hotwater', 'Hot water comfort mode (SPA)', 'Varmvatten komfortläge (SPA)'),
+    status(318, 'hotwater_compressors_available', 'hotwater', 'Compressors available for hot water', 'Tillgängliga kompressorer varmvatten'),
+    status(1109, 'hotwater_compressors_docked', 'hotwater', 'Compressors docked for hot water', 'Dockade kompressorer varmvatten'),
+    // Additional heat.
+    status(688, 'immersion_permitted', 'diagnostics', 'Internal immersion heater permitted', 'Intern elpatron tillåten'),
+    status(1062, 'additional_heat_blocked', 'diagnostics', 'Step controlled additional heat blocking', 'Blockering stegstyrd tillsats'),
+    // Cooling, pool and ventilation.
+    status(1019, 'cooling_status', 'cooling', 'Cooling status', 'Kylstatus'),
+    status(1053, 'cooling_blocked', 'cooling', 'Cooling blocking', 'Blockering kyla'),
+    status(319, 'pool_compressors_available', 'pool', 'Compressors available for pool 1', 'Tillgängliga kompressorer pool 1'),
+    status(358, 'ers1_blocked', 'ventilation', 'ERS 1 blocking', 'Blockering ERS 1')
+];
+
+// These move continuously on a pump with an outdoor unit, so they are swept, not change-logged.
+const defrostProgress: Register[] = [
+    status(407, 'time_to_defrosting', 'diagnostics', 'Time to defrosting (EB101)', 'Tid till avfrostning (EB101)'),
+    status(408, 'defrosting_index', 'diagnostics', 'Defrosting index (EB101)', 'Avfrostningsindex (EB101)')
+];
+
 // Sampled about once a minute for the capture's two hours, so a mode change shows as a delta.
 const ventilationWatch: Register[] = [
     // 104 and 1037 are already in the table. Watching that same register, not a copy under a second name,
@@ -106,7 +163,7 @@ const huntRanges: [number, number][] = [[20, 41], [129, 139], [142, 154], [156, 
 
 const named = (rs: Register[]) => new Set(rs.filter((r) => r.direction === Dir.In).map((r) => r.address));
 const known = new Set([...named(registers), ...named([...humiditySlots, ...humidityCandidates, ...ersSensors,
-    ...ventilationWatch])]);
+    ...ventilationWatch, ...statusRegisters, ...defrostProgress])]);
 const huntRegisters: Register[] = huntRanges
     .flatMap(([from, to]) => Array.from({length: to - from + 1}, (_, i) => from + i))
     .filter((address) => !known.has(address))
@@ -122,7 +179,8 @@ const wirelessTemperatures = wirelessSlots.map((address) =>
 
 export const diagnosticSweep = {
     registers: [...wirelessTemperatures, ...humiditySlots, ...humidityCandidates, ...humidityControl, ...ersSensors,
-        ...ventilationConfig, ...ventilationWatch],
+        ...ventilationConfig, ...ventilationWatch, ...defrostProgress],
     watch: ventilationWatch,
+    status: statusRegisters,
     hunt: {registers: huntRegisters, min: 35, max: 50, maxWatch: 6}
 };

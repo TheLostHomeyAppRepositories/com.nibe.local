@@ -1,0 +1,26 @@
+{
+  "type": "number",
+  "title": {
+    "en": "Outdoor temperature shift",
+    "sv": "Förskjutning av utetemperatur",
+    "de": "Verschiebung der Außentemperatur",
+    "nl": "Verschuiving buitentemperatuur",
+    "no": "Forskyvning av utetemperatur",
+    "da": "Forskydning af udetemperatur"
+  },
+  "uiComponent": "sensor",
+  "chartType": "stepLine",
+  "getable": true,
+  "setable": false,
+  "units": {
+    "en": "°C",
+    "sv": "°C",
+    "de": "°C",
+    "nl": "°C",
+    "no": "°C",
+    "da": "°C"
+  },
+  "decimals": 1,
+  "insights": true,
+  "icon": "/assets/images/clock.svg"
+}

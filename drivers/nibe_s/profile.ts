@@ -26,11 +26,11 @@ export const sProfile = makeProfile({
         'spa_hotwater_influence_NIBE.h902_spa_hotwater_influence']
         .map(name => [name, {register: 'boolean_NIBE.h843_spa_activated', values: [0], message: {
             en: 'Turn on Smart Price Adaption on the Main device first.',
-            sv: 'Slå på Smart prisanpassning på Main-enheten först.',
+            sv: 'Slå på Smart Price Adaption på Main-enheten först.',
             de: 'Zuerst Smart Price Adaption am Main-Gerät einschalten.',
             nl: 'Schakel eerst Smart Price Adaption in op het Main-apparaat.',
-            no: 'Slå på Smart pristilpasning på Main-enheten først.',
-            da: 'Slå først Smart pristilpasning til på Main-enheden.'}}])),
+            no: 'Slå på Smart Price Adaption på Main-enheten først.',
+            da: 'Slå først Smart Price Adaption til på Main-enheden.'}}])),
     roomSensors: {base: 2800, slots: 40, humidityOffset: 330, scale: 10},
     // Humidity and ERS candidates, read only while debug logging is on. See diagnostic-registers.ts.
     diagnosticSweep,
@@ -233,6 +233,81 @@ export const sProfile = makeProfile({
     // "auto" is the default. Litres are NIBE's own published figures from the VPB/VPBS brochure
     // (639368-5 / 639721 CIL EN 1902-2); no entry may be added without an official source, since
     // a wrong figure here silently biases every estimate that trusts it.
+    autopilotHotwater: {
+        tank: {
+            litres: "measure_volume_NIBE.hotwater_estimate",
+            produced: "meter_kwh_NIBE.i1575_hotwater_produced",
+            used: "meter_power.total",
+            top: "measure_temperature.i8_warmwater_top",
+            aux: "measure_hour_NIBE.i1069_additive_usage_hotwater",
+            charge: "measure_temperature.i9_hot_water",
+        },
+        power: "measure_power",
+        more: "boolean_NIBE.h697_more_hotwater",
+        demandMode: "hotwater_demand_NIBE.h56_hotwater_demand_mode",
+        stops: {0: "target_temperature.h64_hotwater_stop_small", 1: "target_temperature.h63_hotwater_stop",
+            2: "target_temperature.h62_hotwater_stop_large"},
+        largeStop: "target_temperature.h62_hotwater_stop_large",
+        largeStart: "target_temperature.h58_hotwater_start_large",
+        allowed: "onoff.h195_enable_hotwater",
+        spa: ["boolean_NIBE.h843_spa_activated", "boolean_NIBE.h846_spa_hotwater_activated"],
+        immersion: "status_NIBE.i1029_additive_heat_active",
+        moreHours: "hotwater_increase_NIBE.h697_onetimeincrease_hotwater",
+        takeover: {startSmall: "target_temperature.h60_hotwater_start_small", periodic: "boolean_NIBE.h65_periodic_hotwater",
+            interval: "target_days_NIBE.h66_periodic_hw_interval", periodicStop: "target_temperature.h61_hotwater_stop_periodic"},
+    },
+    autopilotFeed: {
+        bt1: "external_temperature.h5217_bt1",
+        outdoor: "measure_temperature.i1_outside",
+        spa: ["boolean_NIBE.h843_spa_activated", "boolean_NIBE.h844_spa_heating_activated"],
+        addHeat: "status_NIBE.i1029_additive_heat_active",
+        // Room-sensor control, climate system 1 (id 12671, u8 0..3).
+        roomControl: 2978,
+        // "Set value for heating (curve offset)", menu 1.1.1 with room-sensor control off.
+        curveOffset: "curve_displacement_NIBE.h30_heat_curve_displacement",
+        minSupply: "target_temperature.h34_min_supply",
+    },
+    spaSwitches: {master: "boolean_NIBE.h843_spa_activated", heating: "boolean_NIBE.h844_spa_heating_activated",
+        hotwater: "boolean_NIBE.h846_spa_hotwater_activated",
+        cooling: "boolean_NIBE.h849_spa_cooling_activated",
+        poolInfluence: "spa_influence_NIBE.h848_spa_pool_influence",
+        controls: {heating: ["boolean_NIBE.h844_spa_heating_activated", "spa_heating_level_NIBE.h844_spa_heating_level",
+                "spa_heating_influence_NIBE.h845_spa_heating_influence"],
+            hotwater: ["boolean_NIBE.h846_spa_hotwater_activated", "spa_hotwater_influence_NIBE.h902_spa_hotwater_influence"],
+            cooling: ["boolean_NIBE.h849_spa_cooling_activated", "spa_cooling_level_NIBE.h850_spa_cooling_level",
+                "spa_influence_NIBE.h850_spa_cooling_influence"],
+            pool: ["spa_influence_NIBE.h848_spa_pool_influence"]}},
+    autopilotHistory: {
+        numeric: {
+            ti: "measure_temperature",
+            te: "measure_temperature.i1_outside",
+            tsup: "measure_temperature.i5_heating_supply",
+            tret: "measure_temperature.i7_heating_return",
+            tcalc: "measure_temperature.i1017_calculated_supply",
+            tbrine: "measure_temperature.i10_source_in",
+            hz: "measure_frequency.i1046_compressor",
+            dm: "measure_degree_minutes_NIBE.h11_degree_minutes",
+            pw: "measure_watt_NIBE.i2166_energy_usage",
+            qmeter: "meter_kwh_NIBE.i1577_heating_produced",
+            emeter: "meter_kwh_NIBE.i3823_total_consumption",
+            pmeter: "meter_kwh_NIBE.i3821_total_production",
+            hcurve: "curve_mode_NIBE.h26_heat_curve",
+            hoffset: "curve_displacement_NIBE.h30_heat_curve_displacement",
+            supmin: "target_temperature.h34_min_supply",
+            supmax: "target_temperature.h38_max_supply",
+            tset: "target_temperature",
+            roomctl: "boolean_NIBE.h2978_room_control",
+        },
+        priority: {register: "measure_priority_NIBE.i1028_priority_value", hotwater: 20, cooling: 60, heating: 30},
+        immersion: "status_NIBE.i1029_additive_heat_active",
+        controls: {
+            comfort: "target_temperature",
+            mode: "operating_mode_NIBE.h237_operating_mode",
+            stopHeating: "target_temperature.h184_auto_stop_heating",
+            stopAddHeat: "target_temperature.h185_auto_stop_addition",
+            startCooling: "target_temperature.h183_auto_start_cooling",
+        },
+    },
     hotwaterTank: {
         topRegister: "measure_temperature.i8_warmwater_top",
         lowerRegister: "measure_temperature.i9_hot_water",
@@ -326,7 +401,7 @@ export const sProfile = makeProfile({
                 decimals: 1, min: 10, max: 35, step: 0.5, insights: true,
                 title: {en: "Pool target temperature", sv: "Börvärde pooltemperatur",
                         de: "Pool-Solltemperatur", nl: "Streefwaarde zwembadtemperatuur",
-                        no: "Settpunkt bassengtemperatur", da: "Settpunkt pooltemperatur"}
+                        no: "Settpunkt bassengtemperatur", da: "Ønsket pooltemperatur"}
             },
             validate: (value, read) => {
                 const start = read("target_temperature.h687_pool_start");

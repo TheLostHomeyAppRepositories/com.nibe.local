@@ -1,6 +1,6 @@
 # Indoor temperature sources — implementation plan
 
-Historical design plan for 1.3.0. The implementation is merged and installed on the maintainer’s Homey. See docs/pairing.md and docs/FAQ.md for current behaviour; later UI decisions supersede review/save and timestamp proposals below. Shipped live in 1.3.0 with the `homey:manager:api` permission. Hardware outage and recovery behaviour is still unmeasured.
+Historical design plan for 1.3.0. The implementation is merged and installed. See docs/pairing.md and docs/FAQ.md for current behaviour; later UI decisions supersede review/save and timestamp proposals below. Shipped live in 1.3.0 with the `homey:manager:api` permission. Hardware outage and recovery behaviour is still unmeasured.
 
 ## Scope and product model
 
@@ -33,7 +33,7 @@ The app currently declares no permissions. Automatic cross-app discovery require
 **Release dependency:** Athom's published policy reserves this broad permission primarily for
 Tools apps and explicitly gives branded thermostat/device integrations as examples that should
 not use it. Its use here needs Athom confirmation before treating Store publication as viable.
-Do not contact Athom without Love's authorization. Build a local proof of concept if requested,
+Do not contact Athom without authorization. Build a local proof of concept if requested,
 without presenting it as Store approval. New permissions also prevent automatic app updates;
 explain the user-initiated permission/update step in release guidance.
 
@@ -168,7 +168,7 @@ multiple temperature capabilities, device rename/removal, three-sensor averaging
 role and pump ownership, session cancellation, staged configuration, API loss, socket reconnect,
 app restart, simultaneous Flow attempts, alarm/recovery and manual return to the original source.
 Run typecheck, relevant unit/integration tests and Homey publish validation. Test live cards and
-pairing/Repair on Vitahuset only after the planned recovery procedure is ready. Install with plain
+pairing/Repair on a real Homey only after the planned recovery procedure is ready. Install with plain
 `homey app install`; do not use `--skip-build`.
 
 ## Sources

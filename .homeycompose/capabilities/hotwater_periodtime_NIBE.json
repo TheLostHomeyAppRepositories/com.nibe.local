@@ -1,56 +1,56 @@
 {
   "title": {
-    "en": "Periodic hotwater length set",
-    "sv": "Ställ in längd periodiskt varmvatten",
-    "de": "Dauer periodische Erhöhung einstellen",
-    "nl": "Duur periodiek warmtapwater instellen",
-    "no": "Still inn varighet periodisk varmtvann",
-    "da": "Indstil varighed periodisk varmtvand"
+    "en": "Periodic hot water length",
+    "sv": "Längd periodiskt varmvatten",
+    "de": "Dauer periodische Erhöhung",
+    "nl": "Duur periodiek warm water",
+    "no": "Varighet periodisk varmtvann",
+    "da": "Varighed for periodisk varmt vand"
   },
   "type": "enum",
   "values": [
     {
       "id": "30",
       "title": {
-        "en": "30 = Minutes",
-        "sv": "30 = Minuter",
-        "de": "30 = Minuten",
-        "nl": "30 = minuten",
-        "no": "30 = minutter",
-        "da": "30 = minutter"
+        "en": "30 minutes",
+        "sv": "30 minuter",
+        "de": "30 Minuten",
+        "nl": "30 minuten",
+        "no": "30 minutter",
+        "da": "30 minutter"
       }
     },
     {
       "id": "45",
       "title": {
-        "en": "45 = Minutes",
-        "sv": "45 = Minuter",
-        "de": "45 = Minuten",
-        "nl": "45 = minuten",
-        "no": "45 = minutter",
-        "da": "45 = minutter"
+        "en": "45 minutes",
+        "sv": "45 minuter",
+        "de": "45 Minuten",
+        "nl": "45 minuten",
+        "no": "45 minutter",
+        "da": "45 minutter"
       }
     },
     {
       "id": "60",
       "title": {
-        "en": "60 = Minutes",
-        "sv": "60 = Minuter",
-        "de": "60 = Minuten",
-        "nl": "60 = minuten",
-        "no": "60 = minutter",
-        "da": "60 = minutter"
+        "en": "60 minutes",
+        "sv": "60 minuter",
+        "de": "60 Minuten",
+        "nl": "60 minuten",
+        "no": "60 minutter",
+        "da": "60 minutter"
       }
     },
     {
       "id": "120",
       "title": {
-        "en": "120 = Minutes",
-        "sv": "120 = Minuter",
-        "de": "120 = Minuten",
-        "nl": "120 = minuten",
-        "no": "120 = minutter",
-        "da": "120 = minutter"
+        "en": "120 minutes",
+        "sv": "120 minuter",
+        "de": "120 Minuten",
+        "nl": "120 minuten",
+        "no": "120 minutter",
+        "da": "120 minutter"
       }
     }
   ],

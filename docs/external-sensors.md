@@ -48,6 +48,11 @@ Pump reports raw firmware code 1036 (not mapped to a display version).
   false failures. Writing 32768 back is not a way to undo a consumed temperature; restore the
   temperature itself. Final feeds were restored to BT50 23.8 °C and BT1 14.8 °C.
 - Holding 5986 returned exception 1; do not use it as a universal activation switch.
+- The S1156/S1256 export names the activation switches: holding 5208 "External reading of BT1 activated"
+  and 5986 "External reading of BT50 activated" (0/1). Other S-series exports list 5208 without a name.
+  On the S1155, reading 5208-5216 and 5986 returned exception 1 on 2026-12-28, with external BT1 in use.
+  FC6 to 5208 with 1 also returned exception 1, and BT1 kept its value. The menu step stays on the S1155.
+  Writing 5986, and either switch on other models, is untested.
 
 This establishes a BT1 input for experimenting with outdoor-temperature compensation. It does not
 establish a validated Ngenic-equivalent controller, loss-of-communication handling or energy savings.

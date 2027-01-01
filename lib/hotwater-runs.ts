@@ -10,6 +10,8 @@
 // This module only records those runs. It reads nothing and sends nothing; the device decides
 // where a finished run goes (today: one log line a day, see formatHotwaterDay).
 
+import {localeTime} from './intl';
+
 export interface RunSample {
     at: number;
     // The pump is producing hot water (its priority maps to the hot water role).
@@ -153,8 +155,7 @@ export function formatHotwaterDay(day: {
     // When the app started, if that was after midnight: the line then covers only the hours since.
     sinceAt?: number | null;
 }, timeZone: string, title = 'Hot water day'): string {
-    const clock = (at: number) => new Date(at).toLocaleTimeString('sv-SE',
-        {timeZone, hour: '2-digit', minute: '2-digit'});
+    const clock = (at: number) => localeTime(at, 'sv-SE', {timeZone, hour: '2-digit', minute: '2-digit'});
     const t = (c: number) => c.toFixed(1);
     const shown = day.shownMinL === null || day.shownMaxL === null
         ? 'none'

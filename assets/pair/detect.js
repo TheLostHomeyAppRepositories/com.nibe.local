@@ -6,7 +6,7 @@
  * set the bar width from them; completion comes from the start_detection response. */
 /* global Homey */
 
-Homey.setTitle(Homey.__('pair.detect.title'));
+Homey.setTitle(Homey.__('pair.bar.detect'));
 Homey.emit('setup_screen', {screen: 'detect'}, function () {});
 
 var statusEl = document.getElementById('status');
@@ -81,7 +81,7 @@ retryEl.onclick = function (e) {
     startDetection();
 };
 
-document.getElementById('skip').onclick = function (e) {
+document.getElementById('detect-skip').onclick = function (e) {
     e.preventDefault();
     // Detection takes ~30 s. How often this is skipped is the question the button exists to answer.
     trackClick('skip');

@@ -4,17 +4,17 @@
 // min=max=def=0), so the only way to decode them is to change SPA on the pump's own panel
 // and see which register moves and to what.
 //
-//   node dev/probe-spa.mjs                          one pass, print everything
-//   node dev/probe-spa.mjs --watch                  re-read every 10s, changes only
-//   node dev/probe-spa.mjs 10.136.1.93 --watch --interval 5
+//   node dev/probe-spa.mjs <address>                          one pass, print everything
+//   node dev/probe-spa.mjs <address> --watch                  re-read every 10s, changes only
+//   node dev/probe-spa.mjs <address> --watch --interval 5
 //
 // --scan reads a RAW address range and prints everything that answers, with each plausible
 // decode side by side. Unlike dev/probe-sweep.mjs it does not consult the CSV, which is the
 // whole point: a register the CSV does not list is invisible to a CSV-driven sweep, and
 // "documented but absent, real value living elsewhere" is a case this pump has form for.
 //
-//   node dev/probe-spa.mjs --scan --from 1900 --to 1940            input registers
-//   node dev/probe-spa.mjs --scan --holding --from 890 --to 910    holding instead
+//   node dev/probe-spa.mjs <address> --scan --from 1900 --to 1940            input registers
+//   node dev/probe-spa.mjs <address> --scan --holding --from 890 --to 910    holding instead
 //
 // The pump accepts a single Modbus client, so the running Homey app loses its connection
 // while this runs. It reconnects by itself afterwards.
@@ -32,7 +32,11 @@ const num = (n, d) => {
     return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? Number(argv[i + 1]) : d;
 };
 
-const host = argv.find((a) => /^\d+\.\d+\.\d+\.\d+$/.test(a)) ?? '10.136.1.93';
+const host = argv.find((a) => /^\d+\.\d+\.\d+\.\d+$/.test(a));
+if (!host) {
+    console.error('Usage: node dev/probe-spa.mjs <heat pump address>');
+    process.exit(1);
+}
 const watch = has('watch');
 const intervalMs = num('interval', 10) * 1000;
 const scan = has('scan');

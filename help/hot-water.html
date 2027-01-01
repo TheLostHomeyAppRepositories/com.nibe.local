@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Hot water device · Nibe Live</title>
+<meta name="description" content="What the Hot water device shows, how many litres of hot water you have left, and how boosts work.">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<nav class="nav"><div class="in"><a class="brand" href="index.html"><b>Nibe Live</b></a><div class="links"><a href="getting-started.html">Get started</a><a href="your-setup.html">Your setup</a><a href="heating.html">Heating</a><a href="hot-water.html" class="on">Hot water</a><a href="energy.html">Energy</a><a href="smart-mode.html">Autopilot</a><a href="flows.html">Flows</a><a href="troubleshooting.html">Questions</a></div><a class="menu" href="index.html">All topics</a></div></nav>
+
+<header class="hero center">
+  <div class="wrap">
+    <p class="eyebrow display reveal">Hot water</p>
+    <h1 class="display reveal">The Hot water device</h1>
+    <p class="lead reveal">See how many litres of 40 °C water you have left. For extra, turn on <b>More hot water</b>.</p>
+  </div>
+</header>
+
+<section class="center">
+  <div class="wrap">
+    <h2 class="display reveal">What the device shows</h2>
+    <div class="how">
+      <div class="reveal"><div class="n">01</div><h3>What's left</h3><p><b>Hot water available</b> is an estimate in litres at 40 °C. <b>Incoming water</b> is the temperature of the cold water entering your tank.</p></div>
+      <div class="reveal"><div class="n">02</div><h3>How it heats</h3><p><b>Hot water demand</b> sets how much is kept ready. Small, Medium and Large have their own start and stop temperatures. <b>Allow hot water</b> turns heating on or off.</p></div>
+      <div class="reveal"><div class="n">03</div><h3>Energy</h3><p><b>Energy used</b>, <b>Energy delivered</b> and <b>Hot water COP (30-day)</b>. More on the <a href="energy.html">Energy page</a>.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2 class="display center reveal">Hot water available</h2>
+    <p class="lead center reveal">The figure is litres of 40 °C water, the same measure NIBE uses in its tank datasheets.</p>
+
+    <div class="bento">
+      <div class="tile s4 reveal">
+        <h3>What the litres mean</h3>
+        <p>Your tank is always full of water. The figure falls as hot water is replaced by cold, and rises when your heat pump heats.</p>
+        <div class="tanks">
+          <div class="tk def"><div class="glass"><b style="height:100%"></b></div><div class="v">After heating</div><div class="w">More litres than the tank holds</div></div>
+          <div class="tk"><div class="glass"><b style="height:45%"></b></div><div class="v">Evening</div><div class="w">A few showers later</div></div>
+          <div class="tk"><div class="glass"><b style="height:15%"></b></div><div class="v">40 L</div><div class="w">About one quick shower</div></div>
+          <div class="tk"><div class="glass"><b style="height:0"></b></div><div class="v">0 L</div><div class="w">Nothing left at 40 °C</div></div>
+        </div>
+      </div>
+      <div class="tile s2 dark reveal">
+        <h3>A 178-litre tank</h3>
+        <p>A tank at 55 °C, mixed with cold water in the shower.</p>
+        <svg class="apv sv" viewBox="0 0 220 128" role="img" aria-label="178 litres at 55 °C mixed with 89 litres of cold water gives 267 litres at 40 °C."><text class="b" x="6" y="14" text-anchor="start">178 L, 55 °C</text><text class="b" x="214" y="14" text-anchor="end">89 L cold</text><rect x="6.0" y="22.0" width="136.7" height="30.0" rx="8" fill="var(--warm)" opacity="1"/><rect x="144.7" y="22.0" width="69.3" height="30.0" rx="8" fill="var(--water)" opacity="0.45"/><text class="b" x="6" y="76" text-anchor="start">267 L, 40 °C</text><rect x="6.0" y="84.0" width="208.0" height="30.0" rx="8" fill="var(--water)" opacity="1"/></svg>
+      </div>
+
+      <div class="tile s3 reveal">
+        <h3>Your tank</h3>
+        <p>Your heat pump doesn't report the tank size. Choose your tank to see litres. The lining doesn't matter.</p>
+        <div class="crumbs" style="justify-content:flex-start"><span>Hot water</span><i>›</i><span>Repair</span><i>›</i><span>Hot water setup</span></div>
+      </div>
+      <div class="tile s3 reveal">
+        <h3>Incoming water temperature</h3>
+        <p>Colder water gives fewer litres. Nibe Live learns the temperature from the past month of larger uses. Until then the reading is blank and the estimate assumes 10 °C.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2 class="display center reveal">More hot water</h2>
+    <p class="lead center reveal">Turn on <b>More hot water</b> for a boost. With <b>One-time increase</b>, you choose from 2 to 48 hours.</p>
+
+    <div class="bento">
+      <div class="tile s3 dark reveal">
+        <h3>Why a boost runs hotter</h3>
+        <p>A boost heats to <b>Hot water stop (Large)</b>, even if you normally use Small or Medium. Lower that setting if boosts get too hot.</p>
+        <div class="big">68 °C</div>
+        <p>A measured boost on a heat pump set to Small, with Large at 68 °C.</p>
+      </div>
+      <div class="tile s3 reveal">
+        <h3>Why a boost stops short</h3>
+        <p>The compressor reaches about 55–60 °C, a little less when its heat source is cold. Above that, the immersion heater is needed. It requires:</p>
+        <div class="toggles">
+          <div class="tg"><span class="sw on"></span><div><b>Operating mode on Manual</b><p>Set it on the Main device. In Auto, your heat pump ignores Allow immersion heater.</p></div></div>
+          <div class="tg"><span class="sw"></span><div><b>No schedule blocking it</b><p>Check the schedules on your heat pump's display. Nibe Live can't read them.</p></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="center">
+  <div class="wrap">
+    <h2 class="display reveal">Turning off More hot water</h2>
+    <p class="lead reveal">The request is cancelled straight away. If the compressor is running, it finishes its run first to protect itself.</p>
+    <div class="status reveal">More hot water · Off &nbsp;·&nbsp; <em>Compressor finishes its run</em></div>
+    <p class="lead reveal" style="margin-top:34px">To heat hot water in the cheapest hours, see <a href="autopilot-hot-water.html">Autopilot for hot water</a>.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2 class="display center reveal">Good to know</h2>
+    <div class="faq reveal">
+      <details><summary>It says 0 L, but the tank isn't empty.</summary><p>The figure only counts water you can shower in at 40 °C. It shows 0 L when the hottest water in the tank is colder than that.</p></details>
+      <details><summary>Why does it show more litres than my tank holds?</summary><p>Hot water is mixed with cold at the tap, so a tank at 55 °C gives more 40 °C water than its own size.</p></details>
+      <details><summary>Hot water available is missing.</summary><p>Choose your tank in Hot water setup, under Repair on the Hot water device.</p></details>
+      <details><summary>Hot water available is blank.</summary><p>It appears once your heat pump has reported both tank temperatures.</p></details>
+      <details><summary>It barely moves while I shower.</summary><p>The estimate uses two temperature sensors, so it lags during a shower and catches up afterwards.</p></details>
+      <details><summary>Can a Flow warn me when it's running low?</summary><p>Yes. Use the trigger <b>Hot water available dropped below</b> or the condition <b>Hot water available is less than</b>.</p></details>
+      <details><summary>More hot water won't turn on.</summary><p>Check that <b>Allow hot water</b> is on. Your heat pump refuses boosts when it's off. To stop only the automatic heating, set a very low start temperature instead.</p></details>
+      <details><summary>Will this match the hot water figure in myUplink?</summary><p>No. NIBE shows hot water in minutes, on some models only, and doesn't say how it's calculated. Nibe Live shows an estimate in litres.</p></details>
+    </div>
+  </div>
+</section>
+
+<section><div class="wrap"><div class="next">
+<a href="heating.html"><small>Previous</small><b>Heating</b></a>
+<a class="r" href="energy.html"><small>Next</small><b>Energy and COP</b></a>
+</div></div></section>
+
+<footer><div class="wrap">Nibe Live is a Homey app for NIBE heat pumps. Questions? Ask in the <a href="https://community.homey.app/t/app-pro-nibe-live-local-nibe-control-split-into-the-devices-you-actually-automate/157330">community thread</a>.</div></footer>
+
+<script src="assets/site.js" defer></script>
+</body>
+</html>

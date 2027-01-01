@@ -18,7 +18,7 @@
 // The pump accepts a single Modbus client, so the running Homey app loses its connection while
 // this runs (it reconnects by itself afterwards).
 //
-//   node dev/probe-immersion.mjs [host] [--watch 20]     # --watch N = re-read every N seconds
+//   node dev/probe-immersion.mjs <address> [--watch 20]     # --watch N = re-read every N seconds
 
 import net from 'net';
 import {createRequire} from 'module';
@@ -31,7 +31,11 @@ const flag = (name, fallback) => {
     const i = argv.indexOf(`--${name}`);
     return i >= 0 && argv[i + 1] ? Number(argv[i + 1]) : fallback;
 };
-const host = argv.find((a) => !a.startsWith('--') && !/^\d+$/.test(a)) ?? '10.136.1.93';
+const host = argv.find((a) => !a.startsWith('--') && !/^\d+$/.test(a));
+if (!host) {
+    console.error('Usage: node dev/probe-immersion.mjs <heat pump address>');
+    process.exit(1);
+}
 const watchSeconds = flag('watch', 0);
 
 // dir: 'in' = input register (FC04), 'out' = holding (FC03). Several addresses exist as BOTH

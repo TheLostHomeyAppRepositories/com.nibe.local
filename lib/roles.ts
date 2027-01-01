@@ -1,3 +1,4 @@
+import {SmartFunction, SmartMode, autopilotRuns} from './autopilot/smart-mode';
 import {GroupId, Register, Selection, isRegisterEnabled, withResolvedAddresses} from './registers';
 import type {CapabilityMirror, ModelProfile} from './profile';
 
@@ -141,14 +142,12 @@ export const SOLAR_METER_CAPABILITY = "meter_power.solar";
 // group its two source sensors live in. See lib/hotwater.ts for what the number means.
 export const HOTWATER_VOLUME_CAPABILITY = "measure_volume_NIBE.hotwater_estimate";
 // The incoming cold water, °C: the lowest the tank's bottom sensor reached over the last weeks
-// (lib/hotwater.ts learnedInletC), one of the estimate's inputs. Blank until learned. A sub-id, so
-// Homey never takes it for the zone temperature.
+// (lib/hotwater.ts learnedInletC), one of the estimate's inputs. A reading, so a capability rather
+// than a read-only setting (2026-11-14); blank until learned. A sub-id, so Homey never
+// takes it for the zone temperature.
 export const HOTWATER_INLET_CAPABILITY = "measure_temperature.hotwater_inlet";
 // The tank's derived capabilities, in tile order: they ride the same opt-in and group.
 export const HOTWATER_TANK_CAPABILITIES = [HOTWATER_VOLUME_CAPABILITY, HOTWATER_INLET_CAPABILITY];
-/** Calculated readings that are advanced, as `advanced` is on a register: off until added in Repair,
- *  and in Insights only. The values themselves do not depend on it. */
-export const ADVANCED_EXTRAS = [HOTWATER_INLET_CAPABILITY];
 
 // Heat recovery efficiency of an ERS, in percent, on Main. Not a Modbus register: worked out from
 // the extract, supply and outdoor air temperatures (lib/heat-recovery.ts). It has no checkbox of
@@ -169,6 +168,41 @@ export function heatRecoverySources(profile: ModelProfile): string[] {
 export const ALARM_ACTIVE_CAPABILITY = "alarm_generic";
 export const ALARM_TEXT_CAPABILITY = "alarm_text_NIBE";
 export const ALARM_CAPABILITIES = [ALARM_ACTIVE_CAPABILITY];
+
+// The household's day type (working / day off) on the main device: household state, so it
+// sits on the device that serves every function. Only while Autopilot hot water is on or test
+// running on the pump (`autopilot` below): it is a control over nothing otherwise, and appearing
+// unasked on every Main after an update would look broken. The value lives in an app setting
+// (lib/autopilot/day-type.ts), not on the device.
+export const DAY_TYPE_CAPABILITY = "day_type_NIBE";
+
+// The home's Away on the main device, beside the day type: one switch for every function, shown
+// while Autopilot runs for hot water or heating (`away` below). Its end time, when it has one,
+// is in the widgets and a Flow token, never in this title: a picker or tile has no room for it.
+export const AWAY_CAPABILITY = "boolean_NIBE.away";
+
+// Autopilot heating on the Heating device, only while its Smart mode is Autopilot or a test run
+// (`smart` below): what it is doing and why, how far it shifts the outdoor temperature the pump
+// sees (and the value fed), the owner's heating mode, and the Away temperature (Away itself is
+// Main's). Comfort itself is the thermostat.
+// Insights titles are snapshotted on first add, so these names and titles are final.
+export const AUTOPILOT_STATUS_CAPABILITY = "autopilot_status_NIBE";
+export const AUTOPILOT_AWAY_TEMPERATURE_CAPABILITY = "target_temperature.autopilot_away";
+export const AUTOPILOT_FED_CAPABILITY = "measure_temperature.autopilot_fed";
+export const AUTOPILOT_SHIFT_CAPABILITY = "autopilot_shift_NIBE";
+/** The real outdoor temperature Autopilot plans with: while it feeds BT1, the pump's own outdoor
+ *  reading shows the value fed, so this is the only tile with the weather outside. */
+export const AUTOPILOT_OUTDOOR_CAPABILITY = "measure_temperature.autopilot_outdoor";
+// The heating mode is not among them: it is set in Heating setup and kept in the device's store
+// (device.ts heatingRange).
+export const AUTOPILOT_HEATING_CAPABILITIES = [AUTOPILOT_STATUS_CAPABILITY,
+    AUTOPILOT_AWAY_TEMPERATURE_CAPABILITY, AUTOPILOT_OUTDOOR_CAPABILITY,
+    AUTOPILOT_SHIFT_CAPABILITY, AUTOPILOT_FED_CAPABILITY];
+/** Calculated readings that are advanced, as `advanced` is on a register: Insights only once added.
+ *  Autopilot adds both while it runs, so there is a history to look back at. The values themselves
+ *  do not depend on it. Without Autopilot, Incoming water can be added in Repair. */
+export const ADVANCED_EXTRAS = [HOTWATER_INLET_CAPABILITY, AUTOPILOT_FED_CAPABILITY];
+
 
 // Main's on/off is pinned ON (the pump is always operating), so it reads simply as "On".
 export function pumpActiveTitle(): {en: string; sv: string; de: string; nl: string; no: string; da: string} {
@@ -268,15 +302,19 @@ export function extraCapabilitySupport(
 // detection found unsupported — where missing an entry causes a real bug rather than a hidden
 // feature (an option-less capability makes getCapabilityOptions() throw "Invalid Capability").
 export function possibleExtraCapabilities(profile: ModelProfile, role: Role): string[] {
-    return buildExtraCapabilities(profile, role, null, true);
+    return buildExtraCapabilities(profile, role, null, true, true, true);
 }
 
-export function extraCapabilities(profile: ModelProfile, role: Role, selection?: Selection | null): string[] {
-    return buildExtraCapabilities(profile, role, selection ?? null, false);
+/** `smart` is the Smart mode that decides this role's Autopilot capabilities: its own for a
+ *  function, hot water's for Main (the day type). `away`: whether Main carries Away, which any
+ *  running Autopilot needs; by default whether `smart` runs. */
+export function extraCapabilities(profile: ModelProfile, role: Role, selection?: Selection | null, smart: SmartMode = 'off',
+    away = autopilotRuns(smart)): string[] {
+    return buildExtraCapabilities(profile, role, selection ?? null, false, autopilotRuns(smart), away);
 }
 
 function buildExtraCapabilities(
-    profile: ModelProfile, role: Role, selection: Selection | null, superset: boolean
+    profile: ModelProfile, role: Role, selection: Selection | null, superset: boolean, autopilot: boolean, away: boolean
 ): string[] {
     // The energy-group extras all follow the same rule: an explicit per-capability override
     // wins, then the group toggle, then "on". A missing selection means everything is enabled
@@ -349,6 +387,10 @@ function buildExtraCapabilities(
             caps.push(...ENERGY_CAPABILITIES.filter(enabled));
         if (hasTotalCounters && enabled(TOTAL_COP_CAPABILITY))
             caps.push(TOTAL_COP_CAPABILITY);
+        if (profile.autopilotHotwater && autopilot)
+            caps.push(DAY_TYPE_CAPABILITY);
+        if ((profile.autopilotHotwater || profile.autopilotFeed) && away)
+            caps.push(AWAY_CAPABILITY);
         // On wherever all three of its sources are, and nowhere else: no checkbox and no override
         // of its own, so there is no stored "off" to go stale when an ERS is fitted later.
         if (profile.heatRecovery && (superset || heatRecoverySources(profile).every((name) => {
@@ -366,16 +408,17 @@ function buildExtraCapabilities(
     // The tank estimate survives this early return alongside mirrors: it is derived from the
     // pump's own sensors and delivered-energy counter, not from the allocator, so a model with
     // no readable power register still gets it.
+    const autopilotCaps = role === "heating" && profile.autopilotFeed && autopilot ? AUTOPILOT_HEATING_CAPABILITIES : [];
     if (!hasConsumedPower)
-        return [...tankCaps, ...mirrored];
+        return [...autopilotCaps, ...tankCaps, ...mirrored];
     const energyCaps = ENERGY_CAPABILITIES.filter(enabled);
     // Rolling COP needs the used energy (from the allocator, energy group) alongside the
     // function's produced register — offer it whenever the energy pair is present and the
     // function has a produced register.
     const hasProduced = !!profile.role.producedRegisterForRole[role];
     return energyCaps.length && hasProduced && enabled(FUNCTION_COP_CAPABILITY)
-        ? [...energyCaps, FUNCTION_COP_CAPABILITY, ...tankCaps, ...mirrored]
-        : [...energyCaps, ...tankCaps, ...mirrored];
+        ? [...autopilotCaps, ...energyCaps, FUNCTION_COP_CAPABILITY, ...tankCaps, ...mirrored]
+        : [...autopilotCaps, ...energyCaps, ...tankCaps, ...mirrored];
 }
 
 // Read the role off a device's `data`. Defaults to "main" defensively; every device
@@ -403,10 +446,13 @@ export function roleOf(data: any): Role {
 // anything the device carries that is no longer wanted goes, including capabilities whose
 // register no longer exists anywhere.
 export function capabilitySyncPlan(
-    profile: ModelProfile, role: Role, selection: Selection | null | undefined, current: string[]
+    profile: ModelProfile, role: Role, selection: Selection | null | undefined, current: string[], smart: SmartMode = 'off',
+    away = autopilotRuns(smart)
 ): {registers: Register[]; extras: string[]; wanted: string[]; toAdd: string[]; toRemove: string[]} {
-    const registers = registersForRole(profile, role, selection);
-    const extras = extraCapabilities(profile, role, selection);
+    const hidden = new Set(hiddenBySmartMode(profile, role, smart));
+    const effective = withAutopilotInputs(profile, role, selection, smart);
+    const registers = registersForRole(profile, role, effective).filter((r) => !hidden.has(r.name));
+    const extras = extraCapabilities(profile, role, effective, smart, away);
     const wanted = [...registers.map((r) => r.name), ...extras];
     const wantedSet = new Set(wanted);
     const has = new Set(current);
@@ -415,6 +461,46 @@ export function capabilitySyncPlan(
         toAdd: wanted.filter((name) => !has.has(name)),
         toRemove: current.filter((name) => !wantedSet.has(name)),
     };
+}
+
+/** What a running Autopilot acts on, kept on its device whatever the feature selection says, so
+ *  the owner can always see it (and its Insights): hot water's tank and settings; heating's
+ *  readings and settings on the Heating device. Readings it takes from Main (compressor speed,
+ *  brine, total power) stay Main's own choice. Pure. */
+export function autopilotInputs(profile: ModelProfile, role: Role, smart: SmartMode): string[] {
+    if (!autopilotRuns(smart)) return [];
+    const hot = profile.autopilotHotwater;
+    if (role === 'hotwater' && hot)
+        return [...new Set([...Object.values(hot.tank).filter((n): n is string => !!n), hot.power, hot.more, hot.demandMode, ...Object.values(hot.stops), hot.largeStop, ...hot.largeStart ? [hot.largeStart] : [],
+            ...profile.hotwaterTank ? [HOTWATER_INLET_CAPABILITY] : []])];
+    const heat = profile.autopilotHistory;
+    if (role !== 'heating' || !heat) return [];
+    const groups = new Set<string>(roleGroups.heating);
+    return [...new Set([...Object.values(heat.numeric), ...Object.values(heat.controls ?? {})] as string[])].filter((name) => {
+        const r = profile.registerByName[name];
+        return r && !r.internal && groups.has(r.group) && (!r.role || r.role === 'heating');
+    });
+}
+
+/** The selection as a running Autopilot sees it: its inputs switched on whatever the owner ticked.
+ *  The stored selection is left alone, so turning Autopilot off brings back the owner's choice, and
+ *  the order of setup does not matter (features first, Autopilot later). Pure. */
+export function withAutopilotInputs(profile: ModelProfile, role: Role, selection: Selection | null | undefined,
+    smart: SmartMode): Selection | null | undefined {
+    const inputs = autopilotInputs(profile, role, smart);
+    if (!selection || !inputs.length) return selection;
+    const overrides = {...selection.overrides};
+    for (const name of inputs) overrides[profile.pickerPrimary[name] ?? name] = true;
+    return {...selection, overrides};
+}
+
+/** A function's SPA controls while Autopilot runs it: one control per function, so the SPA tiles
+ *  go while Autopilot holds it and come back with Off or SPA. Still polled (wantedRegisters), so
+ *  the pump turning SPA on is still seen. */
+export function hiddenBySmartMode(profile: ModelProfile, role: Role, smart: SmartMode): string[] {
+    const controls = profile.spaSwitches?.controls;
+    if (!controls || !autopilotRuns(smart)) return [];
+    return controls[role as SmartFunction] ?? [];
 }
 
 export function registersForRole(profile: ModelProfile, role: Role, selection: Selection | null | undefined): Register[] {
@@ -494,7 +580,7 @@ export function extraCapabilityOptions(role: Role, name: string, profile?: Model
         return {title: pumpActiveTitle(), uiComponent: null, setable: false};
     if (name === ALARM_ACTIVE_CAPABILITY)
         return {title: {en: "Alarm active", sv: "Larm aktivt", de: "Alarm aktiv",
-                        nl: "Alarm actief", no: "Alarm aktivt", da: "Alarm aktivt"}};
+                        nl: "Alarm actief", no: "Alarm aktivt", da: "Alarm aktiv"}};
     if (name === ALARM_TEXT_CAPABILITY)
         return {title: {en: "Alarm", sv: "Larm", de: "Alarm", nl: "Alarm", no: "Alarm", da: "Alarm"}};
     if (name === TOTAL_COP_CAPABILITY)
@@ -512,9 +598,36 @@ export function extraCapabilityOptions(role: Role, name: string, profile?: Model
     // interpolates between them — but because the figure moves slowly enough that whole litres
     // made it look stuck: idle drift is ~1 K/h on the top sensor, which is one whole litre every
     // twenty minutes or so. A decimal makes a draw visible as it happens.
+    if (name === AUTOPILOT_STATUS_CAPABILITY)
+        return {title: {en: "Autopilot", sv: "Autopilot", de: "Autopilot", nl: "Autopilot", no: "Autopilot", da: "Autopilot"}};
+    if (name === AWAY_CAPABILITY)
+        return {title: {en: "Away", sv: "Borta", de: "Abwesend", nl: "Afwezig", no: "Borte", da: "Fraværende"}};
+    if (name === AUTOPILOT_AWAY_TEMPERATURE_CAPABILITY)
+        return {title: {en: "Away temperature", sv: "Bortatemperatur", de: "Abwesenheitstemperatur", nl: "Afwezigheidstemperatuur",
+                        no: "Bortetemperatur", da: "Fraværstemperatur"},
+                // A setting, not a reading: nothing to chart.
+                setable: true, min: 10, max: 25, step: 0.5, decimals: 1, preventInsights: true};
+    if (name === AUTOPILOT_FED_CAPABILITY)
+        return {title: {en: "Outdoor temperature sent (BT1)", sv: "Utetemperatur som skickas (BT1)", de: "Gesendete Außentemperatur (BT1)",
+                        nl: "Verzonden buitentemperatuur (BT1)", no: "Utetemperatur som sendes (BT1)", da: "Sendt udetemperatur (BT1)"},
+                // No tile: while Autopilot feeds, "Outdoor temperature (BT1)" shows the same value. Kept
+                // for its Insights log, which the savings card reads to find the hours that ran live.
+                decimals: 1, uiComponent: null};
+    if (name === AUTOPILOT_OUTDOOR_CAPABILITY)
+        return {title: {en: "Outdoor temperature measured", sv: "Uppmätt utetemperatur", de: "Gemessene Außentemperatur",
+                        nl: "Gemeten buitentemperatuur", no: "Målt utetemperatur", da: "Målt udetemperatur"},
+                decimals: 1};
+    if (name === AUTOPILOT_SHIFT_CAPABILITY)
+        return {title: {en: "Outdoor temperature shift (BT1 offset)", sv: "Förskjutning av utetemperatur (BT1-offset)",
+                        de: "Verschiebung der Außentemperatur (BT1-Offset)", nl: "Verschuiving buitentemperatuur (BT1-offset)",
+                        no: "Forskyvning av utetemperatur (BT1-offset)", da: "Forskydning af udetemperatur (BT1-offset)"},
+                // No tile: the measured and the sent temperature say it. Kept in Insights.
+                decimals: 1, uiComponent: null};
+    if (name === DAY_TYPE_CAPABILITY)
+        return {title: {en: "Day type", sv: "Dagtyp", de: "Tagestyp", nl: "Dagtype", no: "Dagtype", da: "Dagtype"}};
     if (name === HOTWATER_VOLUME_CAPABILITY)
         return {title: {en: "Hot water available", sv: "Tillgängligt varmvatten",
-                        de: "Verfügbares Warmwasser", nl: "Beschikbaar warmtapwater",
+                        de: "Verfügbares Brauchwasser", nl: "Beschikbaar warmtapwater",
                         no: "Tilgjengelig varmtvann", da: "Tilgængeligt varmt vand"},
                 decimals: 1};
     if (name === HOTWATER_INLET_CAPABILITY)

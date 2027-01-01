@@ -4,7 +4,7 @@
  * the final selection to the device being repaired. */
 /* global Homey */
 
-Homey.setTitle(Homey.__('pair.features.title'));
+Homey.setTitle(Homey.__('pair.bar.features'));
 Homey.emit('setup_screen', {screen: 'features'}, function () {});
 
 var context = null;
@@ -295,7 +295,9 @@ function render() {
             if (isNew(register, group)) title.appendChild(newMark());
             text.appendChild(title);
             // The F-series table describes most registers with their own title.
-            var description = register.description !== register.title && (register.description || '').replace(/\.$/, '');
+            var description = [register.description !== register.title && register.description,
+                register.autopilotDisables && Homey.__('pair.features.autopilot_disables')]
+                .filter(Boolean).map(function (part) { return part.replace(/\.$/, ''); }).join('. ');
             var value = detection && detection.values && detection.values[register.name];
             if (value) {
                 var line = caption(description ? ' · ' + description : '', 'register-desc');
@@ -385,9 +387,19 @@ function render() {
         setupSections.push({id: 'heating', role: 'heating', title: Homey.__('pair.setup.heating'),
             description: Homey.__('pair.setup.heating_intro'), sources: sources, zones: zones});
     }
+    var heatingFlow = context.smart && context.role === 'heating' && setupSections.some(function (s) { return s.role === 'heating'; });
+    var tankSection = setupSections.find(function (s) { return s.role === 'hotwater'; });
+    if (context.smart && context.role === 'hotwater' && tankSection) tankSection.smart = 'hotwater';
+    else if (context.smart && !heatingFlow) setupSections.push({id: 'smart', role: 'smart', title: Homey.__('pair.setup.' + context.role),
+        description: Homey.__('pair.setup.smart.section_' + context.role)});
+    if (context.home) setupSections.push({id: 'home', role: 'home', title: Homey.__('pair.setup.main'), description: ''});
     var initialSelection;
-    setup = new NibeSetup({mode: 'repair', role: context.role, indoorSensors: context.indoorSensors, indoorNativeAddress: context.indoorNativeAddress,
-        powerLimitChange: powerLimitChange, unchanged: function () { return initialSelection === JSON.stringify(featureChoices()); },
+    setup = new NibeSetup({mode: 'repair', appPermissions: context.appPermissions, role: context.role, smart: heatingFlow, indoorSensors: context.indoorSensors, indoorNativeAddress: context.indoorNativeAddress,
+        powerLimitChange: powerLimitChange, unchanged: function () {
+            // A New mark counts as something to save: saving is what records that it has been seen.
+            return powerLimitChange() === null && !document.querySelector('.feature-new')
+                && initialSelection === JSON.stringify(featureChoices());
+        },
         summary: function () { return [{role: context.role, name: context.deviceName || context.role}]; },
         intro: intro.textContent, address: context.address, choices: featureChoices, commit: commitFeatures});
     setup.mount(setupSections);

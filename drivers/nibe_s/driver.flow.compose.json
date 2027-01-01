@@ -7,16 +7,16 @@
         "sv": "Ett larm inträffade",
         "de": "Ein Alarm ist aufgetreten",
         "nl": "Er is een alarm opgetreden",
-        "no": "Et alarm oppsto",
+        "no": "En alarm oppsto",
         "da": "Der opstod en alarm"
       },
       "hint": {
-        "en": "Fires when the heat pump reports a new alarm. Use the alarm description token to see what happened.",
-        "sv": "Utlöses när värmepumpen rapporterar ett nytt larm. Använd larmbeskrivningen som tagg för att se vad som hänt.",
-        "de": "Wird ausgelöst, wenn die Wärmepumpe einen neuen Alarm meldet. Über das Tag mit der Alarmbeschreibung sehen Sie, was passiert ist.",
-        "nl": "Wordt geactiveerd wanneer de warmtepomp een nieuw alarm meldt. Gebruik de tag met de alarmomschrijving om te zien wat er is gebeurd.",
-        "no": "Utløses når varmepumpen rapporterer en ny alarm. Bruk taggen med alarmbeskrivelsen for å se hva som skjedde.",
-        "da": "Udløses når varmepumpen rapporterer en ny alarm. Brug tagget med alarmbeskrivelsen for at se, hvad der skete."
+        "en": "Triggers when your heat pump reports a new alarm. The Alarm token says what happened.",
+        "sv": "Utlöses när din värmepump rapporterar ett nytt larm. Taggen Larm visar vad som hänt.",
+        "de": "Wird ausgelöst, wenn Ihre Wärmepumpe einen neuen Alarm meldet. Das Tag „Alarm“ zeigt, was passiert ist.",
+        "nl": "Gaat af wanneer je warmtepomp een nieuw alarm meldt. De tag Alarm geeft aan wat er is gebeurd.",
+        "no": "Utløses når varmepumpen din rapporterer en ny alarm. Alarm-taggen viser hva som skjedde.",
+        "da": "Udløses, når din varmepumpe rapporterer en ny alarm. Tagget Alarm viser, hvad der skete."
       },
       "$filter": "capabilities=alarm_generic",
       "tokens": [
@@ -35,9 +35,9 @@
             "en": "438: Lost connection to wireless device",
             "sv": "438: Tappad anslutning till trådlös enhet",
             "de": "438: Lost connection to wireless device",
-            "nl": "438: Lost connection to wireless device",
+            "nl": "438: Verbinding met draadloos apparaat verbroken",
             "no": "438: Lost connection to wireless device",
-            "da": "438: Lost connection to wireless device"
+            "da": "438: Mistet forbindelse til trådløs enhed"
           }
         },
         {
@@ -73,12 +73,12 @@
         "da": "Driftsprioriteringen ændrede sig"
       },
       "hint": {
-        "en": "Fires when the heat pump switches what it is producing (hot water, heating, pool, cooling, off). The reason token explains why in plain language — which threshold the pump actually reached, with the numbers behind it.",
-        "sv": "Utlöses när värmepumpen byter vad den producerar (varmvatten, värme, pool, kyla, av). Orsakstaggen förklarar varför på vanlig svenska — vilken gräns pumpen faktiskt nådde, med siffrorna bakom.",
-        "de": "Wird ausgelöst, wenn die Wärmepumpe wechselt, was sie erzeugt (Warmwasser, Heizung, Pool, Kühlung, aus). Das Tag „Grund\" erklärt in verständlicher Sprache, warum.",
-        "nl": "Wordt geactiveerd wanneer de warmtepomp wisselt wat hij produceert (warm water, verwarming, zwembad, koeling, uit). De tag met de reden legt in gewone taal uit waarom.",
-        "no": "Utløses når varmepumpen bytter hva den produserer (varmtvann, varme, basseng, kjøling, av). Årsakstaggen forklarer på vanlig språk hvorfor.",
-        "da": "Udløses når varmepumpen skifter, hvad den producerer (varmt vand, varme, pool, køling, fra). Tagget med årsagen forklarer i almindeligt sprog hvorfor."
+        "en": "Triggers when your heat pump switches between hot water, heating, pool, cooling and off. The Reason token says why.",
+        "sv": "Utlöses när din värmepump växlar mellan varmvatten, värme, pool, kyla och av. Taggen Orsak visar varför.",
+        "de": "Wird ausgelöst, wenn Ihre Wärmepumpe zwischen Brauchwasser, Heizung, Pool, Kühlung und Aus wechselt. Das Tag „Grund“ sagt, warum.",
+        "nl": "Gaat af wanneer je warmtepomp wisselt tussen warm water, verwarming, zwembad, koeling en uit. De tag Reden geeft aan waarom.",
+        "no": "Utløses når varmepumpen din bytter mellom varmtvann, varme, basseng, kjøling og av. Årsak-taggen viser hvorfor.",
+        "da": "Udløses, når din varmepumpe skifter mellem varmt vand, opvarmning, pool, køling og fra. Tagget Årsag viser hvorfor."
       },
       "$filter": "capabilities=measure_enum_NIBE.i1028_priority",
       "tokens": [
@@ -99,7 +99,7 @@
             "de": "Heizung",
             "nl": "Verwarming",
             "no": "Varme",
-            "da": "Varme"
+            "da": "Opvarmning"
           }
         },
         {
@@ -137,9 +137,9 @@
             "en": "The house fell behind on heat: degree minutes are down to -60, at or past the -60 threshold that starts the compressor.",
             "sv": "Huset kom efter på värme: gradminuterna är nere på -60, vid eller förbi gränsen -60 som startar kompressorn.",
             "de": "The house fell behind on heat: degree minutes are down to -60, at or past the -60 threshold that starts the compressor.",
-            "nl": "The house fell behind on heat: degree minutes are down to -60, at or past the -60 threshold that starts the compressor.",
-            "no": "The house fell behind on heat: degree minutes are down to -60, at or past the -60 threshold that starts the compressor.",
-            "da": "The house fell behind on heat: degree minutes are down to -60, at or past the -60 threshold that starts the compressor."
+            "nl": "Het huis kreeg te weinig warmte, dus de compressor startte.",
+            "no": "Huset ligger etter med varme: gradminuttene er nede i -60, ved eller forbi grensen på -60 som starter kompressoren.",
+            "da": "Huset mangler varme: gradminutterne er nede på -60, ved eller under grænsen på -60, der starter kompressoren."
           }
         }
       ]
@@ -147,12 +147,12 @@
     {
       "id": "capability_changed",
       "title": {
-        "en": "Register changed",
-        "sv": "Registervärde ändrades",
-        "de": "Register geändert",
-        "nl": "Register gewijzigd",
-        "no": "Register endret",
-        "da": "Register ændret"
+        "en": "Setting changed",
+        "sv": "Inställning ändrades",
+        "de": "Einstellung geändert",
+        "nl": "Instelling gewijzigd",
+        "no": "Innstilling endret",
+        "da": "Indstilling ændret"
       },
       "titleFormatted": {
         "en": "[[register]] changed",
@@ -163,24 +163,24 @@
         "da": "[[register]] ændret"
       },
       "hint": {
-        "en": "Fires when the selected register's value changes. Only registers with a fixed set of modes (operating mode, hot water demand, priority, fan mode) can be picked.",
-        "sv": "Utlöses när det valda registrets värde ändras. Bara register med ett fast antal lägen (driftläge, varmvattenbehov, prioritet, fläktläge) kan väljas.",
-        "de": "Wird ausgelöst, wenn sich der Wert des gewählten Registers ändert. Es können nur Register mit einer festen Auswahl an Modi gewählt werden (Betriebsmodus, Brauchwasserbedarf, Betriebspriorität, Lüfterstufe).",
-        "nl": "Wordt geactiveerd wanneer de waarde van het gekozen register verandert. Alleen registers met een vaste set standen kunnen worden gekozen (bedrijfsstand, warmtapwaterbehoefte, bedrijfsprioriteit, ventilatorstand).",
-        "no": "Utløses når verdien til det valgte registeret endrer seg. Kun registre med et fast sett moduser kan velges (driftsmodus, varmtvannsbehov, driftsprioritering, viftetrinn).",
-        "da": "Udløses, når værdien for det valgte register ændrer sig. Kun registre med et fast sæt indstillinger kan vælges (driftsindstilling, varmtvandsbehov, driftsprioritering, ventilatortrin)."
+        "en": "Triggers when the selected setting changes. Only settings with a fixed set of modes (operating mode, hot water demand, priority, fan mode) can be picked.",
+        "sv": "Utlöses när den valda inställningen ändras. Bara inställningar med ett fast antal lägen (driftläge, varmvattenbehov, prioritet, fläktläge) kan väljas.",
+        "de": "Wird ausgelöst, wenn sich die gewählte Einstellung ändert. Nur Einstellungen mit festen Modi (Betriebsmodus, Brauchwasserbedarf, Betriebspriorität, Lüfterstufe) sind wählbar.",
+        "nl": "Gaat af wanneer de gekozen instelling verandert. Alleen instellingen met een vaste set standen kunnen worden gekozen (bedrijfsstand, warmwatervraag, bedrijfsprioriteit, ventilatorstand).",
+        "no": "Utløses når den valgte innstillingen endres. Bare innstillinger med et fast sett moduser kan velges (driftsstilling, varmtvannsbehov, driftsprioritering, viftetrinn).",
+        "da": "Udløses, når den valgte indstilling ændres. Kun indstillinger med et fast sæt tilstande kan vælges (driftsindstilling, varmtvandsbehov, driftsprioritering, ventilatortrin)."
       },
       "args": [
         {
           "type": "autocomplete",
           "name": "register",
           "title": {
-            "en": "Register",
-            "sv": "Register",
-            "de": "Register",
-            "nl": "Register",
-            "no": "Register",
-            "da": "Register"
+            "en": "Setting",
+            "sv": "Inställning",
+            "de": "Einstellung",
+            "nl": "Instelling",
+            "no": "Innstilling",
+            "da": "Indstilling"
           }
         }
       ],
@@ -200,27 +200,27 @@
             "en": "Hot water",
             "sv": "Varmvatten",
             "de": "Brauchwasser",
-            "nl": "Warmtapwater",
+            "nl": "Warm water",
             "no": "Varmtvann",
-            "da": "Varmtvand"
+            "da": "Varmt vand"
           }
         },
         {
           "name": "register",
           "type": "string",
           "title": {
-            "en": "Register",
-            "sv": "Register",
-            "de": "Register",
-            "nl": "Register",
-            "no": "Register",
-            "da": "Register"
+            "en": "Setting",
+            "sv": "Inställning",
+            "de": "Einstellung",
+            "nl": "Instelling",
+            "no": "Innstilling",
+            "da": "Indstilling"
           },
           "example": {
             "en": "Hot water demand",
             "sv": "Varmvattenbehov",
             "de": "Brauchwasserbedarf",
-            "nl": "Warmtapwaterbehoefte",
+            "nl": "Warmwatervraag",
             "no": "Varmtvannsbehov",
             "da": "Varmtvandsbehov"
           }
@@ -231,40 +231,40 @@
     {
       "id": "capability_turned_on",
       "title": {
-        "en": "Register turned on",
-        "sv": "Registervärde sätts på",
-        "de": "Register eingeschaltet",
-        "nl": "Register ingeschakeld",
-        "no": "Register slått på",
-        "da": "Register tændt"
+        "en": "A setting turned on",
+        "sv": "En inställning slogs på",
+        "de": "Eine Einstellung wurde eingeschaltet",
+        "nl": "Een instelling is aangezet",
+        "no": "En innstilling ble slått på",
+        "da": "En indstilling slået til"
       },
       "titleFormatted": {
         "en": "[[register]] turned on",
-        "sv": "[[register]] sätts på",
+        "sv": "[[register]] slogs på",
         "de": "[[register]] eingeschaltet",
-        "nl": "[[register]] ingeschakeld",
+        "nl": "[[register]] is aangezet",
         "no": "[[register]] slått på",
-        "da": "[[register]] tændt"
+        "da": "[[register]] slået til"
       },
       "hint": {
-        "en": "Fires when the selected on/off register switches on.",
-        "sv": "Utlöses när det valda av/på-registret slås på.",
-        "de": "Wird ausgelöst, wenn das gewählte Ein/Aus-Register einschaltet.",
-        "nl": "Wordt geactiveerd wanneer het gekozen aan/uit-register inschakelt.",
-        "no": "Utløses når det valgte på/av-registeret slås på.",
-        "da": "Udløses, når det valgte til/fra-register tændes."
+        "en": "Triggers when the selected on/off setting turns on.",
+        "sv": "Utlöses när den valda av/på-inställningen slås på.",
+        "de": "Wird ausgelöst, wenn die gewählte Ein/Aus-Einstellung eingeschaltet wird.",
+        "nl": "Gaat af wanneer de gekozen aan/uit-instelling aangaat.",
+        "no": "Utløses når den valgte på/av-innstillingen slås på.",
+        "da": "Udløses, når den valgte til/fra-indstilling slås til."
       },
       "args": [
         {
           "type": "autocomplete",
           "name": "register",
           "title": {
-            "en": "Register",
-            "sv": "Register",
-            "de": "Register",
-            "nl": "Register",
-            "no": "Register",
-            "da": "Register"
+            "en": "Setting",
+            "sv": "Inställning",
+            "de": "Einstellung",
+            "nl": "Instelling",
+            "no": "Innstilling",
+            "da": "Indstilling"
           }
         }
       ],
@@ -273,18 +273,18 @@
           "name": "register",
           "type": "string",
           "title": {
-            "en": "Register",
-            "sv": "Register",
-            "de": "Register",
-            "nl": "Register",
-            "no": "Register",
-            "da": "Register"
+            "en": "Setting",
+            "sv": "Inställning",
+            "de": "Einstellung",
+            "nl": "Instelling",
+            "no": "Innstilling",
+            "da": "Indstilling"
           },
           "example": {
             "en": "Hot water demand",
             "sv": "Varmvattenbehov",
             "de": "Brauchwasserbedarf",
-            "nl": "Warmtapwaterbehoefte",
+            "nl": "Warmwatervraag",
             "no": "Varmtvannsbehov",
             "da": "Varmtvandsbehov"
           }
@@ -294,40 +294,40 @@
     {
       "id": "capability_turned_off",
       "title": {
-        "en": "Register turned off",
-        "sv": "Registervärde stängs på",
-        "de": "Register ausgeschaltet",
-        "nl": "Register uitgeschakeld",
-        "no": "Register slått av",
-        "da": "Register slukket"
+        "en": "A setting turned off",
+        "sv": "En inställning stängdes av",
+        "de": "Eine Einstellung wurde ausgeschaltet",
+        "nl": "Een instelling is uitgezet",
+        "no": "En innstilling ble slått av",
+        "da": "En indstilling slået fra"
       },
       "titleFormatted": {
         "en": "[[register]] turned off",
-        "sv": "[[register]] stängs av",
+        "sv": "[[register]] stängdes av",
         "de": "[[register]] ausgeschaltet",
-        "nl": "[[register]] uitgeschakeld",
+        "nl": "[[register]] is uitgezet",
         "no": "[[register]] slått av",
-        "da": "[[register]] slukket"
+        "da": "[[register]] slået fra"
       },
       "hint": {
-        "en": "Fires when the selected on/off register switches off.",
-        "sv": "Utlöses när det valda av/på-registret stängs av.",
-        "de": "Wird ausgelöst, wenn das gewählte Ein/Aus-Register ausschaltet.",
-        "nl": "Wordt geactiveerd wanneer het gekozen aan/uit-register uitschakelt.",
-        "no": "Utløses når det valgte på/av-registeret slås av.",
-        "da": "Udløses, når det valgte til/fra-register slukkes."
+        "en": "Triggers when the selected on/off setting turns off.",
+        "sv": "Utlöses när den valda av/på-inställningen stängs av.",
+        "de": "Wird ausgelöst, wenn die gewählte Ein/Aus-Einstellung ausgeschaltet wird.",
+        "nl": "Gaat af wanneer de gekozen aan/uit-instelling uitgaat.",
+        "no": "Utløses når den valgte på/av-innstillingen slås av.",
+        "da": "Udløses, når den valgte til/fra-indstilling slås fra."
       },
       "args": [
         {
           "type": "autocomplete",
           "name": "register",
           "title": {
-            "en": "Register",
-            "sv": "Register",
-            "de": "Register",
-            "nl": "Register",
-            "no": "Register",
-            "da": "Register"
+            "en": "Setting",
+            "sv": "Inställning",
+            "de": "Einstellung",
+            "nl": "Instelling",
+            "no": "Innstilling",
+            "da": "Indstilling"
           }
         }
       ],
@@ -336,18 +336,18 @@
           "name": "register",
           "type": "string",
           "title": {
-            "en": "Register",
-            "sv": "Register",
-            "de": "Register",
-            "nl": "Register",
-            "no": "Register",
-            "da": "Register"
+            "en": "Setting",
+            "sv": "Inställning",
+            "de": "Einstellung",
+            "nl": "Instelling",
+            "no": "Innstilling",
+            "da": "Indstilling"
           },
           "example": {
             "en": "Hot water demand",
             "sv": "Varmvattenbehov",
             "de": "Brauchwasserbedarf",
-            "nl": "Warmtapwaterbehoefte",
+            "nl": "Warmwatervraag",
             "no": "Varmtvannsbehov",
             "da": "Varmtvandsbehov"
           }
@@ -357,20 +357,20 @@
     {
       "id": "curve_displacement_NIBE.h30_heat_curve_displacement.changed",
       "title": {
-        "en": "Heat curve displacement changed",
-        "sv": "Värmeförskjutningen ändrades",
+        "en": "Curve offset changed",
+        "sv": "Kurvförskjutningen ändrades",
         "de": "Parallelverschiebung geändert",
         "nl": "Verschuiving stooklijn gewijzigd",
-        "no": "Varmeforskyvningen endret",
-        "da": "Varmeforskydningen ændret"
+        "no": "Kurveforskyvningen endret",
+        "da": "Kurveforskydning ændret"
       },
       "hint": {
-        "en": "Fires when the heat curve displacement changes, whether set on the pump, in myUplink or from Homey.",
-        "sv": "Utlöses när värmeförskjutningen ändras, oavsett om den ställs in på pumpen, i myUplink eller från Homey.",
-        "de": "Wird ausgelöst, wenn sich die Parallelverschiebung ändert, ob an der Pumpe, in myUplink oder über Homey eingestellt.",
-        "nl": "Wordt geactiveerd wanneer de verschuiving van de stooklijn verandert, of die nu op de pomp, in myUplink of via Homey is ingesteld.",
-        "no": "Utløses når varmeforskyvningen endres, enten den stilles inn på pumpen, i myUplink eller fra Homey.",
-        "da": "Udløses, når varmeforskydningen ændres, uanset om den indstilles på pumpen, i myUplink eller fra Homey."
+        "en": "Triggers when the curve offset changes, on your heat pump, in myUplink or from Homey.",
+        "sv": "Utlöses när kurvförskjutningen ändras, på din värmepump, i myUplink eller från Homey.",
+        "de": "Wird ausgelöst, wenn sich die Parallelverschiebung ändert, an Ihrer Wärmepumpe, in myUplink oder über Homey.",
+        "nl": "Gaat af wanneer de verschuiving van de stooklijn verandert, op je warmtepomp, in myUplink of via Homey.",
+        "no": "Utløses når kurveforskyvningen endres, på varmepumpen din, i myUplink eller fra Homey.",
+        "da": "Udløses, når kurveforskydningen ændres, på din varmepumpe, i myUplink eller fra Homey."
       },
       "$filter": "capabilities=curve_displacement_NIBE.h30_heat_curve_displacement",
       "tokens": [
@@ -378,7 +378,7 @@
           "name": "value",
           "type": "number",
           "title": {
-            "en": "Displacement",
+            "en": "Offset",
             "sv": "Förskjutning",
             "de": "Verschiebung",
             "nl": "Verschuiving",
@@ -403,16 +403,16 @@
         "sv": "Driftläget ändrades",
         "de": "Betriebsmodus geändert",
         "nl": "Bedrijfsstand gewijzigd",
-        "no": "Driftsmodusen endret",
-        "da": "Driftsindstillingen ændret"
+        "no": "Driftsstillingen endret",
+        "da": "Driftsindstilling ændret"
       },
       "hint": {
-        "en": "Fires when the operating mode changes: auto, manual or additional heat only.",
-        "sv": "Utlöses när driftläget ändras: auto, manuellt eller endast tillsats.",
-        "de": "Wird ausgelöst, wenn sich der Betriebsmodus ändert: Auto, Manuell oder nur Zusatzheizung.",
-        "nl": "Wordt geactiveerd wanneer de bedrijfsstand verandert: auto, handmatig of alleen bijverwarming.",
-        "no": "Utløses når driftsmodusen endres: auto, manuell eller kun tilleggsvarme.",
-        "da": "Udløses, når driftsindstillingen ændres: auto, manuel eller kun tilskudsvarme."
+        "en": "Triggers when the operating mode changes to Auto, Manual or Immersion heater only.",
+        "sv": "Utlöses när driftläget ändras till Auto, Manuellt eller Endast elpatron.",
+        "de": "Wird ausgelöst, wenn der Betriebsmodus zu Auto, Manuell oder Nur Elektroheizpatrone wechselt.",
+        "nl": "Gaat af wanneer de bedrijfsstand verandert naar Auto, Handmatig of Alleen elektrisch element.",
+        "no": "Utløses når driftsstillingen endres til Auto, Manuelt eller Bare elkolbe.",
+        "da": "Udløses, når driftsindstillingen skifter til Auto, Manuelt eller Kun elpatron."
       },
       "$filter": "capabilities=operating_mode_NIBE.h237_operating_mode",
       "tokens": [
@@ -424,7 +424,7 @@
             "sv": "Driftläge",
             "de": "Betriebsmodus",
             "nl": "Bedrijfsstand",
-            "no": "Driftsmodus",
+            "no": "Driftsstilling",
             "da": "Driftsindstilling"
           },
           "example": {
@@ -449,12 +449,12 @@
         "da": "Ventilatortrinnet ændret"
       },
       "hint": {
-        "en": "Fires when the exhaust air fan switches mode: normal or speed 1–4.",
-        "sv": "Utlöses när frånluftsfläkten byter läge: normal eller hastighet 1–4.",
-        "de": "Wird ausgelöst, wenn der Abluftventilator die Stufe wechselt: normal oder Stufe 1–4.",
-        "nl": "Wordt geactiveerd wanneer de afzuigventilator van stand wisselt: normaal of stand 1–4.",
-        "no": "Utløses når avtrekksviften bytter trinn: normal eller trinn 1–4.",
-        "da": "Udløses, når udsugningsventilatoren skifter trin: normal eller trin 1–4."
+        "en": "Triggers when the exhaust air fan switches between normal and speed 1–4.",
+        "sv": "Utlöses när frånluftsfläkten växlar mellan normal och hastighet 1–4.",
+        "de": "Wird ausgelöst, wenn der Abluftventilator zwischen Normal und Stufe 1–4 wechselt.",
+        "nl": "Gaat af wanneer de afvoerluchtventilator wisselt tussen normaal en stand 1–4.",
+        "no": "Utløses når avtrekksviften bytter mellom normal og trinn 1–4.",
+        "da": "Udløses, når udsugningsventilatoren skifter mellem normal og trin 1–4."
       },
       "$filter": "capabilities=measure_enum_NIBE.i1037_return_fan_step",
       "tokens": [
@@ -485,26 +485,26 @@
       "title": {
         "en": "Hot water available dropped below",
         "sv": "Tillgängligt varmvatten sjönk under",
-        "de": "Verfügbares Warmwasser fiel unter",
-        "nl": "Beschikbaar warmtapwater daalde onder",
+        "de": "Verfügbares Brauchwasser fällt unter",
+        "nl": "Beschikbaar warm water daalde onder",
         "no": "Tilgjengelig varmtvann sank under",
         "da": "Tilgængeligt varmt vand faldt under"
       },
       "titleFormatted": {
         "en": "Hot water available dropped below [[litres]] L",
-        "sv": "Tillgängligt varmvatten sjönk under [[litres]] l",
-        "de": "Verfügbares Warmwasser fiel unter [[litres]] l",
-        "nl": "Beschikbaar warmtapwater daalde onder [[litres]] l",
-        "no": "Tilgjengelig varmtvann sank under [[litres]] l",
-        "da": "Tilgængeligt varmt vand faldt under [[litres]] l"
+        "sv": "Tillgängligt varmvatten sjönk under [[litres]] L",
+        "de": "Verfügbares Brauchwasser fällt unter [[litres]] L",
+        "nl": "Beschikbaar warm water daalde onder [[litres]] L",
+        "no": "Tilgjengelig varmtvann sank under [[litres]] L",
+        "da": "Tilgængeligt varmt vand faldt under [[litres]] L"
       },
       "hint": {
-        "en": "Fires once when the estimate crosses your limit going down. Needs a tank picked in Repair.",
-        "sv": "Utlöses en gång när uppskattningen passerar din gräns på väg ned. Kräver en vald beredare under Reparera.",
-        "de": "Wird einmal ausgelöst, wenn die Schätzung Ihre Grenze nach unten überschreitet. Erfordert einen gewählten Speicher.",
-        "nl": "Wordt eenmalig geactiveerd wanneer de schatting je grens neerwaarts passeert. Vereist een gekozen boiler.",
-        "no": "Utløses én gang når estimatet passerer grensen på vei ned. Krever valgt bereder.",
-        "da": "Udløses én gang, når estimatet passerer din grænse på vej ned. Kræver en valgt beholder."
+        "en": "Triggers once when the estimate drops below the limit. Requires a hot water tank, set in Repair.",
+        "sv": "Utlöses en gång när uppskattningen sjunker under gränsen. Kräver en varmvattentank, vald under Reparera.",
+        "de": "Wird einmal ausgelöst, wenn die Schätzung unter die Grenze fällt. Erfordert einen Brauchwasserspeicher, festgelegt unter Reparieren.",
+        "nl": "Gaat eenmalig af wanneer de schatting onder de grens daalt. Vereist een warmwaterboiler, in te stellen via Repareren.",
+        "no": "Utløses én gang når estimatet synker under grensen. Krever en varmtvannsbereder, valgt under Reparer.",
+        "da": "Udløses én gang, når estimatet falder under grænsen. Kræver en varmtvandsbeholder, valgt under Reparer."
       },
       "$filter": "capabilities=measure_volume_NIBE.hotwater_estimate",
       "args": [
@@ -531,12 +531,433 @@
           "title": {
             "en": "Hot water available",
             "sv": "Tillgängligt varmvatten",
-            "de": "Verfügbares Warmwasser",
-            "nl": "Beschikbaar warmtapwater",
+            "de": "Verfügbares Brauchwasser",
+            "nl": "Beschikbaar warm water",
             "no": "Tilgjengelig varmtvann",
             "da": "Tilgængeligt varmt vand"
           },
           "example": 95
+        }
+      ]
+    },
+    {
+      "id": "hotwater_charge_started",
+      "title": {
+        "en": "Hot water heating started",
+        "sv": "Uppvärmning av varmvatten startade",
+        "de": "Warmwasserbereitung hat begonnen",
+        "nl": "Warm water opwarmen is gestart",
+        "no": "Oppvarming av varmtvann startet",
+        "da": "Opvarmning af varmt vand startede"
+      },
+      "hint": {
+        "en": "Triggers when Autopilot or your heat pump starts heating water.",
+        "sv": "Utlöses när uppvärmning av varmvatten startar, av Autopilot eller din värmepump.",
+        "de": "Wird ausgelöst, wenn die Warmwasserbereitung beginnt, durch Autopilot oder Ihre Wärmepumpe.",
+        "nl": "Gaat af wanneer het opwarmen van warm water start, door Autopilot of je warmtepomp.",
+        "no": "Utløses når oppvarming av varmtvann starter, av Autopilot eller varmepumpen din.",
+        "da": "Udløses, når opvarmning af varmt vand starter, af Autopilot eller din varmepumpe."
+      },
+      "$filter": "capabilities=measure_volume_NIBE.hotwater_estimate",
+      "tokens": [
+        {
+          "type": "string",
+          "name": "reason",
+          "title": {
+            "en": "Reason",
+            "sv": "Orsak",
+            "de": "Grund",
+            "nl": "Reden",
+            "no": "Årsak",
+            "da": "Årsag"
+          },
+          "example": {
+            "en": "Cheapest hours",
+            "sv": "Billigaste timmarna",
+            "de": "Günstigste Stunden",
+            "nl": "Goedkoopste uren",
+            "no": "Billigste timer",
+            "da": "Billigste timer"
+          }
+        },
+        {
+          "type": "string",
+          "name": "detailed_reason",
+          "title": {
+            "en": "Detailed reason",
+            "sv": "Utförlig orsak",
+            "de": "Ausführlicher Grund",
+            "nl": "Uitgebreide reden",
+            "no": "Utfyllende årsak",
+            "da": "Uddybende årsag"
+          },
+          "example": {
+            "en": "To 55 °C, 1 h 30 min, at 0.84 SEK/kWh.",
+            "sv": "Till 55 °C, 1 h 30 min, för 0,84 SEK/kWh.",
+            "de": "Auf 55 °C, 1 Std. 30 Min., zu 0,84 €/kWh.",
+            "nl": "Tot 55 °C, 1 u 30 min, voor 0,84 €/kWh.",
+            "no": "Til 55 °C, 1 t 30 min, for 0,84 kr/kWh.",
+            "da": "Til 55 °C, 1 t 30 min, for 0,84 DKK/kWh."
+          }
+        },
+        {
+          "type": "boolean",
+          "name": "autopilot",
+          "title": {
+            "en": "Started by Autopilot",
+            "sv": "Startad av Autopilot",
+            "de": "Von Autopilot gestartet",
+            "nl": "Gestart door Autopilot",
+            "no": "Startet av Autopilot",
+            "da": "Startet af Autopilot"
+          },
+          "example": true
+        },
+        {
+          "type": "number",
+          "name": "target_temperature",
+          "title": {
+            "en": "Target temperature",
+            "sv": "Måltemperatur",
+            "de": "Zieltemperatur",
+            "nl": "Doeltemperatuur",
+            "no": "Måltemperatur",
+            "da": "Måltemperatur"
+          },
+          "example": 55
+        },
+        {
+          "type": "number",
+          "name": "price",
+          "title": {
+            "en": "Price per kWh",
+            "sv": "Pris per kWh",
+            "de": "Preis pro kWh",
+            "nl": "Prijs per kWh",
+            "no": "Pris per kWh",
+            "da": "Pris pr. kWh"
+          },
+          "example": 0.84
+        }
+      ]
+    },
+    {
+      "id": "autopilot_heating_status_changed",
+      "title": {
+        "en": "Autopilot heating changed",
+        "sv": "Autopilot för uppvärmning ändrades",
+        "de": "Autopilot Heizung hat sich geändert",
+        "nl": "Status van Autopilot voor verwarming gewijzigd",
+        "no": "Autopilot for oppvarming endret seg",
+        "da": "Autopilot for opvarmning ændrede sig"
+      },
+      "hint": {
+        "en": "Triggers when the status changes, for example from Maintaining to Coasting.",
+        "sv": "Utlöses när statusen ändras, till exempel från Håller till Drar ner.",
+        "de": "Wird ausgelöst, wenn sich der Status ändert, zum Beispiel von Konstant zu Drosselt.",
+        "nl": "Gaat af wanneer de status verandert, bijvoorbeeld van Op peil naar Bouwt af.",
+        "no": "Utløses når statusen endres, for eksempel fra Holder til Trapper ned.",
+        "da": "Udløses, når status ændres, for eksempel fra Holder til Skruer ned."
+      },
+      "$filter": "capabilities=autopilot_status_NIBE",
+      "tokens": [
+        {
+          "type": "string",
+          "name": "status",
+          "title": {
+            "en": "Status",
+            "sv": "Status",
+            "de": "Status",
+            "nl": "Status",
+            "no": "Status",
+            "da": "Status"
+          },
+          "example": {
+            "en": "Coasting",
+            "sv": "Drar ner",
+            "de": "Drosselt",
+            "nl": "Bouwt af",
+            "no": "Trapper ned",
+            "da": "Skruer ned"
+          }
+        },
+        {
+          "type": "string",
+          "name": "reason",
+          "title": {
+            "en": "Reason",
+            "sv": "Orsak",
+            "de": "Grund",
+            "nl": "Reden",
+            "no": "Årsak",
+            "da": "Årsag"
+          },
+          "example": {
+            "en": "Coasting until 19:00: prices peak 17:00–19:00",
+            "sv": "Drar ner till 19:00: priserna toppar 17:00–19:00",
+            "de": "Drosselt bis 19:00: Preisspitze 17:00–19:00",
+            "nl": "Bouwt af tot 19:00: prijzen pieken 17:00–19:00",
+            "no": "Trapper ned til 19:00: prisene er høyest 17:00–19:00",
+            "da": "Skruer ned indtil 19:00: priserne topper 17:00–19:00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "autopilot_heating_preheating_started",
+      "title": {
+        "en": "Autopilot heating started boosting",
+        "sv": "Autopilot för uppvärmning började värma mer",
+        "nl": "Autopilot voor verwarming begon meer te verwarmen",
+        "de": "Autopilot Heizung heizt jetzt mehr",
+        "no": "Autopilot for oppvarming begynte å varme mer",
+        "da": "Autopilot for opvarmning begyndte at varme mere"
+      },
+      "hint": {
+        "en": "Triggers when the house gets extra heat, for example before expensive hours or your return.",
+        "sv": "Utlöses när huset får extra värme, till exempel före dyra timmar eller din hemkomst.",
+        "nl": "Gaat af wanneer het huis extra warmte krijgt, bijvoorbeeld voor dure uren of je thuiskomst.",
+        "de": "Wird ausgelöst, wenn das Haus zusätzlich Wärme bekommt, zum Beispiel vor teuren Stunden oder Ihrer Rückkehr.",
+        "no": "Utløses når huset får ekstra varme, for eksempel før dyre timer eller hjemkomsten din.",
+        "da": "Udløses, når huset får ekstra varme, for eksempel før dyre timer eller din hjemkomst."
+      },
+      "$filter": "capabilities=autopilot_status_NIBE",
+      "tokens": [
+        {
+          "type": "string",
+          "name": "reason",
+          "title": {
+            "en": "Reason",
+            "sv": "Orsak",
+            "nl": "Reden",
+            "de": "Grund",
+            "no": "Årsak",
+            "da": "Årsag"
+          },
+          "example": {
+            "en": "Until 16:00, before prices peak 17:00–19:00",
+            "sv": "Till 16:00, innan priserna toppar 17:00–19:00",
+            "nl": "Tot 16:00, voordat prijzen pieken 17:00–19:00",
+            "de": "Bis 16:00, vor der Preisspitze 17:00–19:00",
+            "no": "Til 16:00, før prisene er høyest 17:00–19:00",
+            "da": "Indtil 16:00, før priserne topper 17:00–19:00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "autopilot_heating_easing_off_started",
+      "title": {
+        "en": "Autopilot heating started coasting",
+        "sv": "Autopilot för uppvärmning började dra ner",
+        "nl": "Autopilot voor verwarming begon af te bouwen",
+        "de": "Autopilot Heizung hat mit dem Drosseln begonnen",
+        "no": "Autopilot for oppvarming begynte å trappe ned",
+        "da": "Autopilot for opvarmning begyndte at skrue ned"
+      },
+      "hint": {
+        "en": "Triggers when Autopilot reduces heating, for example because electricity is expensive or sunshine is forecast.",
+        "sv": "Utlöses när huset får mindre värme, till exempel under dyra timmar eller väntad sol.",
+        "nl": "Gaat af wanneer het huis minder warmte krijgt, bijvoorbeeld tijdens dure uren of verwachte zon.",
+        "de": "Wird ausgelöst, wenn das Haus weniger Wärme bekommt, zum Beispiel in teuren Stunden oder bei vorhergesagter Sonne.",
+        "no": "Utløses når huset får mindre varme, for eksempel i dyre timer eller ved ventet sol.",
+        "da": "Udløses, når huset får mindre varme, for eksempel i dyre timer eller ved ventet sol."
+      },
+      "$filter": "capabilities=autopilot_status_NIBE",
+      "tokens": [
+        {
+          "type": "string",
+          "name": "reason",
+          "title": {
+            "en": "Reason",
+            "sv": "Orsak",
+            "nl": "Reden",
+            "de": "Grund",
+            "no": "Årsak",
+            "da": "Årsag"
+          },
+          "example": {
+            "en": "Until 19:00: prices peak 17:00–19:00",
+            "sv": "Till 19:00: priserna toppar 17:00–19:00",
+            "nl": "Tot 19:00: prijzen pieken 17:00–19:00",
+            "de": "Bis 19:00: Preisspitze 17:00–19:00",
+            "no": "Til 19:00: prisene er høyest 17:00–19:00",
+            "da": "Indtil 19:00: priserne topper 17:00–19:00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "autopilot_heating_expensive_soon",
+      "title": {
+        "en": "An expensive period starts in …",
+        "sv": "En dyr period börjar om …",
+        "nl": "Een dure periode begint over …",
+        "de": "Eine teure Phase beginnt in …",
+        "no": "En dyr periode starter om …",
+        "da": "En dyr periode starter om …"
+      },
+      "titleFormatted": {
+        "en": "An expensive period starts in [[minutes]] minutes",
+        "sv": "En dyr period börjar om [[minutes]] minuter",
+        "nl": "Een dure periode begint over [[minutes]] minuten",
+        "de": "Eine teure Phase beginnt in [[minutes]] Minuten",
+        "no": "En dyr periode starter om [[minutes]] minutter",
+        "da": "En dyr periode starter om [[minutes]] minutter"
+      },
+      "hint": {
+        "en": "Triggers this many minutes before the expensive hours shown on the Heating device.",
+        "sv": "Utlöses när de dyra timmarna som statusen på Värme visar är så här många minuter bort.",
+        "nl": "Gaat af wanneer de dure uren uit de status van Verwarming over dit aantal minuten beginnen.",
+        "de": "Wird ausgelöst, wenn die teuren Stunden aus dem Status der Heizung so viele Minuten entfernt sind.",
+        "no": "Utløses når de dyre timene i statusen for Oppvarming er så mange minutter unna.",
+        "da": "Udløses, når de dyre timer, som status på Opvarmning viser, er så mange minutter væk."
+      },
+      "$filter": "capabilities=autopilot_status_NIBE",
+      "args": [
+        {
+          "type": "number",
+          "name": "minutes",
+          "min": 5,
+          "max": 720,
+          "step": 5,
+          "placeholder": {
+            "en": "Minutes",
+            "sv": "Minuter",
+            "nl": "Minuten",
+            "de": "Minuten",
+            "no": "Minutter",
+            "da": "Minutter"
+          }
+        }
+      ],
+      "tokens": [
+        {
+          "type": "string",
+          "name": "start",
+          "title": {
+            "en": "Starts",
+            "sv": "Börjar",
+            "nl": "Begint",
+            "de": "Beginnt",
+            "no": "Starter",
+            "da": "Starter"
+          },
+          "example": {
+            "en": "17:00",
+            "sv": "17:00",
+            "nl": "17:00",
+            "de": "17:00",
+            "no": "17:00",
+            "da": "17:00"
+          }
+        },
+        {
+          "type": "string",
+          "name": "end",
+          "title": {
+            "en": "Ends",
+            "sv": "Slutar",
+            "nl": "Eindigt",
+            "de": "Endet",
+            "no": "Slutter",
+            "da": "Slutter"
+          },
+          "example": {
+            "en": "19:00",
+            "sv": "19:00",
+            "nl": "19:00",
+            "de": "19:00",
+            "no": "19:00",
+            "da": "19:00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "autopilot_heating_cheap_soon",
+      "title": {
+        "en": "A cheap period starts in …",
+        "sv": "En billig period börjar om …",
+        "nl": "Een goedkope periode begint over …",
+        "de": "Eine günstige Phase beginnt in …",
+        "no": "En billig periode starter om …",
+        "da": "En billig periode starter om …"
+      },
+      "titleFormatted": {
+        "en": "A cheap period starts in [[minutes]] minutes",
+        "sv": "En billig period börjar om [[minutes]] minuter",
+        "nl": "Een goedkope periode begint over [[minutes]] minuten",
+        "de": "Eine günstige Phase beginnt in [[minutes]] Minuten",
+        "no": "En billig periode starter om [[minutes]] minutter",
+        "da": "En billig periode starter om [[minutes]] minutter"
+      },
+      "hint": {
+        "en": "Triggers this many minutes before the cheapest hours in the plan.",
+        "sv": "Utlöses när de billigaste timmarna i planen är så här många minuter bort.",
+        "nl": "Gaat af wanneer de goedkoopste uren in het plan over dit aantal minuten beginnen.",
+        "de": "Wird ausgelöst, wenn die günstigsten Stunden im Plan so viele Minuten entfernt sind.",
+        "no": "Utløses når de billigste timene i planen er så mange minutter unna.",
+        "da": "Udløses, når de billigste timer i planen er så mange minutter væk."
+      },
+      "$filter": "capabilities=autopilot_status_NIBE",
+      "args": [
+        {
+          "type": "number",
+          "name": "minutes",
+          "min": 5,
+          "max": 720,
+          "step": 5,
+          "placeholder": {
+            "en": "Minutes",
+            "sv": "Minuter",
+            "nl": "Minuten",
+            "de": "Minuten",
+            "no": "Minutter",
+            "da": "Minutter"
+          }
+        }
+      ],
+      "tokens": [
+        {
+          "type": "string",
+          "name": "start",
+          "title": {
+            "en": "Starts",
+            "sv": "Börjar",
+            "nl": "Begint",
+            "de": "Beginnt",
+            "no": "Starter",
+            "da": "Starter"
+          },
+          "example": {
+            "en": "17:00",
+            "sv": "17:00",
+            "nl": "17:00",
+            "de": "17:00",
+            "no": "17:00",
+            "da": "17:00"
+          }
+        },
+        {
+          "type": "string",
+          "name": "end",
+          "title": {
+            "en": "Ends",
+            "sv": "Slutar",
+            "nl": "Eindigt",
+            "de": "Endet",
+            "no": "Slutter",
+            "da": "Slutter"
+          },
+          "example": {
+            "en": "19:00",
+            "sv": "19:00",
+            "nl": "19:00",
+            "de": "19:00",
+            "no": "19:00",
+            "da": "19:00"
+          }
         }
       ]
     }
@@ -553,20 +974,20 @@
         "da": "Indstil min. fremløbstemperatur"
       },
       "titleFormatted": {
-        "en": "Set the minimum supply temperature to [[value]]",
-        "sv": "Ställ in lägsta framledningstemperatur till [[value]]",
-        "de": "Min. Vorlauftemperatur auf [[value]] setzen",
-        "nl": "Min. aanvoertemperatuur instellen op [[value]]",
-        "no": "Sett min. turledningstemperatur til [[value]]",
-        "da": "Indstil min. fremløbstemperatur til [[value]]"
+        "en": "Set the minimum supply temperature to [[value]] °C",
+        "sv": "Ställ in lägsta framledningstemperatur till [[value]] °C",
+        "de": "Min. Vorlauftemperatur auf [[value]] °C setzen",
+        "nl": "Min. aanvoertemperatuur instellen op [[value]] °C",
+        "no": "Sett min. turledningstemperatur til [[value]] °C",
+        "da": "Indstil min. fremløbstemperatur til [[value]] °C"
       },
       "hint": {
-        "en": "Lowest supply temperature the pump may produce (climate system 1). Accepts 5 to 80 °C.",
-        "sv": "Lägsta framledningstemperatur pumpen får producera (klimatsystem 1). Tillåter 5 till 80 °C.",
-        "de": "Niedrigste Vorlauftemperatur, die die Wärmepumpe erzeugen darf (Klimatisierungssystem 1). Bereich: 5 bis 80 °C.",
-        "nl": "Laagste aanvoertemperatuur die de warmtepomp mag produceren (klimaatsysteem 1). Bereik: 5 tot 80 °C.",
-        "no": "Laveste turledningstemperatur varmepumpen kan produsere (klimasystem 1). Område: 5 til 80 °C.",
-        "da": "Laveste fremløbstemperatur, varmepumpen må producere (klimasystem 1). Område: 5 til 80 °C."
+        "en": "Lowest supply temperature your heat pump may produce (climate system 1). Accepts 5 to 80 °C.",
+        "sv": "Lägsta framledningstemperatur din värmepump får producera (klimatsystem 1). Tillåter 5 till 80 °C.",
+        "de": "Niedrigste Vorlauftemperatur, die Ihre Wärmepumpe erzeugen darf (Klimatisierungssystem 1). Bereich: 5 bis 80 °C.",
+        "nl": "Laagste aanvoertemperatuur die je warmtepomp mag produceren (klimaatsysteem 1). Bereik: 5 tot 80 °C.",
+        "no": "Laveste turledningstemperatur varmepumpen din kan produsere (klimasystem 1). Område: 5 til 80 °C.",
+        "da": "Laveste fremløbstemperatur, din varmepumpe må producere (klimasystem 1). Område: 5 til 80 °C."
       },
       "$filter": "capabilities=target_temperature.h34_min_supply",
       "args": [
@@ -595,20 +1016,20 @@
         "da": "Indstil maks. fremløbstemperatur"
       },
       "titleFormatted": {
-        "en": "Set the maximum supply temperature to [[value]]",
-        "sv": "Ställ in högsta framledningstemperatur till [[value]]",
-        "de": "Max. Vorlauftemperatur auf [[value]] setzen",
-        "nl": "Max. aanvoertemperatuur instellen op [[value]]",
-        "no": "Sett maks. turledningstemperatur til [[value]]",
-        "da": "Indstil maks. fremløbstemperatur til [[value]]"
+        "en": "Set the maximum supply temperature to [[value]] °C",
+        "sv": "Ställ in högsta framledningstemperatur till [[value]] °C",
+        "de": "Max. Vorlauftemperatur auf [[value]] °C setzen",
+        "nl": "Max. aanvoertemperatuur instellen op [[value]] °C",
+        "no": "Sett maks. turledningstemperatur til [[value]] °C",
+        "da": "Indstil maks. fremløbstemperatur til [[value]] °C"
       },
       "hint": {
-        "en": "Highest supply temperature the pump may produce (climate system 1). Accepts 5 to 80 °C.",
-        "sv": "Högsta framledningstemperatur pumpen får producera (klimatsystem 1). Tillåter 5 till 80 °C.",
-        "de": "Höchste Vorlauftemperatur, die die Wärmepumpe erzeugen darf (Klimatisierungssystem 1). Bereich: 5 bis 80 °C.",
-        "nl": "Hoogste aanvoertemperatuur die de warmtepomp mag produceren (klimaatsysteem 1). Bereik: 5 tot 80 °C.",
-        "no": "Høyeste turledningstemperatur varmepumpen kan produsere (klimasystem 1). Område: 5 til 80 °C.",
-        "da": "Højeste fremløbstemperatur, varmepumpen må producere (klimasystem 1). Område: 5 til 80 °C."
+        "en": "Highest supply temperature your heat pump may produce (climate system 1). Accepts 5 to 80 °C.",
+        "sv": "Högsta framledningstemperatur din värmepump får producera (klimatsystem 1). Tillåter 5 till 80 °C.",
+        "de": "Höchste Vorlauftemperatur, die Ihre Wärmepumpe erzeugen darf (Klimatisierungssystem 1). Bereich: 5 bis 80 °C.",
+        "nl": "Hoogste aanvoertemperatuur die je warmtepomp mag produceren (klimaatsysteem 1). Bereik: 5 tot 80 °C.",
+        "no": "Høyeste turledningstemperatur varmepumpen din kan produsere (klimasystem 1). Område: 5 til 80 °C.",
+        "da": "Højeste fremløbstemperatur, din varmepumpe må producere (klimasystem 1). Område: 5 til 80 °C."
       },
       "$filter": "capabilities=target_temperature.h38_max_supply",
       "args": [
@@ -637,12 +1058,12 @@
         "da": "Indstil udetemperatur, der starter køling"
       },
       "titleFormatted": {
-        "en": "Set the outdoor temperature that starts cooling to [[value]]",
-        "sv": "Ställ in utetemperaturen som startar kylan till [[value]]",
-        "de": "Außentemperatur zum Kühlungsstart auf [[value]] setzen",
-        "nl": "Buitentemperatuur voor starten koeling instellen op [[value]]",
-        "no": "Sett utetemperatur som starter kjølingen til [[value]]",
-        "da": "Indstil udetemperatur, der starter køling, til [[value]]"
+        "en": "Set the outdoor temperature that starts cooling to [[value]] °C",
+        "sv": "Ställ in utetemperaturen som startar kylan till [[value]] °C",
+        "de": "Außentemperatur zum Kühlungsstart auf [[value]] °C setzen",
+        "nl": "Buitentemperatuur voor starten koeling instellen op [[value]] °C",
+        "no": "Sett utetemperatur som starter kjølingen til [[value]] °C",
+        "da": "Indstil udetemperatur, der starter køling, til [[value]] °C"
       },
       "hint": {
         "en": "Outdoor temperature where automatic mode starts cooling. Accepts -20 to 40 °C.",
@@ -679,12 +1100,12 @@
         "da": "Indstil udetemperatur, der stopper varmen"
       },
       "titleFormatted": {
-        "en": "Set the outdoor temperature that stops heating to [[value]]",
-        "sv": "Ställ in utetemperaturen som stoppar värmen till [[value]]",
-        "de": "Außentemperatur zum Heizungsstopp auf [[value]] setzen",
-        "nl": "Buitentemperatuur voor stoppen verwarming instellen op [[value]]",
-        "no": "Sett utetemperatur som stopper varmen til [[value]]",
-        "da": "Indstil udetemperatur, der stopper varmen, til [[value]]"
+        "en": "Set the outdoor temperature that stops heating to [[value]] °C",
+        "sv": "Ställ in utetemperaturen som stoppar värmen till [[value]] °C",
+        "de": "Außentemperatur zum Heizungsstopp auf [[value]] °C setzen",
+        "nl": "Buitentemperatuur voor stoppen verwarming instellen op [[value]] °C",
+        "no": "Sett utetemperatur som stopper varmen til [[value]] °C",
+        "da": "Indstil udetemperatur, der stopper varmen, til [[value]] °C"
       },
       "hint": {
         "en": "Outdoor temperature where automatic mode stops heating. Accepts -20 to 40 °C.",
@@ -715,26 +1136,26 @@
       "title": {
         "en": "Set the outdoor temperature that stops the immersion heater",
         "sv": "Ställ in utetemperaturen som stoppar elpatronen",
-        "de": "Außentemperatur zum Stopp der Zusatzheizung einstellen",
-        "nl": "Buitentemperatuur voor stoppen bijverwarming instellen",
-        "no": "Still inn utetemperatur som stopper tilleggsvarmen",
-        "da": "Indstil udetemperatur, der stopper tilskudsvarmen"
+        "de": "Außentemperatur zum Stopp der Elektroheizpatrone einstellen",
+        "nl": "Buitentemperatuur voor stoppen elektrisch element instellen",
+        "no": "Still inn utetemperatur som stopper elkolben",
+        "da": "Indstil udetemperatur, der stopper elpatronen"
       },
       "titleFormatted": {
-        "en": "Set the outdoor temperature that stops the immersion heater to [[value]]",
-        "sv": "Ställ in utetemperaturen som stoppar elpatronen till [[value]]",
-        "de": "Außentemperatur zum Stopp der Zusatzheizung auf [[value]] setzen",
-        "nl": "Buitentemperatuur voor stoppen bijverwarming instellen op [[value]]",
-        "no": "Sett utetemperatur som stopper tilleggsvarmen til [[value]]",
-        "da": "Indstil udetemperatur, der stopper tilskudsvarmen, til [[value]]"
+        "en": "Set the outdoor temperature that stops the immersion heater to [[value]] °C",
+        "sv": "Ställ in utetemperaturen som stoppar elpatronen till [[value]] °C",
+        "de": "Außentemperatur zum Stopp der Elektroheizpatrone auf [[value]] °C setzen",
+        "nl": "Buitentemperatuur voor stoppen elektrisch element instellen op [[value]] °C",
+        "no": "Sett utetemperatur som stopper elkolben til [[value]] °C",
+        "da": "Indstil udetemperatur, der stopper elpatronen, til [[value]] °C"
       },
       "hint": {
         "en": "Outdoor temperature where automatic mode stops the immersion heater. Accepts -25 to 40 °C.",
         "sv": "Utetemperatur där autoläget stoppar elpatronen. Tillåter -25 till 40 °C.",
-        "de": "Außentemperatur, bei der der Auto-Modus die Zusatzheizung stoppt. Bereich: -25 bis 40 °C.",
-        "nl": "Buitentemperatuur waarbij de autostand de bijverwarming stopt. Bereik: -25 tot 40 °C.",
-        "no": "Utetemperatur der automodus stopper tilleggsvarmen. Område: -25 til 40 °C.",
-        "da": "Udetemperatur, hvor autotilstand stopper tilskudsvarmen. Område: -25 til 40 °C."
+        "de": "Außentemperatur, bei der der Auto-Modus die Elektroheizpatrone stoppt. Bereich: -25 bis 40 °C.",
+        "nl": "Buitentemperatuur waarbij de autostand het elektrische element stopt. Bereik: -25 tot 40 °C.",
+        "no": "Utetemperatur der automodus stopper elkolben. Område: -25 til 40 °C.",
+        "da": "Udetemperatur, hvor autotilstand stopper elpatronen. Område: -25 til 40 °C."
       },
       "$filter": "capabilities=target_temperature.h185_auto_stop_addition",
       "args": [
@@ -760,23 +1181,23 @@
         "de": "Periodendauer Heizung einstellen",
         "nl": "Periodetijd verwarming instellen",
         "no": "Still inn periodetid varme",
-        "da": "Indstil periodetid varme"
+        "da": "Indstil periodetid for opvarmning"
       },
       "titleFormatted": {
-        "en": "Set the heating period time to [[value]]",
-        "sv": "Ställ in periodtiden för värme till [[value]]",
-        "de": "Periodendauer Heizung auf [[value]] setzen",
-        "nl": "Periodetijd verwarming instellen op [[value]]",
-        "no": "Sett periodetid varme til [[value]]",
-        "da": "Indstil periodetid varme til [[value]]"
+        "en": "Set the heating period time to [[value]] minutes",
+        "sv": "Ställ in periodtiden för värme till [[value]] minuter",
+        "de": "Periodendauer Heizung auf [[value]] Minuten setzen",
+        "nl": "Periodetijd verwarming instellen op [[value]] minuten",
+        "no": "Sett periodetid varme til [[value]] minutter",
+        "da": "Indstil periodetid for opvarmning til [[value]] minutter"
       },
       "hint": {
-        "en": "How long the pump makes heating before switching demand. Accepts 0 to 180 minutes.",
-        "sv": "Hur länge pumpen gör värme innan den byter behov. Tillåter 0 till 180 minuter.",
-        "de": "Wie lange die Wärmepumpe heizt, bevor sie den Bedarf wechselt. Bereich: 0 bis 180 Minuten.",
-        "nl": "Hoe lang de warmtepomp verwarmt voordat de vraag wisselt. Bereik: 0 tot 180 minuten.",
-        "no": "Hvor lenge varmepumpen lager varme før den bytter behov. Område: 0 til 180 minutter.",
-        "da": "Hvor længe varmepumpen laver varme, før den skifter behov. Område: 0 til 180 minutter."
+        "en": "How long your heat pump heats the house before it moves on to hot water or pool. Accepts 0 to 180 minutes.",
+        "sv": "Hur länge din värmepump värmer huset innan den går över till varmvatten eller pool. Tillåter 0 till 180 minuter.",
+        "de": "Wie lange Ihre Wärmepumpe das Haus heizt, bevor sie zu Brauchwasser oder Pool wechselt. Bereich: 0 bis 180 Minuten.",
+        "nl": "Hoe lang je warmtepomp het huis verwarmt voordat hij overgaat op warm water of zwembad. Bereik: 0 tot 180 minuten.",
+        "no": "Hvor lenge varmepumpen din varmer huset før den går over til varmtvann eller basseng. Område: 0 til 180 minutter.",
+        "da": "Hvor længe din varmepumpe varmer huset op, før den går videre til varmt vand eller pool. Område: 0 til 180 minutter."
       },
       "$filter": "capabilities=measure_minute_NIBE.h93_periodtime_heating",
       "args": [
@@ -841,26 +1262,26 @@
       "title": {
         "en": "Set the immersion heater start difference",
         "sv": "Ställ in differensen för elpatronstart",
-        "de": "Differenz Start Zusatzheizung einstellen",
-        "nl": "Verschil start bijverwarming instellen",
-        "no": "Still inn differanse start tilleggsvarme",
-        "da": "Indstil difference start tilskudsvarme"
+        "de": "Differenz Start Elektroheizpatrone einstellen",
+        "nl": "Verschil start elektrisch element instellen",
+        "no": "Still inn startdifferanse elkolbe",
+        "da": "Indstil startdifference for elpatron"
       },
       "titleFormatted": {
         "en": "Set the immersion heater start difference to [[value]]",
         "sv": "Ställ in differensen för elpatronstart till [[value]]",
-        "de": "Differenz Start Zusatzheizung auf [[value]] setzen",
-        "nl": "Verschil start bijverwarming instellen op [[value]]",
-        "no": "Sett differanse start tilleggsvarme til [[value]]",
-        "da": "Indstil difference start tilskudsvarme til [[value]]"
+        "de": "Differenz Start Elektroheizpatrone auf [[value]] setzen",
+        "nl": "Verschil start elektrisch element instellen op [[value]]",
+        "no": "Sett startdifferanse elkolbe til [[value]]",
+        "da": "Indstil startdifference for elpatron til [[value]]"
       },
       "hint": {
         "en": "How many degree minutes below the compressor start the immersion heater joins in. Accepts 100 to 2000 °Cmin.",
         "sv": "Hur många gradminuter under kompressorstarten som elpatronen går in. Tillåter 100 till 2000 °Cmin.",
-        "de": "Wie viele Gradminuten unterhalb des Verdichterstarts die Zusatzheizung zuschaltet. Bereich: 100 bis 2000 °Cmin.",
-        "nl": "Hoeveel graadminuten onder de compressorstart de bijverwarming inschakelt. Bereik: 100 tot 2000 °Cmin.",
-        "no": "Hvor mange gradminutter under kompressorstarten tilleggsvarmen kobles inn. Område: 100 til 2000 °Cmin.",
-        "da": "Hvor mange gradminutter under kompressorstarten tilskudsvarmen kobles ind. Område: 100 til 2000 °Cmin."
+        "de": "Wie viele Gradminuten unterhalb des Verdichterstarts die Elektroheizpatrone zuschaltet. Bereich: 100 bis 2000 °Cmin.",
+        "nl": "Hoeveel graadminuten onder de compressorstart het elektrische element inschakelt. Bereik: 100 tot 2000 °Cmin.",
+        "no": "Hvor mange gradminutter under kompressorstarten elkolben kobles inn. Område: 100 til 2000 °Cmin.",
+        "da": "Hvor mange gradminutter under kompressorstarten elpatronen kobles ind. Område: 100 til 2000 °Cmin."
       },
       "$filter": "capabilities=measure_degree_minutes_NIBE.h679_dm_diff_start_addition",
       "args": [
@@ -923,28 +1344,28 @@
     {
       "id": "target_temperature.h60_hotwater_start_small.set",
       "title": {
-        "en": "Set the start temperature for hot water demand Small",
-        "sv": "Ställ in starttemperatur för varmvattenbehov Litet",
-        "de": "Starttemperatur für Brauchwasserbedarf Klein einstellen",
-        "nl": "Starttemperatuur voor warmtapwaterbehoefte Klein instellen",
-        "no": "Still inn starttemperatur for varmtvannsbehov Liten",
-        "da": "Indstil starttemperatur for varmtvandsbehov Lille"
+        "en": "Set the hot water start temperature for Small demand",
+        "sv": "Ställ in varmvattnets starttemperatur för behov Litet",
+        "de": "Brauchwasser-Starttemperatur für Bedarf Niedrig einstellen",
+        "nl": "Starttemperatuur warm water bij vraag Klein instellen",
+        "no": "Still inn starttemperatur varmtvann for behov Lite",
+        "da": "Indstil starttemperatur for varmt vand ved behov Lille"
       },
       "titleFormatted": {
-        "en": "Set the start temperature for hot water demand Small to [[value]]",
-        "sv": "Ställ in starttemperatur för varmvattenbehov Litet till [[value]]",
-        "de": "Starttemperatur für Brauchwasserbedarf Klein auf [[value]] setzen",
-        "nl": "Starttemperatuur voor warmtapwaterbehoefte Klein instellen op [[value]]",
-        "no": "Sett starttemperatur for varmtvannsbehov Liten til [[value]]",
-        "da": "Indstil starttemperatur for varmtvandsbehov Lille til [[value]]"
+        "en": "Set the hot water start temperature for Small demand to [[value]] °C",
+        "sv": "Ställ in varmvattnets starttemperatur för behov Litet till [[value]] °C",
+        "de": "Brauchwasser-Starttemperatur für Bedarf Niedrig auf [[value]] °C setzen",
+        "nl": "Starttemperatuur warm water bij vraag Klein instellen op [[value]] °C",
+        "no": "Sett starttemperatur varmtvann for behov Lite til [[value]] °C",
+        "da": "Indstil starttemperatur for varmt vand ved behov Lille til [[value]] °C"
       },
       "hint": {
-        "en": "Charging start temperature for the Small demand mode. Accepts 5 to 55 °C.",
-        "sv": "Starttemperatur för behovsläget Litet. Tillåter 5 till 55 °C.",
-        "de": "Ladestart-Temperatur für den Modus Klein. Bereich: 5 bis 55 °C.",
-        "nl": "Laadstart-temperatuur voor de modus Klein. Bereik: 5 tot 55 °C.",
-        "no": "Ladestarttemperatur for modus Lite. Område: 5 til 55 °C.",
-        "da": "Ladestarttemperatur for tilstanden Lille. Område: 5 til 55 °C."
+        "en": "Hot water start temperature for the Small demand mode. Accepts 5 to 55 °C.",
+        "sv": "Starttemperatur för varmvatten i behovsläget Litet. Tillåter 5 till 55 °C.",
+        "de": "Starttemperatur für Warmwasser im Modus Niedrig. Bereich: 5 bis 55 °C.",
+        "nl": "Starttemperatuur voor warm water bij vraag Klein. Bereik: 5 tot 55 °C.",
+        "no": "Starttemperatur for varmtvann ved behov Lite. Område: 5 til 55 °C.",
+        "da": "Starttemperatur for varmt vand ved behov Lille. Område: 5 til 55 °C."
       },
       "$filter": "capabilities=target_temperature.h60_hotwater_start_small",
       "args": [
@@ -965,28 +1386,28 @@
     {
       "id": "target_temperature.h64_hotwater_stop_small.set",
       "title": {
-        "en": "Set the stop temperature for hot water demand Small",
-        "sv": "Ställ in stopptemperatur för varmvattenbehov Litet",
-        "de": "Stopptemperatur für Brauchwasserbedarf Klein einstellen",
-        "nl": "Stoptemperatuur voor warmtapwaterbehoefte Klein instellen",
-        "no": "Still inn stopptemperatur for varmtvannsbehov Liten",
-        "da": "Indstil stoptemperatur for varmtvandsbehov Lille"
+        "en": "Set the hot water stop temperature for Small demand",
+        "sv": "Ställ in varmvattnets stopptemperatur för behov Litet",
+        "de": "Brauchwasser-Stopptemperatur für Bedarf Niedrig einstellen",
+        "nl": "Stoptemperatuur warm water bij vraag Klein instellen",
+        "no": "Still inn stopptemperatur varmtvann for behov Lite",
+        "da": "Indstil stoptemperatur for varmt vand ved behov Lille"
       },
       "titleFormatted": {
-        "en": "Set the stop temperature for hot water demand Small to [[value]]",
-        "sv": "Ställ in stopptemperatur för varmvattenbehov Litet till [[value]]",
-        "de": "Stopptemperatur für Brauchwasserbedarf Klein auf [[value]] setzen",
-        "nl": "Stoptemperatuur voor warmtapwaterbehoefte Klein instellen op [[value]]",
-        "no": "Sett stopptemperatur for varmtvannsbehov Liten til [[value]]",
-        "da": "Indstil stoptemperatur for varmtvandsbehov Lille til [[value]]"
+        "en": "Set the hot water stop temperature for Small demand to [[value]] °C",
+        "sv": "Ställ in varmvattnets stopptemperatur för behov Litet till [[value]] °C",
+        "de": "Brauchwasser-Stopptemperatur für Bedarf Niedrig auf [[value]] °C setzen",
+        "nl": "Stoptemperatuur warm water bij vraag Klein instellen op [[value]] °C",
+        "no": "Sett stopptemperatur varmtvann for behov Lite til [[value]] °C",
+        "da": "Indstil stoptemperatur for varmt vand ved behov Lille til [[value]] °C"
       },
       "hint": {
-        "en": "Charging stop temperature for the Small demand mode. Accepts 5 to 60 °C.",
-        "sv": "Stopptemperatur för behovsläget Litet. Tillåter 5 till 60 °C.",
-        "de": "Ladestopp-Temperatur für den Modus Klein. Bereich: 5 bis 60 °C.",
-        "nl": "Laadstop-temperatuur voor de modus Klein. Bereik: 5 tot 60 °C.",
-        "no": "Ladestopptemperatur for modus Lite. Område: 5 til 60 °C.",
-        "da": "Ladestoptemperatur for tilstanden Lille. Område: 5 til 60 °C."
+        "en": "Hot water stop temperature for the Small demand mode. Accepts 5 to 60 °C.",
+        "sv": "Stopptemperatur för varmvatten i behovsläget Litet. Tillåter 5 till 60 °C.",
+        "de": "Stopptemperatur für Warmwasser im Modus Niedrig. Bereich: 5 bis 60 °C.",
+        "nl": "Stoptemperatuur voor warm water bij vraag Klein. Bereik: 5 tot 60 °C.",
+        "no": "Stopptemperatur for varmtvann ved behov Lite. Område: 5 til 60 °C.",
+        "da": "Stoptemperatur for varmt vand ved behov Lille. Område: 5 til 60 °C."
       },
       "$filter": "capabilities=target_temperature.h64_hotwater_stop_small",
       "args": [
@@ -1007,28 +1428,28 @@
     {
       "id": "target_temperature.h58_hotwater_start_large.set",
       "title": {
-        "en": "Set the start temperature for hot water demand Large",
-        "sv": "Ställ in starttemperatur för varmvattenbehov Stort",
-        "de": "Starttemperatur für Brauchwasserbedarf Groß einstellen",
-        "nl": "Starttemperatuur voor warmtapwaterbehoefte Groot instellen",
-        "no": "Still inn starttemperatur for varmtvannsbehov Stor",
-        "da": "Indstil starttemperatur for varmtvandsbehov Stor"
+        "en": "Set the hot water start temperature for Large demand",
+        "sv": "Ställ in varmvattnets starttemperatur för behov Stort",
+        "de": "Brauchwasser-Starttemperatur für Bedarf Hoch einstellen",
+        "nl": "Starttemperatuur warm water bij vraag Groot instellen",
+        "no": "Still inn starttemperatur varmtvann for behov Stort",
+        "da": "Indstil starttemperatur for varmt vand ved behov Stort"
       },
       "titleFormatted": {
-        "en": "Set the start temperature for hot water demand Large to [[value]]",
-        "sv": "Ställ in starttemperatur för varmvattenbehov Stort till [[value]]",
-        "de": "Starttemperatur für Brauchwasserbedarf Groß auf [[value]] setzen",
-        "nl": "Starttemperatuur voor warmtapwaterbehoefte Groot instellen op [[value]]",
-        "no": "Sett starttemperatur for varmtvannsbehov Stor til [[value]]",
-        "da": "Indstil starttemperatur for varmtvandsbehov Stor til [[value]]"
+        "en": "Set the hot water start temperature for Large demand to [[value]] °C",
+        "sv": "Ställ in varmvattnets starttemperatur för behov Stort till [[value]] °C",
+        "de": "Brauchwasser-Starttemperatur für Bedarf Hoch auf [[value]] °C setzen",
+        "nl": "Starttemperatuur warm water bij vraag Groot instellen op [[value]] °C",
+        "no": "Sett starttemperatur varmtvann for behov Stort til [[value]] °C",
+        "da": "Indstil starttemperatur for varmt vand ved behov Stort til [[value]] °C"
       },
       "hint": {
-        "en": "Charging start temperature for the Large demand mode. Accepts 5 to 70 °C.",
-        "sv": "Starttemperatur för behovsläget Stort. Tillåter 5 till 70 °C.",
-        "de": "Ladestart-Temperatur für den Modus Groß. Bereich: 5 bis 70 °C.",
-        "nl": "Laadstart-temperatuur voor de modus Groot. Bereik: 5 tot 70 °C.",
-        "no": "Ladestarttemperatur for modus Stor. Område: 5 til 70 °C.",
-        "da": "Ladestarttemperatur for tilstanden Stor. Område: 5 til 70 °C."
+        "en": "Hot water start temperature for the Large demand mode. Accepts 5 to 70 °C.",
+        "sv": "Starttemperatur för varmvatten i behovsläget Stort. Tillåter 5 till 70 °C.",
+        "de": "Starttemperatur für Warmwasser im Modus Hoch. Bereich: 5 bis 70 °C.",
+        "nl": "Starttemperatuur voor warm water bij vraag Groot. Bereik: 5 tot 70 °C.",
+        "no": "Starttemperatur for varmtvann ved behov Stort. Område: 5 til 70 °C.",
+        "da": "Starttemperatur for varmt vand ved behov Stort. Område: 5 til 70 °C."
       },
       "$filter": "capabilities=target_temperature.h58_hotwater_start_large",
       "args": [
@@ -1049,28 +1470,28 @@
     {
       "id": "target_temperature.h62_hotwater_stop_large.set",
       "title": {
-        "en": "Set the stop temperature for hot water demand Large",
-        "sv": "Ställ in stopptemperatur för varmvattenbehov Stort",
-        "de": "Stopptemperatur für Brauchwasserbedarf Groß einstellen",
-        "nl": "Stoptemperatuur voor warmtapwaterbehoefte Groot instellen",
-        "no": "Still inn stopptemperatur for varmtvannsbehov Stor",
-        "da": "Indstil stoptemperatur for varmtvandsbehov Stor"
+        "en": "Set the hot water stop temperature for Large demand",
+        "sv": "Ställ in varmvattnets stopptemperatur för behov Stort",
+        "de": "Brauchwasser-Stopptemperatur für Bedarf Hoch einstellen",
+        "nl": "Stoptemperatuur warm water bij vraag Groot instellen",
+        "no": "Still inn stopptemperatur varmtvann for behov Stort",
+        "da": "Indstil stoptemperatur for varmt vand ved behov Stort"
       },
       "titleFormatted": {
-        "en": "Set the stop temperature for hot water demand Large to [[value]]",
-        "sv": "Ställ in stopptemperatur för varmvattenbehov Stort till [[value]]",
-        "de": "Stopptemperatur für Brauchwasserbedarf Groß auf [[value]] setzen",
-        "nl": "Stoptemperatuur voor warmtapwaterbehoefte Groot instellen op [[value]]",
-        "no": "Sett stopptemperatur for varmtvannsbehov Stor til [[value]]",
-        "da": "Indstil stoptemperatur for varmtvandsbehov Stor til [[value]]"
+        "en": "Set the hot water stop temperature for Large demand to [[value]] °C",
+        "sv": "Ställ in varmvattnets stopptemperatur för behov Stort till [[value]] °C",
+        "de": "Brauchwasser-Stopptemperatur für Bedarf Hoch auf [[value]] °C setzen",
+        "nl": "Stoptemperatuur warm water bij vraag Groot instellen op [[value]] °C",
+        "no": "Sett stopptemperatur varmtvann for behov Stort til [[value]] °C",
+        "da": "Indstil stoptemperatur for varmt vand ved behov Stort til [[value]] °C"
       },
       "hint": {
-        "en": "Charging stop temperature for the Large demand mode. Accepts 5 to 70 °C.",
-        "sv": "Stopptemperatur för behovsläget Stort. Tillåter 5 till 70 °C.",
-        "de": "Ladestopp-Temperatur für den Modus Groß. Bereich: 5 bis 70 °C.",
-        "nl": "Laadstop-temperatuur voor de modus Groot. Bereik: 5 tot 70 °C.",
-        "no": "Ladestopptemperatur for modus Stor. Område: 5 til 70 °C.",
-        "da": "Ladestoptemperatur for tilstanden Stor. Område: 5 til 70 °C."
+        "en": "Hot water stop temperature for the Large demand mode. Accepts 5 to 70 °C.",
+        "sv": "Stopptemperatur för varmvatten i behovsläget Stort. Tillåter 5 till 70 °C.",
+        "de": "Stopptemperatur für Warmwasser im Modus Hoch. Bereich: 5 bis 70 °C.",
+        "nl": "Stoptemperatuur voor warm water bij vraag Groot. Bereik: 5 tot 70 °C.",
+        "no": "Stopptemperatur for varmtvann ved behov Stort. Område: 5 til 70 °C.",
+        "da": "Stoptemperatur for varmt vand ved behov Stort. Område: 5 til 70 °C."
       },
       "$filter": "capabilities=target_temperature.h62_hotwater_stop_large",
       "args": [
@@ -1091,28 +1512,28 @@
     {
       "id": "target_temperature.h61_hotwater_stop_periodic.set",
       "title": {
-        "en": "Set the stop temperature for periodic hot water",
+        "en": "Set the periodic hot water stop temperature",
         "sv": "Ställ in stopptemperatur för periodiskt varmvatten",
-        "de": "Stopptemperatur für periodische Erhöhung einstellen",
-        "nl": "Stoptemperatuur voor periodiek warmtapwater instellen",
-        "no": "Still inn stopptemperatur for periodisk varmtvann",
-        "da": "Indstil stoptemperatur for periodisk varmtvand"
+        "de": "Periodische Brauchwasser-Stopptemperatur einstellen",
+        "nl": "Stoptemperatuur periodiek warm water instellen",
+        "no": "Still inn stopptemperatur periodisk varmtvann",
+        "da": "Indstil stoptemperatur for periodisk varmt vand"
       },
       "titleFormatted": {
-        "en": "Set the stop temperature for periodic hot water to [[value]]",
-        "sv": "Ställ in stopptemperatur för periodiskt varmvatten till [[value]]",
-        "de": "Stopptemperatur für periodische Erhöhung auf [[value]] setzen",
-        "nl": "Stoptemperatuur voor periodiek warmtapwater instellen op [[value]]",
-        "no": "Sett stopptemperatur for periodisk varmtvann til [[value]]",
-        "da": "Indstil stoptemperatur for periodisk varmtvand til [[value]]"
+        "en": "Set the periodic hot water stop temperature to [[value]] °C",
+        "sv": "Ställ in stopptemperatur för periodiskt varmvatten till [[value]] °C",
+        "de": "Periodische Brauchwasser-Stopptemperatur auf [[value]] °C setzen",
+        "nl": "Stoptemperatuur periodiek warm water instellen op [[value]] °C",
+        "no": "Sett stopptemperatur periodisk varmtvann til [[value]] °C",
+        "da": "Indstil stoptemperatur for periodisk varmt vand til [[value]] °C"
       },
       "hint": {
-        "en": "Stop temperature for the periodic anti-legionella charge. Reaching it usually needs the immersion heater — a compressor alone tops out in the high 50s. Accepts 55 to 70 °C.",
-        "sv": "Stopptemperatur för den periodiska legionellakörningen. För att nå den behövs oftast elpatronen — en kompressor ensam når knappt 60 °C. Tillåter 55 till 70 °C.",
-        "de": "Stopptemperatur der periodischen Legionellenschaltung. Erfordert meist den Elektroheizstab. Bereich: 55 bis 70 °C.",
-        "nl": "Stoptemperatuur van de periodieke legionellalading. Vereist meestal het elektrische element. Bereik: 55 tot 70 °C.",
-        "no": "Stopptemperatur for den periodiske legionellakjøringen. Krever som regel elkolben. Område: 55 til 70 °C.",
-        "da": "Stoptemperatur for den periodiske legionellakørsel. Kræver som regel elpatronen. Område: 55 til 70 °C."
+        "en": "Stop temperature for the periodic legionella heating. It usually needs the immersion heater. Accepts 55 to 70 °C.",
+        "sv": "Stopptemperatur för den periodiska legionellakörningen. Den kräver oftast elpatronen. Tillåter 55 till 70 °C.",
+        "de": "Stopptemperatur der periodischen Legionellenschaltung. Erfordert meist die Elektroheizpatrone. Bereich: 55 bis 70 °C.",
+        "nl": "Stoptemperatuur van de periodieke legionella-opwarming. Vereist meestal het elektrische element. Bereik: 55 tot 70 °C.",
+        "no": "Stopptemperatur for den periodiske legionellaoppvarmingen. Krever som regel elkolben. Område: 55 til 70 °C.",
+        "da": "Stoptemperatur for den periodiske legionellaopvarmning. Kræver som regel elpatronen. Område: 55 til 70 °C."
       },
       "$filter": "capabilities=target_temperature.h61_hotwater_stop_periodic",
       "args": [
@@ -1133,28 +1554,28 @@
     {
       "id": "target_temperature.h59_hotwater_start.set",
       "title": {
-        "en": "Set the start temperature for hot water demand Medium",
-        "sv": "Ställ in starttemperatur för varmvattenbehov Medel",
-        "de": "Starttemperatur für Brauchwasserbedarf Mittel einstellen",
-        "nl": "Starttemperatuur voor warmtapwaterbehoefte Gemiddeld instellen",
-        "no": "Still inn starttemperatur for varmtvannsbehov Middels",
-        "da": "Indstil starttemperatur for varmtvandsbehov Middel"
+        "en": "Set the hot water start temperature for Medium demand",
+        "sv": "Ställ in varmvattnets starttemperatur för behov Medel",
+        "de": "Brauchwasser-Starttemperatur für Bedarf Mittel einstellen",
+        "nl": "Starttemperatuur warm water bij vraag Gemiddeld instellen",
+        "no": "Still inn starttemperatur varmtvann for behov Middels",
+        "da": "Indstil starttemperatur for varmt vand ved behov Middelstort"
       },
       "titleFormatted": {
-        "en": "Set the start temperature for hot water demand Medium to [[value]]",
-        "sv": "Ställ in starttemperatur för varmvattenbehov Medel till [[value]]",
-        "de": "Starttemperatur für Brauchwasserbedarf Mittel auf [[value]] setzen",
-        "nl": "Starttemperatuur voor warmtapwaterbehoefte Gemiddeld instellen op [[value]]",
-        "no": "Sett starttemperatur for varmtvannsbehov Middels til [[value]]",
-        "da": "Indstil starttemperatur for varmtvandsbehov Middel til [[value]]"
+        "en": "Set the hot water start temperature for Medium demand to [[value]] °C",
+        "sv": "Ställ in varmvattnets starttemperatur för behov Medel till [[value]] °C",
+        "de": "Brauchwasser-Starttemperatur für Bedarf Mittel auf [[value]] °C setzen",
+        "nl": "Starttemperatuur warm water bij vraag Gemiddeld instellen op [[value]] °C",
+        "no": "Sett starttemperatur varmtvann for behov Middels til [[value]] °C",
+        "da": "Indstil starttemperatur for varmt vand ved behov Middelstort til [[value]] °C"
       },
       "hint": {
-        "en": "Tank temperature where hot water charging starts. Accepts 5 to 60 °C.",
-        "sv": "Tanktemperatur där varmvattenladdning startar. Tillåter 5 till 60 °C.",
-        "de": "Speichertemperatur, bei der die Brauchwasserladung startet. Bereich: 5 bis 60 °C.",
-        "nl": "Tanktemperatuur waarbij het laden van warmtapwater start. Bereik: 5 tot 60 °C.",
-        "no": "Tanktemperatur der varmtvannsladingen starter. Område: 5 til 60 °C.",
-        "da": "Tanktemperatur, hvor varmtvandsladningen starter. Område: 5 til 60 °C."
+        "en": "Hot water temperature where heating starts. Accepts 5 to 60 °C.",
+        "sv": "Varmvattentemperatur där uppvärmningen startar. Tillåter 5 till 60 °C.",
+        "de": "Warmwassertemperatur, bei der die Bereitung startet. Bereich: 5 bis 60 °C.",
+        "nl": "Warmwatertemperatuur waarbij het opwarmen start. Bereik: 5 tot 60 °C.",
+        "no": "Varmtvannstemperatur der oppvarmingen starter. Område: 5 til 60 °C.",
+        "da": "Varmtvandstemperatur, hvor opvarmningen starter. Område: 5 til 60 °C."
       },
       "$filter": "capabilities=target_temperature.h59_hotwater_start",
       "args": [
@@ -1175,28 +1596,28 @@
     {
       "id": "target_temperature.h63_hotwater_stop.set",
       "title": {
-        "en": "Set the stop temperature for hot water demand Medium",
-        "sv": "Ställ in stopptemperatur för varmvattenbehov Medel",
-        "de": "Stopptemperatur für Brauchwasserbedarf Mittel einstellen",
-        "nl": "Stoptemperatuur voor warmtapwaterbehoefte Gemiddeld instellen",
-        "no": "Still inn stopptemperatur for varmtvannsbehov Middels",
-        "da": "Indstil stoptemperatur for varmtvandsbehov Middel"
+        "en": "Set the hot water stop temperature for Medium demand",
+        "sv": "Ställ in varmvattnets stopptemperatur för behov Medel",
+        "de": "Brauchwasser-Stopptemperatur für Bedarf Mittel einstellen",
+        "nl": "Stoptemperatuur warm water bij vraag Gemiddeld instellen",
+        "no": "Still inn stopptemperatur varmtvann for behov Middels",
+        "da": "Indstil stoptemperatur for varmt vand ved behov Middelstort"
       },
       "titleFormatted": {
-        "en": "Set the stop temperature for hot water demand Medium to [[value]]",
-        "sv": "Ställ in stopptemperatur för varmvattenbehov Medel till [[value]]",
-        "de": "Stopptemperatur für Brauchwasserbedarf Mittel auf [[value]] setzen",
-        "nl": "Stoptemperatuur voor warmtapwaterbehoefte Gemiddeld instellen op [[value]]",
-        "no": "Sett stopptemperatur for varmtvannsbehov Middels til [[value]]",
-        "da": "Indstil stoptemperatur for varmtvandsbehov Middel til [[value]]"
+        "en": "Set the hot water stop temperature for Medium demand to [[value]] °C",
+        "sv": "Ställ in varmvattnets stopptemperatur för behov Medel till [[value]] °C",
+        "de": "Brauchwasser-Stopptemperatur für Bedarf Mittel auf [[value]] °C setzen",
+        "nl": "Stoptemperatuur warm water bij vraag Gemiddeld instellen op [[value]] °C",
+        "no": "Sett stopptemperatur varmtvann for behov Middels til [[value]] °C",
+        "da": "Indstil stoptemperatur for varmt vand ved behov Middelstort til [[value]] °C"
       },
       "hint": {
-        "en": "Tank temperature where hot water charging stops. Accepts 5 to 65 °C.",
-        "sv": "Tanktemperatur där varmvattenladdning stoppar. Tillåter 5 till 65 °C.",
-        "de": "Speichertemperatur, bei der die Brauchwasserladung stoppt. Bereich: 5 bis 65 °C.",
-        "nl": "Tanktemperatuur waarbij het laden van warmtapwater stopt. Bereik: 5 tot 65 °C.",
-        "no": "Tanktemperatur der varmtvannsladingen stopper. Område: 5 til 65 °C.",
-        "da": "Tanktemperatur, hvor varmtvandsladningen stopper. Område: 5 til 65 °C."
+        "en": "Hot water temperature where heating stops. Accepts 5 to 65 °C.",
+        "sv": "Varmvattentemperatur där uppvärmningen stoppar. Tillåter 5 till 65 °C.",
+        "de": "Warmwassertemperatur, bei der die Bereitung stoppt. Bereich: 5 bis 65 °C.",
+        "nl": "Warmwatertemperatuur waarbij het opwarmen stopt. Bereik: 5 tot 65 °C.",
+        "no": "Varmtvannstemperatur der oppvarmingen stopper. Område: 5 til 65 °C.",
+        "da": "Varmtvandstemperatur, hvor opvarmningen stopper. Område: 5 til 65 °C."
       },
       "$filter": "capabilities=target_temperature.h63_hotwater_stop",
       "args": [
@@ -1222,23 +1643,23 @@
         "de": "Periodendauer Pool einstellen",
         "nl": "Periodetijd zwembad instellen",
         "no": "Still inn periodetid basseng",
-        "da": "Indstil periodetid pool"
+        "da": "Indstil periodetid for pool"
       },
       "titleFormatted": {
-        "en": "Set the pool period time to [[value]]",
-        "sv": "Ställ in periodtiden för pool till [[value]]",
-        "de": "Periodendauer Pool auf [[value]] setzen",
-        "nl": "Periodetijd zwembad instellen op [[value]]",
-        "no": "Sett periodetid basseng til [[value]]",
-        "da": "Indstil periodetid pool til [[value]]"
+        "en": "Set the pool period time to [[value]] minutes",
+        "sv": "Ställ in periodtiden för pool till [[value]] minuter",
+        "de": "Periodendauer Pool auf [[value]] Minuten setzen",
+        "nl": "Periodetijd zwembad instellen op [[value]] minuten",
+        "no": "Sett periodetid basseng til [[value]] minutter",
+        "da": "Indstil periodetid for pool til [[value]] minutter"
       },
       "hint": {
-        "en": "How long the pump heats the pool before switching demand. Accepts 0 to 180 minutes.",
-        "sv": "Hur länge pumpen värmer poolen innan den byter behov. Tillåter 0 till 180 minuter.",
-        "de": "Wie lange die Wärmepumpe den Pool beheizt, bevor sie den Bedarf wechselt. Bereich: 0 bis 180 Minuten.",
-        "nl": "Hoe lang de warmtepomp het zwembad verwarmt voordat de vraag wisselt. Bereik: 0 tot 180 minuten.",
-        "no": "Hvor lenge varmepumpen varmer bassenget før den bytter behov. Område: 0 til 180 minutter.",
-        "da": "Hvor længe varmepumpen opvarmer poolen, før den skifter behov. Område: 0 til 180 minutter."
+        "en": "How long your heat pump heats the pool before it moves on to heating or hot water. Accepts 0 to 180 minutes.",
+        "sv": "Hur länge din värmepump värmer poolen innan den går över till värme eller varmvatten. Tillåter 0 till 180 minuter.",
+        "de": "Wie lange Ihre Wärmepumpe den Pool beheizt, bevor sie zu Heizung oder Brauchwasser wechselt. Bereich: 0 bis 180 Minuten.",
+        "nl": "Hoe lang je warmtepomp het zwembad verwarmt voordat hij overgaat op verwarming of warm water. Bereik: 0 tot 180 minuten.",
+        "no": "Hvor lenge varmepumpen din varmer bassenget før den går over til varme eller varmtvann. Område: 0 til 180 minutter.",
+        "da": "Hvor længe din varmepumpe opvarmer poolen, før den går videre til opvarmning eller varmt vand. Område: 0 til 180 minutter."
       },
       "$filter": "capabilities=measure_minute_NIBE.h94_periodtime_pool",
       "args": [
@@ -1306,15 +1727,15 @@
         "de": "Pool-Starttemperatur einstellen",
         "nl": "Starttemperatuur zwembad instellen",
         "no": "Still inn starttemperatur basseng",
-        "da": "Indstil starttemperatur pool"
+        "da": "Indstil starttemperatur for pool"
       },
       "titleFormatted": {
-        "en": "Set the pool start temperature to [[value]]",
-        "sv": "Ställ in poolens starttemperatur till [[value]]",
-        "de": "Pool-Starttemperatur auf [[value]] setzen",
-        "nl": "Starttemperatuur zwembad instellen op [[value]]",
-        "no": "Sett starttemperatur basseng til [[value]]",
-        "da": "Indstil starttemperatur pool til [[value]]"
+        "en": "Set the pool start temperature to [[value]] °C",
+        "sv": "Ställ in poolens starttemperatur till [[value]] °C",
+        "de": "Pool-Starttemperatur auf [[value]] °C setzen",
+        "nl": "Starttemperatuur zwembad instellen op [[value]] °C",
+        "no": "Sett starttemperatur basseng til [[value]] °C",
+        "da": "Indstil starttemperatur for pool til [[value]] °C"
       },
       "hint": {
         "en": "Pool temperature where heating starts. Accepts 10 to 35 °C.",
@@ -1348,15 +1769,15 @@
         "de": "Pool-Stopptemperatur einstellen",
         "nl": "Stoptemperatuur zwembad instellen",
         "no": "Still inn stopptemperatur basseng",
-        "da": "Indstil stoptemperatur pool"
+        "da": "Indstil stoptemperatur for pool"
       },
       "titleFormatted": {
-        "en": "Set the pool stop temperature to [[value]]",
-        "sv": "Ställ in poolens stopptemperatur till [[value]]",
-        "de": "Pool-Stopptemperatur auf [[value]] setzen",
-        "nl": "Stoptemperatuur zwembad instellen op [[value]]",
-        "no": "Sett stopptemperatur basseng til [[value]]",
-        "da": "Indstil stoptemperatur pool til [[value]]"
+        "en": "Set the pool stop temperature to [[value]] °C",
+        "sv": "Ställ in poolens stopptemperatur till [[value]] °C",
+        "de": "Pool-Stopptemperatur auf [[value]] °C setzen",
+        "nl": "Stoptemperatuur zwembad instellen op [[value]] °C",
+        "no": "Sett stopptemperatur basseng til [[value]] °C",
+        "da": "Indstil stoptemperatur for pool til [[value]] °C"
       },
       "hint": {
         "en": "Pool temperature where heating stops. Accepts 10 to 35 °C.",
@@ -1487,7 +1908,7 @@
       "hint": {
         "en": "Relative humidity your heat pump aims for. Requires an HTS 40. Accepts 30 to 90 %.",
         "sv": "Relativ luftfuktighet som värmepumpen siktar på. Kräver en HTS 40. Tillåter 30 till 90 %.",
-        "de": "Relative Luftfeuchtigkeit, die deine Wärmepumpe anstrebt. Erfordert einen HTS 40. Bereich: 30 bis 90 %.",
+        "de": "Relative Luftfeuchtigkeit, die Ihre Wärmepumpe anstrebt. Erfordert einen HTS 40. Bereich: 30 bis 90 %.",
         "nl": "Relatieve luchtvochtigheid waar je warmtepomp naar streeft. Vereist een HTS 40. Bereik: 30 tot 90 %.",
         "no": "Relativ luftfuktighet varmepumpen sikter mot. Krever en HTS 40. Område: 30 til 90 %.",
         "da": "Relativ luftfugtighed, som varmepumpen sigter mod. Kræver en HTS 40. Område: 30 til 90 %."
@@ -1519,12 +1940,12 @@
         "da": "Nulstil alarmen"
       },
       "hint": {
-        "en": "Acknowledge and reset an active alarm on the pump.",
-        "sv": "Kvittera och återställ ett aktivt larm på pumpen.",
-        "de": "Einen aktiven Alarm der Wärmepumpe quittieren und zurücksetzen.",
-        "nl": "Een actief alarm van de warmtepomp bevestigen en resetten.",
-        "no": "Kvitter og tilbakestill en aktiv alarm på varmepumpen.",
-        "da": "Kvittér og nulstil en aktiv alarm på varmepumpen."
+        "en": "Acknowledge and reset an active alarm on your heat pump.",
+        "sv": "Kvittera och återställ ett aktivt larm på din värmepump.",
+        "de": "Einen aktiven Alarm Ihrer Wärmepumpe quittieren und zurücksetzen.",
+        "nl": "Een actief alarm van je warmtepomp bevestigen en resetten.",
+        "no": "Kvitter og tilbakestill en aktiv alarm på varmepumpen din.",
+        "da": "Kvittér og nulstil en aktiv alarm på din varmepumpe."
       },
       "$filter": "capabilities=button.h22_reset_alarm",
       "args": []
@@ -1536,24 +1957,24 @@
         "sv": "Ställ in driftläge",
         "de": "Betriebsmodus einstellen",
         "nl": "Bedrijfsstand instellen",
-        "no": "Still inn driftsmodus",
+        "no": "Still inn driftsstilling",
         "da": "Indstil driftsindstilling"
       },
       "titleFormatted": {
-        "en": "Set operating mode [[mode]]",
-        "sv": "Ställ in driftläge [[mode]]",
-        "de": "Betriebsmodus [[mode]] einstellen",
+        "en": "Set operating mode to [[mode]]",
+        "sv": "Ställ in driftläge till [[mode]]",
+        "de": "Betriebsmodus auf [[mode]] setzen",
         "nl": "Bedrijfsstand instellen op [[mode]]",
-        "no": "Still inn driftsmodus [[mode]]",
-        "da": "Indstil driftsindstilling [[mode]]"
+        "no": "Still inn driftsstilling til [[mode]]",
+        "da": "Indstil driftsindstilling til [[mode]]"
       },
       "hint": {
-        "en": "Operating mode: auto, manual or immersion heater only.",
-        "sv": "Driftläge: auto, manuellt eller endast elpatron.",
-        "de": "Betriebsmodus: Auto, Manuell oder nur Zusatzheizung.",
-        "nl": "Bedrijfsstand: auto, handmatig of alleen bijverwarming.",
-        "no": "Driftsmodus: auto, manuell eller kun tilleggsvarme.",
-        "da": "Driftsindstilling: auto, manuel eller kun tilskudsvarme."
+        "en": "Auto, Manual or Immersion heater only.",
+        "sv": "Auto, Manuellt eller Endast elpatron.",
+        "de": "Auto, Manuell oder Nur Elektroheizpatrone.",
+        "nl": "Auto, Handmatig of Alleen elektrisch element.",
+        "no": "Auto, Manuelt eller Bare elkolbe.",
+        "da": "Auto, Manuelt eller Kun elpatron."
       },
       "$filter": "capabilities=operating_mode_NIBE.h237_operating_mode",
       "args": [
@@ -1566,7 +1987,7 @@
             "de": "Modus",
             "nl": "Stand",
             "no": "Modus",
-            "da": "Indstilling"
+            "da": "Tilstand"
           }
         }
       ]
@@ -1632,12 +2053,12 @@
         "da": "Indstil prispåvirkning på varmen til [[mode]]"
       },
       "hint": {
-        "en": "How strongly Smart Price Adaption may move the indoor temperature. 1 is barely, 10 is as much as the pump allows.",
-        "sv": "Hur mycket smart prisanpassning får flytta inomhustemperaturen. 1 är knappt alls, 10 är så mycket värmepumpen tillåter.",
-        "de": "Wie stark Smart Price Adaption die Innentemperatur verschieben darf. 1 ist kaum, 10 so viel wie die Wärmepumpe zulässt.",
-        "nl": "Hoe sterk Smart Price Adaption de binnentemperatuur mag verschuiven. 1 is nauwelijks, 10 is zoveel als de warmtepomp toestaat.",
-        "no": "Hvor mye smart pristilpasning får flytte innetemperaturen. 1 er så vidt, 10 er så mye varmepumpen tillater.",
-        "da": "Hvor meget smart pristilpasning må flytte indetemperaturen. 1 er næsten ikke, 10 er så meget varmepumpen tillader."
+        "en": "How strongly Smart Price Adaption may move the indoor temperature. 1 is barely, 10 is as much as your heat pump allows.",
+        "sv": "Hur mycket Smart Price Adaption får flytta inomhustemperaturen. 1 är knappt alls, 10 är så mycket din värmepump tillåter.",
+        "de": "Wie stark Smart Price Adaption die Innentemperatur verschieben darf. 1 ist kaum, 10 so viel wie Ihre Wärmepumpe zulässt.",
+        "nl": "Hoe sterk Smart Price Adaption de binnentemperatuur mag verschuiven. 1 is nauwelijks, 10 is zoveel als je warmtepomp toestaat.",
+        "no": "Hvor mye Smart Price Adaption får flytte innetemperaturen. 1 er så vidt, 10 er så mye varmepumpen din tillater.",
+        "da": "Hvor meget Smart Price Adaption må flytte indetemperaturen. 1 er næsten intet, 10 er så meget, som din varmepumpe tillader."
       },
       "$filter": "capabilities=spa_heating_influence_NIBE.h845_spa_heating_influence",
       "args": [
@@ -1660,19 +2081,19 @@
       "id": "spa_heating_level_NIBE.h844_spa_heating_level.set",
       "title": {
         "en": "Set Smart Price Adaption for heating",
-        "sv": "Ställ in smart prisanpassning för värme",
+        "sv": "Ställ in Smart Price Adaption för värme",
         "de": "Smart Price Adaption für die Heizung einstellen",
         "nl": "Smart Price Adaption voor verwarming instellen",
-        "no": "Still inn smart pristilpasning for varme",
-        "da": "Indstil smart pristilpasning for varme"
+        "no": "Still inn Smart Price Adaption for varme",
+        "da": "Indstil Smart Price Adaption for varme"
       },
       "titleFormatted": {
         "en": "Set Smart Price Adaption for heating to [[value]]",
-        "sv": "Ställ in smart prisanpassning för värme till [[value]]",
+        "sv": "Ställ in Smart Price Adaption för värme till [[value]]",
         "de": "Smart Price Adaption für die Heizung auf [[value]] einstellen",
         "nl": "Smart Price Adaption voor verwarming instellen op [[value]]",
-        "no": "Still inn smart pristilpasning for varme til [[value]]",
-        "da": "Indstil smart pristilpasning for varme til [[value]]"
+        "no": "Still inn Smart Price Adaption for varme til [[value]]",
+        "da": "Indstil Smart Price Adaption for varme til [[value]]"
       },
       "hint": {
         "en": "0 = Off, 1 = Comfort, 2 = Saving, 3 = Saving PLUS.",
@@ -1706,7 +2127,7 @@
       "title": {
         "en": "Set price influence on hot water",
         "sv": "Ställ in prispåverkan på varmvattnet",
-        "de": "Preiseinfluss auf das Warmwasser einstellen",
+        "de": "Preiseinfluss auf das Brauchwasser einstellen",
         "nl": "Prijsinvloed op warm water instellen",
         "no": "Still inn prispåvirkning på varmtvannet",
         "da": "Indstil prispåvirkning på varmt vand"
@@ -1714,18 +2135,18 @@
       "titleFormatted": {
         "en": "Set price influence on hot water to [[mode]]",
         "sv": "Ställ in prispåverkan på varmvattnet till [[mode]]",
-        "de": "Preiseinfluss auf das Warmwasser auf [[mode]] einstellen",
+        "de": "Preiseinfluss auf das Brauchwasser auf [[mode]] einstellen",
         "nl": "Prijsinvloed op warm water instellen op [[mode]]",
         "no": "Still inn prispåvirkning på varmtvannet til [[mode]]",
         "da": "Indstil prispåvirkning på varmt vand til [[mode]]"
       },
       "hint": {
-        "en": "How strongly Smart Price Adaption may shift hot water charging towards cheaper hours. Runs 1 to 4, not 1 to 10 like heating.",
-        "sv": "Hur mycket smart prisanpassning får flytta varmvattenladdningen mot billigare timmar. Går 1 till 4, inte 1 till 10 som värmen.",
-        "de": "Wie stark Smart Price Adaption die Warmwasserbereitung in günstigere Stunden verschieben darf. Reicht von 1 bis 4, nicht 1 bis 10 wie beim Heizen.",
-        "nl": "Hoe sterk Smart Price Adaption het opwarmen van warm water naar goedkopere uren mag verschuiven. Loopt van 1 tot 4, niet 1 tot 10 zoals verwarming.",
-        "no": "Hvor mye smart pristilpasning får flytte varmtvannsladingen mot billigere timer. Går fra 1 til 4, ikke 1 til 10 som varmen.",
-        "da": "Hvor meget smart pristilpasning må flytte varmtvandsopvarmningen mod billigere timer. Går fra 1 til 4, ikke 1 til 10 som varmen."
+        "en": "How strongly Smart Price Adaption may move hot water heating towards cheaper hours. Accepts 1 to 4.",
+        "sv": "Hur mycket Smart Price Adaption får flytta uppvärmningen av varmvatten mot billigare timmar. Tillåter 1 till 4.",
+        "de": "Wie stark Smart Price Adaption die Warmwasserbereitung in günstigere Stunden verschieben darf. Bereich: 1 bis 4.",
+        "nl": "Hoe sterk Smart Price Adaption het opwarmen van warm water naar goedkopere uren mag verschuiven. Bereik: 1 tot 4.",
+        "no": "Hvor mye Smart Price Adaption får flytte oppvarmingen av varmtvann mot billigere timer. Område: 1 til 4.",
+        "da": "Hvor meget Smart Price Adaption må flytte opvarmningen af varmt vand mod billigere timer. Område: 1 til 4."
       },
       "$filter": "capabilities=spa_hotwater_influence_NIBE.h902_spa_hotwater_influence",
       "args": [
@@ -1762,12 +2183,12 @@
         "da": "Indstil prispåvirkning på poolvarmen til [[mode]]"
       },
       "hint": {
-        "en": "How strongly Smart Price Adaption may shift pool heating towards cheaper hours. 0 leaves pool heating alone entirely.",
-        "sv": "Hur mycket smart prisanpassning får flytta poolvärmen mot billigare timmar. 0 lämnar poolvärmen helt ifred.",
-        "de": "Wie stark Smart Price Adaption die Poolheizung in günstigere Stunden verschieben darf. 0 lässt die Poolheizung völlig unberührt.",
-        "nl": "Hoe sterk Smart Price Adaption de zwembadverwarming naar goedkopere uren mag verschuiven. 0 laat de zwembadverwarming volledig met rust.",
-        "no": "Hvor mye smart pristilpasning får flytte bassengvarmen mot billigere timer. 0 lar bassengvarmen være helt i fred.",
-        "da": "Hvor meget smart pristilpasning må flytte poolvarmen mod billigere timer. 0 lader poolvarmen være helt i fred."
+        "en": "How strongly Smart Price Adaption may shift pool heating towards cheaper hours. 0 is off.",
+        "sv": "Hur mycket Smart Price Adaption får flytta poolvärmen mot billigare timmar. 0 är av.",
+        "de": "Wie stark Smart Price Adaption die Poolheizung in günstigere Stunden verschieben darf. 0 ist aus.",
+        "nl": "Hoe sterk Smart Price Adaption de zwembadverwarming naar goedkopere uren mag verschuiven. 0 is uit.",
+        "no": "Hvor mye Smart Price Adaption får flytte bassengvarmen mot billigere timer. 0 er av.",
+        "da": "Hvor meget Smart Price Adaption må flytte poolvarmen mod billigere timer. 0 er fra."
       },
       "$filter": "capabilities=spa_influence_NIBE.h848_spa_pool_influence",
       "args": [
@@ -1804,12 +2225,12 @@
         "da": "Indstil prispåvirkning på kølingen til [[mode]]"
       },
       "hint": {
-        "en": "How strongly Smart Price Adaption may shift cooling towards cheaper hours. 0 leaves cooling alone entirely.",
-        "sv": "Hur mycket smart prisanpassning får flytta kylan mot billigare timmar. 0 lämnar kylan helt ifred.",
-        "de": "Wie stark Smart Price Adaption die Kühlung in günstigere Stunden verschieben darf. 0 lässt die Kühlung völlig unberührt.",
-        "nl": "Hoe sterk Smart Price Adaption de koeling naar goedkopere uren mag verschuiven. 0 laat de koeling volledig met rust.",
-        "no": "Hvor mye smart pristilpasning får flytte kjølingen mot billigere timer. 0 lar kjølingen være helt i fred.",
-        "da": "Hvor meget smart pristilpasning må flytte kølingen mod billigere timer. 0 lader kølingen være helt i fred."
+        "en": "How strongly Smart Price Adaption may shift cooling towards cheaper hours. 0 is off.",
+        "sv": "Hur mycket Smart Price Adaption får flytta kylan mot billigare timmar. 0 är av.",
+        "de": "Wie stark Smart Price Adaption die Kühlung in günstigere Stunden verschieben darf. 0 ist aus.",
+        "nl": "Hoe sterk Smart Price Adaption de koeling naar goedkopere uren mag verschuiven. 0 is uit.",
+        "no": "Hvor mye Smart Price Adaption får flytte kjølingen mot billigere timer. 0 er av.",
+        "da": "Hvor meget Smart Price Adaption må flytte kølingen mod billigere timer. 0 er fra."
       },
       "$filter": "capabilities=spa_influence_NIBE.h850_spa_cooling_influence",
       "args": [
@@ -1832,19 +2253,19 @@
       "id": "spa_influence_NIBE.h850_spa_cooling_influence.set",
       "title": {
         "en": "Set Smart Price Adaption for cooling",
-        "sv": "Ställ in smart prisanpassning för kyla",
+        "sv": "Ställ in Smart Price Adaption för kyla",
         "de": "Smart Price Adaption für die Kühlung einstellen",
         "nl": "Smart Price Adaption voor koeling instellen",
-        "no": "Still inn smart pristilpasning for kjøling",
-        "da": "Indstil smart pristilpasning for køling"
+        "no": "Still inn Smart Price Adaption for kjøling",
+        "da": "Indstil Smart Price Adaption for køling"
       },
       "titleFormatted": {
         "en": "Set Smart Price Adaption for cooling to [[value]]",
-        "sv": "Ställ in smart prisanpassning för kyla till [[value]]",
+        "sv": "Ställ in Smart Price Adaption för kyla till [[value]]",
         "de": "Smart Price Adaption für die Kühlung auf [[value]] einstellen",
         "nl": "Smart Price Adaption voor koeling instellen op [[value]]",
-        "no": "Still inn smart pristilpasning for kjøling til [[value]]",
-        "da": "Indstil smart pristilpasning for køling til [[value]]"
+        "no": "Still inn Smart Price Adaption for kjøling til [[value]]",
+        "da": "Indstil Smart Price Adaption for køling til [[value]]"
       },
       "hint": {
         "en": "0 = Off, 2 = Comfort, 6 = Saving, 8 = Saving PLUS.",
@@ -1876,7 +2297,7 @@
     {
       "id": "curve_mode_NIBE.h26_heat_curve.enum",
       "title": {
-        "en": "Set heat curve",
+        "en": "Set heating curve",
         "sv": "Ställ in värmekurva",
         "de": "Heizkurve einstellen",
         "nl": "Stooklijn instellen",
@@ -1884,15 +2305,15 @@
         "da": "Indstil varmekurve"
       },
       "titleFormatted": {
-        "en": "Set heat curve [[mode]]",
-        "sv": "Ställ in värmekurva [[mode]]",
-        "de": "Heizkurve [[mode]] einstellen",
+        "en": "Set heating curve to [[mode]]",
+        "sv": "Ställ in värmekurva till [[mode]]",
+        "de": "Heizkurve auf [[mode]] setzen",
         "nl": "Stooklijn instellen op [[mode]]",
-        "no": "Still inn varmekurve [[mode]]",
-        "da": "Indstil varmekurve [[mode]]"
+        "no": "Still inn varmekurve til [[mode]]",
+        "da": "Indstil varmekurve til [[mode]]"
       },
       "hint": {
-        "en": "The heat curve slope (0–15).",
+        "en": "The heating curve slope (0–15).",
         "sv": "Värmekurvans lutning (0–15).",
         "de": "Steigung der Heizkurve (0–15).",
         "nl": "Helling van de stooklijn (0–15).",
@@ -1905,12 +2326,12 @@
           "type": "autocomplete",
           "name": "mode",
           "title": {
-            "en": "Mode",
-            "sv": "Läge",
-            "de": "Modus",
-            "nl": "Stand",
-            "no": "Modus",
-            "da": "Indstilling"
+            "en": "Curve",
+            "sv": "Kurva",
+            "de": "Kurve",
+            "nl": "Stooklijn",
+            "no": "Kurve",
+            "da": "Kurve"
           }
         }
       ],
@@ -1919,7 +2340,7 @@
     {
       "id": "curve_mode_NIBE.h26_heat_curve.set",
       "title": {
-        "en": "Set heat curve",
+        "en": "Set heating curve",
         "sv": "Ställ in värmekurva",
         "de": "Heizkurve einstellen",
         "nl": "Stooklijn instellen",
@@ -1927,7 +2348,7 @@
         "da": "Indstil varmekurve"
       },
       "titleFormatted": {
-        "en": "Set heat curve to [[value]]",
+        "en": "Set heating curve to [[value]]",
         "sv": "Ställ in värmekurva till [[value]]",
         "de": "Heizkurve auf [[value]] setzen",
         "nl": "Stooklijn instellen op [[value]]",
@@ -1935,7 +2356,7 @@
         "da": "Indstil varmekurve til [[value]]"
       },
       "hint": {
-        "en": "The heat curve slope. Accepts whole numbers from 0 to 15.",
+        "en": "The heating curve slope. Accepts whole numbers from 0 to 15.",
         "sv": "Värmekurvans lutning. Tillåter heltal från 0 till 15.",
         "de": "Die Steigung der Heizkurve. Bereich: ganze Zahlen von 0 bis 15.",
         "nl": "De helling van de stooklijn. Bereik: hele getallen van 0 tot 15.",
@@ -1964,28 +2385,28 @@
     {
       "id": "curve_displacement_NIBE.h30_heat_curve_displacement.enum",
       "title": {
-        "en": "Set heat curve displacement",
-        "sv": "Ställ in värmeförskjutning",
+        "en": "Set curve offset",
+        "sv": "Ställ in kurvförskjutning",
         "de": "Parallelverschiebung einstellen",
         "nl": "Verschuiving stooklijn instellen",
-        "no": "Still inn varmeforskyvning",
-        "da": "Indstil varmeforskydning"
+        "no": "Still inn kurveforskyvning",
+        "da": "Indstil kurveforskydning"
       },
       "titleFormatted": {
-        "en": "Set heat curve displacement [[mode]]",
-        "sv": "Ställ in värmeförskjutning [[mode]]",
-        "de": "Parallelverschiebung [[mode]] einstellen",
+        "en": "Set curve offset to [[mode]]",
+        "sv": "Ställ in kurvförskjutning till [[mode]]",
+        "de": "Parallelverschiebung auf [[mode]] setzen",
         "nl": "Verschuiving stooklijn instellen op [[mode]]",
-        "no": "Still inn varmeforskyvning [[mode]]",
-        "da": "Indstil varmeforskydning [[mode]]"
+        "no": "Still inn kurveforskyvning til [[mode]]",
+        "da": "Indstil kurveforskydning til [[mode]]"
       },
       "hint": {
-        "en": "Shifts the heat curve up or down (−10…+10).",
-        "sv": "Förskjuter värmekurvan uppåt eller nedåt (−10…+10).",
-        "de": "Verschiebt die Heizkurve nach oben oder unten (−10…+10).",
-        "nl": "Verschuift de stooklijn omhoog of omlaag (−10…+10).",
-        "no": "Forskyver varmekurven opp eller ned (−10…+10).",
-        "da": "Forskyder varmekurven op eller ned (−10…+10)."
+        "en": "Shifts the heating curve up or down, from −10 to +10.",
+        "sv": "Förskjuter värmekurvan uppåt eller nedåt, från −10 till +10.",
+        "de": "Verschiebt die Heizkurve nach oben oder unten, von −10 bis +10.",
+        "nl": "Verschuift de stooklijn omhoog of omlaag, van −10 tot +10.",
+        "no": "Forskyver varmekurven opp eller ned, fra −10 til +10.",
+        "da": "Forskyder varmekurven op eller ned, fra −10 til +10."
       },
       "$filter": "capabilities=curve_displacement_NIBE.h30_heat_curve_displacement",
       "args": [
@@ -1993,12 +2414,12 @@
           "type": "autocomplete",
           "name": "mode",
           "title": {
-            "en": "Mode",
-            "sv": "Läge",
-            "de": "Modus",
-            "nl": "Stand",
-            "no": "Modus",
-            "da": "Indstilling"
+            "en": "Offset",
+            "sv": "Förskjutning",
+            "de": "Verschiebung",
+            "nl": "Verschuiving",
+            "no": "Forskyvning",
+            "da": "Forskydning"
           }
         }
       ],
@@ -2007,7 +2428,7 @@
     {
       "id": "curve_displacement_NIBE.h30_heat_curve_displacement.set",
       "title": {
-        "en": "Set heat curve displacement",
+        "en": "Set curve offset",
         "sv": "Ställ in värmeförskjutning",
         "de": "Parallelverschiebung einstellen",
         "nl": "Verschuiving stooklijn instellen",
@@ -2015,7 +2436,7 @@
         "da": "Indstil varmeforskydning"
       },
       "titleFormatted": {
-        "en": "Set heat curve displacement to [[value]]",
+        "en": "Set curve offset to [[value]]",
         "sv": "Ställ in värmeförskjutning till [[value]]",
         "de": "Parallelverschiebung auf [[value]] setzen",
         "nl": "Verschuiving stooklijn instellen op [[value]]",
@@ -2023,7 +2444,7 @@
         "da": "Indstil varmeforskydning til [[value]]"
       },
       "hint": {
-        "en": "Shifts the heat curve up or down. Accepts whole numbers from −10 to +10.",
+        "en": "Shifts the heating curve up or down. Accepts whole numbers from −10 to +10.",
         "sv": "Förskjuter värmekurvan uppåt eller nedåt. Tillåter heltal från −10 till +10.",
         "de": "Verschiebt die Heizkurve nach oben oder unten. Bereich: ganze Zahlen von −10 bis +10.",
         "nl": "Verschuift de stooklijn omhoog of omlaag. Bereik: hele getallen van −10 tot +10.",
@@ -2053,27 +2474,27 @@
       "id": "hotwater_demand_NIBE.h56_hotwater_demand_mode.enum",
       "title": {
         "en": "Set hot water demand",
-        "sv": "Ställ in varmvatten behov",
+        "sv": "Ställ in varmvattenbehov",
         "de": "Brauchwasserbedarf einstellen",
-        "nl": "Warmtapwaterbehoefte instellen",
+        "nl": "Warmwatervraag instellen",
         "no": "Still inn varmtvannsbehov",
         "da": "Indstil varmtvandsbehov"
       },
       "titleFormatted": {
-        "en": "Set hot water demand [[mode]]",
-        "sv": "Ställ in varmvatten behov [[mode]]",
-        "de": "Brauchwasserbedarf [[mode]] einstellen",
-        "nl": "Warmtapwaterbehoefte instellen op [[mode]]",
-        "no": "Still inn varmtvannsbehov [[mode]]",
-        "da": "Indstil varmtvandsbehov [[mode]]"
+        "en": "Set hot water demand to [[mode]]",
+        "sv": "Ställ in varmvattenbehov till [[mode]]",
+        "de": "Brauchwasserbedarf auf [[mode]] setzen",
+        "nl": "Warmwatervraag instellen op [[mode]]",
+        "no": "Still inn varmtvannsbehov til [[mode]]",
+        "da": "Indstil varmtvandsbehov til [[mode]]"
       },
       "hint": {
-        "en": "Small, medium, large or smart control.",
-        "sv": "Liten, medel, stor eller smart styrning.",
-        "de": "Klein, mittel, groß oder intelligente Steuerung.",
-        "nl": "Klein, gemiddeld, groot of slimme regeling.",
-        "no": "Liten, middels, stor eller smart styring.",
-        "da": "Lille, middel, stor eller smart styring."
+        "en": "Small, Medium, Large or Smart control.",
+        "sv": "Litet, Medel, Stort eller Smart control.",
+        "de": "Niedrig, Mittel, Hoch oder Smart control.",
+        "nl": "Klein, Gemiddeld, Groot of Smart control.",
+        "no": "Lite, Middels, Stort eller Smart control.",
+        "da": "Lille, Middelstort, Stort eller Smart control."
       },
       "$filter": "capabilities=hotwater_demand_NIBE.h56_hotwater_demand_mode",
       "args": [
@@ -2096,24 +2517,24 @@
       "title": {
         "en": "Set one-time increase",
         "sv": "Ställ in engångshöjning",
-        "de": "Einmalige Erhöhung einstellen",
+        "de": "Einm. Erhöhung einstellen",
         "nl": "Eenmalige verhoging instellen",
-        "no": "Still inn engangsheving",
-        "da": "Indstil engangsforøgelse"
+        "no": "Still inn engangsøkning",
+        "da": "Indstil engangshævning"
       },
       "titleFormatted": {
-        "en": "Set one-time increase [[mode]]",
-        "sv": "Ställ in engångshöjning [[mode]]",
-        "de": "Einmalige Erhöhung [[mode]] einstellen",
+        "en": "Set one-time increase to [[mode]]",
+        "sv": "Ställ in engångshöjning till [[mode]]",
+        "de": "Einm. Erhöhung auf [[mode]] setzen",
         "nl": "Eenmalige verhoging instellen op [[mode]]",
-        "no": "Still inn engangsheving [[mode]]",
-        "da": "Indstil engangsforøgelse [[mode]]"
+        "no": "Still inn engangsøkning til [[mode]]",
+        "da": "Indstil engangshævning til [[mode]]"
       },
       "hint": {
         "en": "Boost hot water for a number of hours, or switch it off.",
         "sv": "Höj varmvattnet ett antal timmar, eller stäng av.",
-        "de": "Warmwasser für einige Stunden erhöhen oder ausschalten.",
-        "nl": "Warm water een aantal uur verhogen, of uitzetten.",
+        "de": "Brauchwasser für einige Stunden erhöhen oder ausschalten.",
+        "nl": "Een aantal uur extra warm water, of uit.",
         "no": "Øk varmtvannet i et antall timer, eller slå av.",
         "da": "Hæv varmtvandet i et antal timer, eller slå fra."
       },
@@ -2123,12 +2544,12 @@
           "type": "autocomplete",
           "name": "mode",
           "title": {
-            "en": "Mode",
-            "sv": "Läge",
-            "de": "Modus",
-            "nl": "Stand",
-            "no": "Modus",
-            "da": "Indstilling"
+            "en": "Duration",
+            "sv": "Längd",
+            "de": "Dauer",
+            "nl": "Duur",
+            "no": "Varighet",
+            "da": "Varighed"
           }
         }
       ]
@@ -2137,26 +2558,26 @@
       "id": "hotwater_periodic_interval_NIBE.h66_periodic_hw_interval.enum",
       "title": {
         "en": "Set periodic hot water interval",
-        "sv": "Ställ in periodiskt varmvatten intervall",
+        "sv": "Ställ in intervall för periodiskt varmvatten",
         "de": "Intervall periodische Erhöhung einstellen",
-        "nl": "Interval periodiek warmtapwater instellen",
+        "nl": "Interval periodiek warm water instellen",
         "no": "Still inn intervall periodisk varmtvann",
-        "da": "Indstil interval periodisk varmtvand"
+        "da": "Indstil interval for periodisk varmt vand"
       },
       "titleFormatted": {
-        "en": "Set periodic hot water interval [[mode]]",
-        "sv": "Ställ in periodiskt varmvatten intervall [[mode]]",
-        "de": "Intervall periodische Erhöhung [[mode]] einstellen",
-        "nl": "Interval periodiek warmtapwater instellen op [[mode]]",
-        "no": "Still inn intervall periodisk varmtvann [[mode]]",
-        "da": "Indstil interval periodisk varmtvand [[mode]]"
+        "en": "Set periodic hot water interval to [[mode]]",
+        "sv": "Ställ in intervall för periodiskt varmvatten till [[mode]]",
+        "de": "Intervall periodische Erhöhung auf [[mode]] setzen",
+        "nl": "Interval periodiek warm water instellen op [[mode]]",
+        "no": "Still inn intervall periodisk varmtvann til [[mode]]",
+        "da": "Indstil interval for periodisk varmt vand til [[mode]]"
       },
       "hint": {
         "en": "Days between periodic hot water boosts.",
         "sv": "Dagar mellan periodiska varmvattenhöjningar.",
-        "de": "Tage zwischen periodischen Warmwassererhöhungen.",
+        "de": "Tage zwischen periodischen Brauchwassererhöhungen.",
         "nl": "Dagen tussen periodieke warmwaterverhogingen.",
-        "no": "Dager mellom periodiske varmtvannshevinger.",
+        "no": "Dager mellom periodiske varmtvannsøkninger.",
         "da": "Dage mellem periodiske varmtvandsforøgelser."
       },
       "$filter": "capabilities=target_days_NIBE.h66_periodic_hw_interval",
@@ -2165,12 +2586,12 @@
           "type": "autocomplete",
           "name": "mode",
           "title": {
-            "en": "Mode",
-            "sv": "Läge",
-            "de": "Modus",
-            "nl": "Stand",
-            "no": "Modus",
-            "da": "Indstilling"
+            "en": "Interval",
+            "sv": "Intervall",
+            "de": "Intervall",
+            "nl": "Interval",
+            "no": "Intervall",
+            "da": "Interval"
           }
         }
       ],
@@ -2225,26 +2646,26 @@
       "id": "hotwater_periodtime_NIBE.h92_periodtime_hotwater.enum",
       "title": {
         "en": "Set periodic hot water length",
-        "sv": "Ställ in periodiskt varmvatten längd",
+        "sv": "Ställ in längd för periodiskt varmvatten",
         "de": "Dauer periodische Erhöhung einstellen",
-        "nl": "Duur periodiek warmtapwater instellen",
+        "nl": "Duur periodiek warm water instellen",
         "no": "Still inn varighet periodisk varmtvann",
-        "da": "Indstil varighed periodisk varmtvand"
+        "da": "Indstil varighed for periodisk varmt vand"
       },
       "titleFormatted": {
-        "en": "Set periodic hot water length [[mode]]",
-        "sv": "Ställ in periodiskt varmvatten längd [[mode]]",
-        "de": "Dauer periodische Erhöhung [[mode]] einstellen",
-        "nl": "Duur periodiek warmtapwater instellen op [[mode]]",
-        "no": "Still inn varighet periodisk varmtvann [[mode]]",
-        "da": "Indstil varighed periodisk varmtvand [[mode]]"
+        "en": "Set periodic hot water length to [[mode]]",
+        "sv": "Ställ in längd för periodiskt varmvatten till [[mode]]",
+        "de": "Dauer periodische Erhöhung auf [[mode]] setzen",
+        "nl": "Duur periodiek warm water instellen op [[mode]]",
+        "no": "Still inn varighet periodisk varmtvann til [[mode]]",
+        "da": "Indstil varighed for periodisk varmt vand til [[mode]]"
       },
       "hint": {
         "en": "How long a periodic hot water boost lasts.",
         "sv": "Hur länge en periodisk varmvattenhöjning pågår.",
-        "de": "Wie lange eine periodische Warmwassererhöhung dauert.",
+        "de": "Wie lange eine periodische Brauchwassererhöhung dauert.",
         "nl": "Hoe lang een periodieke warmwaterverhoging duurt.",
-        "no": "Hvor lenge en periodisk varmtvannsheving varer.",
+        "no": "Hvor lenge en periodisk varmtvannsøkning varer.",
         "da": "Hvor længe en periodisk varmtvandsforøgelse varer."
       },
       "$filter": "capabilities=hotwater_periodtime_NIBE.h92_periodtime_hotwater",
@@ -2253,12 +2674,12 @@
           "type": "autocomplete",
           "name": "mode",
           "title": {
-            "en": "Mode",
-            "sv": "Läge",
-            "de": "Modus",
-            "nl": "Stand",
-            "no": "Modus",
-            "da": "Indstilling"
+            "en": "Length",
+            "sv": "Längd",
+            "de": "Dauer",
+            "nl": "Duur",
+            "no": "Varighet",
+            "da": "Varighed"
           }
         }
       ]
@@ -2282,8 +2703,12 @@
         "da": "Mere varmtvand – [[state]]"
       },
       "hint": {
-        "en": "More hot water: a one-time 2-hour boost",
-        "sv": "Mer varmvatten: en engångshöjning på 2 timmar"
+        "en": "A one-time 2-hour hot water boost.",
+        "sv": "En engångshöjning av varmvattnet i 2 timmar.",
+        "nl": "Eenmalig 2 uur extra warm water.",
+        "de": "Eine einmalige Brauchwasser-Erhöhung für 2 Stunden.",
+        "no": "En engangsøkning av varmtvannet i 2 timer.",
+        "da": "En engangshævning af varmt vand i 2 timer."
       },
       "$filter": "capabilities=boolean_NIBE.h697_more_hotwater",
       "args": [
@@ -2344,8 +2769,12 @@
         "da": "Natkøling – [[state]]"
       },
       "hint": {
-        "en": "Night cooling using the exhaust air fan",
-        "sv": "Nattsvalka med hjälp av frånluftsfläkten"
+        "en": "Night cooling using the exhaust air fan.",
+        "sv": "Nattsvalka med hjälp av frånluftsfläkten.",
+        "nl": "Nachtkoeling met de afvoerluchtventilator.",
+        "de": "Nachtkühlung über den Abluftventilator.",
+        "no": "Nattkjøling med avtrekksviften.",
+        "da": "Natkøling med udsugningsventilatoren."
       },
       "$filter": "capabilities=boolean_NIBE.h227_nightchill",
       "args": [
@@ -2459,21 +2888,25 @@
         "en": "Periodic hot water",
         "sv": "Periodiskt varmvatten",
         "de": "Periodische Erhöhung",
-        "nl": "Periodiek warmtapwater",
+        "nl": "Periodiek warm water",
         "no": "Periodisk varmtvann",
-        "da": "Periodisk varmtvand"
+        "da": "Periodisk varmt vand"
       },
       "titleFormatted": {
         "en": "Periodic hot water – [[state]]",
         "sv": "Periodiskt varmvatten – [[state]]",
         "de": "Periodische Erhöhung – [[state]]",
-        "nl": "Periodiek warmtapwater – [[state]]",
+        "nl": "Periodiek warm water – [[state]]",
         "no": "Periodisk varmtvann – [[state]]",
-        "da": "Periodisk varmtvand – [[state]]"
+        "da": "Periodisk varmt vand – [[state]]"
       },
       "hint": {
-        "en": "Enable the periodic hot water boost",
-        "sv": "Aktivera periodisk varmvattenhöjning"
+        "en": "Turns the periodic hot water boost on or off.",
+        "sv": "Slår på eller stänger av periodisk varmvattenhöjning.",
+        "nl": "Zet de periodieke warmwaterverhoging aan of uit.",
+        "de": "Schaltet die periodische Brauchwasser-Erhöhung ein oder aus.",
+        "no": "Slår periodisk varmtvannsøkning på eller av.",
+        "da": "Slår den periodiske varmtvandsforøgelse til eller fra."
       },
       "$filter": "capabilities=boolean_NIBE.h65_periodic_hotwater",
       "args": [
@@ -2534,8 +2967,12 @@
         "da": "Poolopvarmning – [[state]]"
       },
       "hint": {
-        "en": "Enable pool heating",
-        "sv": "Aktivera poolvärme"
+        "en": "Turns pool heating on or off.",
+        "sv": "Slår på eller stänger av poolvärmen.",
+        "nl": "Zet de zwembadverwarming aan of uit.",
+        "de": "Schaltet die Poolheizung ein oder aus.",
+        "no": "Slår bassengvarmen på eller av.",
+        "da": "Slår poolopvarmning til eller fra."
       },
       "$filter": "capabilities=onoff.h691_pool_active",
       "args": [
@@ -2582,22 +3019,26 @@
       "title": {
         "en": "Allow immersion heater",
         "sv": "Tillåt elpatron",
-        "de": "Zusatzheizung zulassen",
-        "nl": "Bijverwarming toestaan",
-        "no": "Tillat tilleggsvarme",
-        "da": "Tillad tilskudsvarme"
+        "de": "Elektroheizpatrone zulassen",
+        "nl": "Elektrisch element toestaan",
+        "no": "Tillat elkolbe",
+        "da": "Tillad elpatron"
       },
       "titleFormatted": {
         "en": "Allow immersion heater – [[state]]",
         "sv": "Tillåt elpatron – [[state]]",
-        "de": "Zusatzheizung zulassen – [[state]]",
-        "nl": "Bijverwarming toestaan – [[state]]",
-        "no": "Tillat tilleggsvarme – [[state]]",
-        "da": "Tillad tilskudsvarme – [[state]]"
+        "de": "Elektroheizpatrone zulassen – [[state]]",
+        "nl": "Elektrisch element toestaan – [[state]]",
+        "no": "Tillat elkolbe – [[state]]",
+        "da": "Tillad elpatron – [[state]]"
       },
       "hint": {
-        "en": "Allow the electric immersion heater for heating. Hot water has its own separate switch.",
-        "sv": "Tillåt elpatronen för värme. Varmvatten har en egen separat inställning."
+        "en": "Allows the immersion heater to help with heating.",
+        "sv": "Låter elpatronen hjälpa till med uppvärmningen.",
+        "nl": "Laat het elektrische element helpen bij het verwarmen.",
+        "de": "Erlaubt der Elektroheizpatrone, beim Heizen mitzuhelfen.",
+        "no": "Lar elkolben hjelpe til med oppvarmingen.",
+        "da": "Tillader elpatronen at hjælpe med opvarmningen."
       },
       "$filter": "capabilities=boolean_NIBE.h180_enable_addition",
       "args": [
@@ -2658,8 +3099,12 @@
         "da": "Tillad varme – [[state]]"
       },
       "hint": {
-        "en": "Allow heating operation",
-        "sv": "Tillåt värmedrift"
+        "en": "Allows your heat pump to heat the house.",
+        "sv": "Låter din värmepump värma huset.",
+        "nl": "Laat je warmtepomp het huis verwarmen.",
+        "de": "Erlaubt Ihrer Wärmepumpe, das Haus zu heizen.",
+        "no": "Lar varmepumpen din varme opp huset.",
+        "da": "Tillader din varmepumpe at varme huset op."
       },
       "$filter": "capabilities=onoff.h181_enable_heating",
       "args": [
@@ -2720,8 +3165,12 @@
         "da": "Tillad køling – [[state]]"
       },
       "hint": {
-        "en": "Allow cooling operation",
-        "sv": "Tillåt kyldrift"
+        "en": "Allows your heat pump to cool the house.",
+        "sv": "Låter din värmepump kyla huset.",
+        "nl": "Laat je warmtepomp het huis koelen.",
+        "de": "Erlaubt Ihrer Wärmepumpe, das Haus zu kühlen.",
+        "no": "Lar varmepumpen din kjøle huset.",
+        "da": "Tillader din varmepumpe at køle huset."
       },
       "$filter": "capabilities=onoff.h182_enable_cooling",
       "args": [
@@ -2769,7 +3218,7 @@
         "en": "Allow hot water",
         "sv": "Tillåt varmvatten",
         "de": "Brauchwasser zulassen",
-        "nl": "Warmtapwater toestaan",
+        "nl": "Warm water toestaan",
         "no": "Tillat varmtvann",
         "da": "Tillad varmt vand"
       },
@@ -2777,13 +3226,17 @@
         "en": "Allow hot water – [[state]]",
         "sv": "Tillåt varmvatten – [[state]]",
         "de": "Brauchwasser zulassen – [[state]]",
-        "nl": "Warmtapwater toestaan – [[state]]",
+        "nl": "Warm water toestaan – [[state]]",
         "no": "Tillat varmtvann – [[state]]",
         "da": "Tillad varmt vand – [[state]]"
       },
       "hint": {
-        "en": "Allow hot water. Off disables all hot water, including the More hot water boost",
-        "sv": "Tillåt varmvatten. Av stänger av allt varmvatten, även engångshöjningen"
+        "en": "Off turns off all hot water, including More hot water.",
+        "sv": "Av stänger av allt varmvatten, även Mer varmvatten.",
+        "nl": "Uit zet al het warm water uit, ook Meer warmwater.",
+        "de": "Aus schaltet das gesamte Brauchwasser ab, auch Mehr Brauchwasser.",
+        "no": "Av slår av alt varmtvann, også Mer varmtvann.",
+        "da": "Fra slår alt varmt vand fra, også Mere varmtvand."
       },
       "$filter": "capabilities=onoff.h195_enable_hotwater",
       "args": [
@@ -2829,27 +3282,27 @@
       "id": "boolean_NIBE.h843_spa_activated.onoff",
       "title": {
         "en": "Smart Price Adaption",
-        "sv": "Smart prisanpassning",
+        "sv": "Smart Price Adaption",
         "de": "Smart Price Adaption",
         "nl": "Smart Price Adaption",
-        "no": "Smart pristilpasning",
-        "da": "Smart pristilpasning"
+        "no": "Smart Price Adaption",
+        "da": "Smart Price Adaption"
       },
       "titleFormatted": {
         "en": "Smart Price Adaption – [[state]]",
-        "sv": "Smart prisanpassning – [[state]]",
+        "sv": "Smart Price Adaption – [[state]]",
         "de": "Smart Price Adaption – [[state]]",
         "nl": "Smart Price Adaption – [[state]]",
-        "no": "Smart pristilpasning – [[state]]",
-        "da": "Smart pristilpasning – [[state]]"
+        "no": "Smart Price Adaption – [[state]]",
+        "da": "Smart Price Adaption – [[state]]"
       },
       "hint": {
-        "en": "Shift the pump's consumption towards cheaper hours.",
-        "sv": "Flytta pumpens förbrukning mot billigare timmar.",
-        "de": "Verlagert den Verbrauch der Pumpe in günstigere Stunden.",
-        "nl": "Verschuif het verbruik van de pomp naar goedkopere uren.",
-        "no": "Flytt pumpens forbruk mot billigere timer.",
-        "da": "Flyt pumpens forbrug mod billigere timer."
+        "en": "Shift your heat pump's consumption towards cheaper hours.",
+        "sv": "Flytta din värmepumps förbrukning mot billigare timmar.",
+        "de": "Verlagert den Verbrauch Ihrer Wärmepumpe in günstigere Stunden.",
+        "nl": "Verschuif het verbruik van je warmtepomp naar goedkopere uren.",
+        "no": "Flytt varmepumpens forbruk mot billigere timer.",
+        "da": "Flyt din varmepumpes forbrug mod billigere timer."
       },
       "$filter": "capabilities=boolean_NIBE.h843_spa_activated",
       "args": [
@@ -2895,27 +3348,27 @@
       "id": "boolean_NIBE.h844_spa_heating_activated.onoff",
       "title": {
         "en": "Smart Price Adaption",
-        "sv": "Smart prisanpassning",
+        "sv": "Smart Price Adaption",
         "de": "Smart Price Adaption",
         "nl": "Smart Price Adaption",
-        "no": "Smart pristilpasning",
-        "da": "Smart pristilpasning"
+        "no": "Smart Price Adaption",
+        "da": "Smart Price Adaption"
       },
       "titleFormatted": {
         "en": "Smart Price Adaption – [[state]]",
-        "sv": "Smart prisanpassning – [[state]]",
+        "sv": "Smart Price Adaption – [[state]]",
         "de": "Smart Price Adaption – [[state]]",
         "nl": "Smart Price Adaption – [[state]]",
-        "no": "Smart pristilpasning – [[state]]",
-        "da": "Smart pristilpasning – [[state]]"
+        "no": "Smart Price Adaption – [[state]]",
+        "da": "Smart Price Adaption – [[state]]"
       },
       "hint": {
         "en": "Let Smart Price Adaption act on heating.",
-        "sv": "Låt smart prisanpassning påverka värmen.",
+        "sv": "Låt Smart Price Adaption påverka värmen.",
         "de": "Smart Price Adaption auf die Heizung wirken lassen.",
         "nl": "Laat Smart Price Adaption de verwarming beïnvloeden.",
-        "no": "La smart pristilpasning påvirke varmen.",
-        "da": "Lad smart pristilpasning påvirke varmen."
+        "no": "La Smart Price Adaption påvirke varmen.",
+        "da": "Lad Smart Price Adaption påvirke opvarmningen."
       },
       "$filter": "capabilities=boolean_NIBE.h844_spa_heating_activated",
       "args": [
@@ -2962,27 +3415,27 @@
       "id": "boolean_NIBE.h846_spa_hotwater_activated.onoff",
       "title": {
         "en": "Smart Price Adaption",
-        "sv": "Smart prisanpassning",
+        "sv": "Smart Price Adaption",
         "de": "Smart Price Adaption",
         "nl": "Smart Price Adaption",
-        "no": "Smart pristilpasning",
-        "da": "Smart pristilpasning"
+        "no": "Smart Price Adaption",
+        "da": "Smart Price Adaption"
       },
       "titleFormatted": {
         "en": "Smart Price Adaption – [[state]]",
-        "sv": "Smart prisanpassning – [[state]]",
+        "sv": "Smart Price Adaption – [[state]]",
         "de": "Smart Price Adaption – [[state]]",
         "nl": "Smart Price Adaption – [[state]]",
-        "no": "Smart pristilpasning – [[state]]",
-        "da": "Smart pristilpasning – [[state]]"
+        "no": "Smart Price Adaption – [[state]]",
+        "da": "Smart Price Adaption – [[state]]"
       },
       "hint": {
         "en": "Let Smart Price Adaption act on hot water.",
-        "sv": "Låt smart prisanpassning påverka varmvattnet.",
-        "de": "Smart Price Adaption auf das Warmwasser wirken lassen.",
+        "sv": "Låt Smart Price Adaption påverka varmvattnet.",
+        "de": "Smart Price Adaption auf das Brauchwasser wirken lassen.",
         "nl": "Laat Smart Price Adaption het warm water beïnvloeden.",
-        "no": "La smart pristilpasning påvirke varmtvannet.",
-        "da": "Lad smart pristilpasning påvirke varmtvandet."
+        "no": "La Smart Price Adaption påvirke varmtvannet.",
+        "da": "Lad Smart Price Adaption påvirke varmt vand."
       },
       "$filter": "capabilities=boolean_NIBE.h846_spa_hotwater_activated",
       "args": [
@@ -3028,27 +3481,27 @@
       "id": "boolean_NIBE.h849_spa_cooling_activated.onoff",
       "title": {
         "en": "Smart Price Adaption",
-        "sv": "Smart prisanpassning",
+        "sv": "Smart Price Adaption",
         "de": "Smart Price Adaption",
         "nl": "Smart Price Adaption",
-        "no": "Smart pristilpasning",
-        "da": "Smart pristilpasning"
+        "no": "Smart Price Adaption",
+        "da": "Smart Price Adaption"
       },
       "titleFormatted": {
         "en": "Smart Price Adaption – [[state]]",
-        "sv": "Smart prisanpassning – [[state]]",
+        "sv": "Smart Price Adaption – [[state]]",
         "de": "Smart Price Adaption – [[state]]",
         "nl": "Smart Price Adaption – [[state]]",
-        "no": "Smart pristilpasning – [[state]]",
-        "da": "Smart pristilpasning – [[state]]"
+        "no": "Smart Price Adaption – [[state]]",
+        "da": "Smart Price Adaption – [[state]]"
       },
       "hint": {
         "en": "Let Smart Price Adaption act on cooling.",
-        "sv": "Låt smart prisanpassning påverka kylan.",
+        "sv": "Låt Smart Price Adaption påverka kylan.",
         "de": "Smart Price Adaption auf die Kühlung wirken lassen.",
         "nl": "Laat Smart Price Adaption de koeling beïnvloeden.",
-        "no": "La smart pristilpasning påvirke kjølingen.",
-        "da": "Lad smart pristilpasning påvirke kølingen."
+        "no": "La Smart Price Adaption påvirke kjølingen.",
+        "da": "Lad Smart Price Adaption påvirke kølingen."
       },
       "$filter": "capabilities=boolean_NIBE.h849_spa_cooling_activated",
       "args": [
@@ -3109,12 +3562,12 @@
         "da": "SG Ready – [[state]]"
       },
       "hint": {
-        "en": "On: Homey sets the SG Ready mode. Off: the pump's own SG Ready inputs decide.",
-        "sv": "På: Homey styr SG Ready-läget. Av: pumpens egna SG Ready-ingångar styr.",
-        "de": "Ein: Homey setzt den SG-Ready-Modus. Aus: die eigenen SG-Ready-Eingänge der Pumpe entscheiden.",
-        "nl": "Aan: Homey stelt de SG Ready-modus in. Uit: de eigen SG Ready-ingangen van de pomp beslissen.",
-        "no": "På: Homey styrer SG Ready-modus. Av: pumpens egne SG Ready-innganger bestemmer.",
-        "da": "Til: Homey styrer SG Ready-tilstanden. Fra: pumpens egne SG Ready-indgange bestemmer."
+        "en": "When on, Homey sets the SG Ready mode. When off, your heat pump's own SG Ready inputs do.",
+        "sv": "När den är på styr Homey SG Ready-läget. När den är av styr din värmepumps egna SG Ready-ingångar.",
+        "de": "Wenn an, setzt Homey den SG-Ready-Modus. Wenn aus, entscheiden die eigenen SG-Ready-Eingänge Ihrer Wärmepumpe.",
+        "nl": "Als dit aan staat, stelt Homey de SG Ready-modus in. Als het uit staat, doen de eigen SG Ready-ingangen van je warmtepomp dat.",
+        "no": "Når den er på, styrer Homey SG Ready-modus. Når den er av, gjør varmepumpens egne SG Ready-innganger det.",
+        "da": "Når den er slået til, styrer Homey SG Ready-tilstanden. Når den er slået fra, gør din varmepumpes egne SG Ready-indgange."
       },
       "$filter": "capabilities=measure_enum_NIBE.i1028_priority",
       "args": [
@@ -3167,20 +3620,20 @@
         "da": "Indstil SG Ready-tilstand"
       },
       "titleFormatted": {
-        "en": "Set SG Ready mode [[mode]]",
-        "sv": "Ställ in SG Ready-läge [[mode]]",
-        "de": "SG-Ready-Modus [[mode]] einstellen",
+        "en": "Set SG Ready mode to [[mode]]",
+        "sv": "Ställ in SG Ready-läge till [[mode]]",
+        "de": "SG-Ready-Modus auf [[mode]] setzen",
         "nl": "SG Ready-modus instellen op [[mode]]",
-        "no": "Still inn SG Ready-modus [[mode]]",
-        "da": "Indstil SG Ready-tilstand [[mode]]"
+        "no": "Still inn SG Ready-modus til [[mode]]",
+        "da": "Indstil SG Ready-tilstand til [[mode]]"
       },
       "hint": {
-        "en": "Needs SG Ready set up on the pump and switched on.",
-        "sv": "Kräver att SG Ready är konfigurerat i pumpen och påslaget.",
-        "de": "Erfordert, dass SG Ready an der Pumpe eingerichtet und eingeschaltet ist.",
-        "nl": "Vereist dat SG Ready op de pomp is ingesteld en aan staat.",
-        "no": "Krever at SG Ready er satt opp på pumpen og slått på.",
-        "da": "Kræver at SG Ready er sat op på pumpen og slået til."
+        "en": "Requires SG Ready to be set up and turned on in your heat pump.",
+        "sv": "Kräver att SG Ready är konfigurerat och påslaget i din värmepump.",
+        "de": "Erfordert, dass SG Ready an Ihrer Wärmepumpe eingerichtet und eingeschaltet ist.",
+        "nl": "Vereist dat SG Ready op je warmtepomp is ingesteld en aan staat.",
+        "no": "Krever at SG Ready er satt opp og slått på i varmepumpen din.",
+        "da": "Kræver, at SG Ready er sat op og slået til i din varmepumpe."
       },
       "$filter": "capabilities=measure_enum_NIBE.i1028_priority",
       "args": [
@@ -3312,28 +3765,28 @@
     {
       "id": "set_numeric_value",
       "title": {
-        "en": "Set value of a register",
-        "sv": "Sätt värdet på ett register",
-        "de": "Registerwert setzen",
-        "nl": "Registerwaarde instellen",
-        "no": "Sett verdi for et register",
-        "da": "Indstil værdi for et register"
+        "en": "Change a setting",
+        "sv": "Ändra en inställning",
+        "de": "Einstellung ändern",
+        "nl": "Een instelling wijzigen",
+        "no": "Endre en innstilling",
+        "da": "Skift en indstilling"
       },
       "titleFormatted": {
-        "en": "Set value of [[register]] to [[value]]",
-        "sv": "Sätt värdet på [[register]] till [[value]]",
+        "en": "Set [[register]] to [[value]]",
+        "sv": "Ställ in [[register]] till [[value]]",
         "de": "[[register]] auf [[value]] setzen",
         "nl": "[[register]] instellen op [[value]]",
         "no": "Sett [[register]] til [[value]]",
         "da": "Indstil [[register]] til [[value]]"
       },
       "hint": {
-        "en": "Writes any writable Modbus register, picked by name. Prefer the named cards (\"Set the heat curve to …\") — this is the escape hatch for registers that have none. Values outside the register’s range are rejected.",
-        "sv": "Skriver till valfritt skrivbart Modbus-register, valt via namn. Använd hellre de namngivna korten (\"Ställ in värmekurvan till …\") — det här är reservutgången för register som saknar sådana. Värden utanför registrets intervall avvisas.",
-        "de": "Beschreibt ein beliebiges beschreibbares Modbus-Register, ausgewählt über den Namen. Bevorzugen Sie die benannten Karten („Heizkurve auf … setzen“) – dies ist die Ausweichlösung für Register ohne eigene Karte. Werte außerhalb des Registerbereichs werden abgelehnt.",
-        "nl": "Schrijft naar een willekeurig beschrijfbaar Modbus-register, gekozen op naam. Gebruik bij voorkeur de benoemde kaarten (\"Stooklijn instellen op …\") — dit is de noodoplossing voor registers zonder eigen kaart. Waarden buiten het bereik van het register worden geweigerd.",
-        "no": "Skriver til et hvilket som helst skrivbart Modbus-register, valgt ved navn. Bruk helst de navngitte kortene («Sett varmekurven til …») – dette er nødløsningen for registre uten eget kort. Verdier utenfor registerets område avvises.",
-        "da": "Skriver til et vilkårligt skrivbart Modbus-register, valgt ved navn. Brug helst de navngivne kort (»Indstil varmekurven til …«) – dette er nødløsningen for registre uden eget kort. Værdier uden for registerets område afvises."
+        "en": "Changes any adjustable setting, picked by name. Use a named card, like \"Set heating curve\", when there is one. Values outside the setting's range are rejected.",
+        "sv": "Ändrar valfri inställbar inställning, vald via namn. Använd ett namngivet kort, som \"Ställ in värmekurva\", när det finns. Värden utanför inställningens intervall avvisas.",
+        "de": "Ändert eine beliebige Einstellung, ausgewählt über den Namen. Nutzen Sie eine eigene Karte wie „Heizkurve einstellen“, wenn es eine gibt. Werte außerhalb des Bereichs werden abgelehnt.",
+        "nl": "Wijzigt een aanpasbare instelling, gekozen op naam. Gebruik een kaart met een eigen naam, zoals \"Stooklijn instellen\", als die er is. Waarden buiten het bereik van de instelling worden geweigerd.",
+        "no": "Endrer en hvilken som helst justerbar innstilling, valgt ved navn. Bruk et navngitt kort, som «Still inn varmekurve», når det finnes. Verdier utenfor innstillingens område avvises.",
+        "da": "Ændrer en vilkårlig justerbar indstilling, valgt ved navn. Brug et navngivet kort, som »Indstil varmekurve«, når der er et. Værdier uden for indstillingens område afvises."
       },
       "advanced": true,
       "args": [
@@ -3341,12 +3794,12 @@
           "type": "autocomplete",
           "name": "register",
           "title": {
-            "en": "Register",
-            "sv": "Register",
-            "de": "Register",
-            "nl": "Register",
-            "no": "Register",
-            "da": "Register"
+            "en": "Setting",
+            "sv": "Inställning",
+            "de": "Einstellung",
+            "nl": "Instelling",
+            "no": "Innstilling",
+            "da": "Indstilling"
           }
         },
         {
@@ -3367,28 +3820,28 @@
     {
       "id": "enable_feature",
       "title": {
-        "en": "Enable a register",
-        "sv": "Slå på ett register",
-        "de": "Register einschalten",
-        "nl": "Register inschakelen",
-        "no": "Slå på et register",
-        "da": "Tænd et register"
+        "en": "Turn on a setting",
+        "sv": "Slå på en inställning",
+        "de": "Einstellung einschalten",
+        "nl": "Een instelling aanzetten",
+        "no": "Slå på en innstilling",
+        "da": "Slå en indstilling til"
       },
       "titleFormatted": {
-        "en": "Enable [[register]]",
+        "en": "Turn on [[register]]",
         "sv": "Slå på [[register]]",
         "de": "[[register]] einschalten",
-        "nl": "[[register]] inschakelen",
+        "nl": "[[register]] aanzetten",
         "no": "Slå på [[register]]",
-        "da": "Tænd [[register]]"
+        "da": "Slå [[register]] til"
       },
       "hint": {
-        "en": "Switches on any writable on/off register, picked by name. Prefer the device’s own on/off cards — this is the escape hatch.",
-        "sv": "Slår på valfritt skrivbart av/på-register, valt via namn. Använd hellre enhetens egna av/på-kort — det här är reservutgången.",
-        "de": "Schaltet ein beliebiges beschreibbares Ein/Aus-Register ein, ausgewählt über den Namen. Bevorzugen Sie die eigenen Ein/Aus-Karten des Geräts – dies ist die Ausweichlösung.",
-        "nl": "Schakelt een willekeurig beschrijfbaar aan/uit-register in, gekozen op naam. Gebruik bij voorkeur de eigen aan/uit-kaarten van het apparaat — dit is de noodoplossing.",
-        "no": "Slår på et hvilket som helst skrivbart på/av-register, valgt ved navn. Bruk helst enhetens egne på/av-kort – dette er nødløsningen.",
-        "da": "Tænder et vilkårligt skrivbart til/fra-register, valgt ved navn. Brug helst enhedens egne til/fra-kort – dette er nødløsningen."
+        "en": "Turns on any adjustable on/off setting, picked by name. Use the device's own on/off card when there is one.",
+        "sv": "Slår på valfri inställbar av/på-inställning, vald via namn. Använd enhetens eget av/på-kort när det finns.",
+        "de": "Schaltet eine beliebige Ein/Aus-Einstellung ein, ausgewählt über den Namen. Nutzen Sie die eigene Ein/Aus-Karte des Geräts, wenn es eine gibt.",
+        "nl": "Zet een aanpasbare aan/uit-instelling aan, gekozen op naam. Gebruik de eigen aan/uit-kaart van het apparaat als die er is.",
+        "no": "Slår på en hvilken som helst justerbar på/av-innstilling, valgt ved navn. Bruk enhetens eget på/av-kort når det finnes.",
+        "da": "Slår en vilkårlig justerbar til/fra-indstilling til, valgt ved navn. Brug enhedens eget til/fra-kort, når der er et."
       },
       "advanced": true,
       "args": [
@@ -3396,12 +3849,12 @@
           "type": "autocomplete",
           "name": "register",
           "title": {
-            "en": "Register",
-            "sv": "Register",
-            "de": "Register",
-            "nl": "Register",
-            "no": "Register",
-            "da": "Register"
+            "en": "Setting",
+            "sv": "Inställning",
+            "de": "Einstellung",
+            "nl": "Instelling",
+            "no": "Innstilling",
+            "da": "Indstilling"
           }
         }
       ],
@@ -3410,28 +3863,28 @@
     {
       "id": "disable_feature",
       "title": {
-        "en": "Disable a register",
-        "sv": "Stäng av ett register",
-        "de": "Register ausschalten",
-        "nl": "Register uitschakelen",
-        "no": "Slå av et register",
-        "da": "Sluk et register"
+        "en": "Turn off a setting",
+        "sv": "Stäng av en inställning",
+        "de": "Einstellung ausschalten",
+        "nl": "Een instelling uitzetten",
+        "no": "Slå av en innstilling",
+        "da": "Slå en indstilling fra"
       },
       "titleFormatted": {
-        "en": "Disable [[register]]",
+        "en": "Turn off [[register]]",
         "sv": "Stäng av [[register]]",
         "de": "[[register]] ausschalten",
-        "nl": "[[register]] uitschakelen",
+        "nl": "[[register]] uitzetten",
         "no": "Slå av [[register]]",
-        "da": "Sluk [[register]]"
+        "da": "Slå [[register]] fra"
       },
       "hint": {
-        "en": "Switches off any writable on/off register, picked by name. Prefer the device’s own on/off cards — this is the escape hatch.",
-        "sv": "Stänger av valfritt skrivbart av/på-register, valt via namn. Använd hellre enhetens egna av/på-kort — det här är reservutgången.",
-        "de": "Schaltet ein beliebiges beschreibbares Ein/Aus-Register aus, ausgewählt über den Namen. Bevorzugen Sie die eigenen Ein/Aus-Karten des Geräts – dies ist die Ausweichlösung.",
-        "nl": "Schakelt een willekeurig beschrijfbaar aan/uit-register uit, gekozen op naam. Gebruik bij voorkeur de eigen aan/uit-kaarten van het apparaat — dit is de noodoplossing.",
-        "no": "Slår av et hvilket som helst skrivbart på/av-register, valgt ved navn. Bruk helst enhetens egne på/av-kort – dette er nødløsningen.",
-        "da": "Slukker et vilkårligt skrivbart til/fra-register, valgt ved navn. Brug helst enhedens egne til/fra-kort – dette er nødløsningen."
+        "en": "Turns off any adjustable on/off setting, picked by name. Use the device's own on/off card when there is one.",
+        "sv": "Stänger av valfri inställbar av/på-inställning, vald via namn. Använd enhetens eget av/på-kort när det finns.",
+        "de": "Schaltet eine beliebige Ein/Aus-Einstellung aus, ausgewählt über den Namen. Nutzen Sie die eigene Ein/Aus-Karte des Geräts, wenn es eine gibt.",
+        "nl": "Zet een aanpasbare aan/uit-instelling uit, gekozen op naam. Gebruik de eigen aan/uit-kaart van het apparaat als die er is.",
+        "no": "Slår av en hvilken som helst justerbar på/av-innstilling, valgt ved navn. Bruk enhetens eget på/av-kort når det finnes.",
+        "da": "Slår en vilkårlig justerbar til/fra-indstilling fra, valgt ved navn. Brug enhedens eget til/fra-kort, når der er et."
       },
       "advanced": true,
       "args": [
@@ -3439,12 +3892,12 @@
           "type": "autocomplete",
           "name": "register",
           "title": {
-            "en": "Register",
-            "sv": "Register",
-            "de": "Register",
-            "nl": "Register",
-            "no": "Register",
-            "da": "Register"
+            "en": "Setting",
+            "sv": "Inställning",
+            "de": "Einstellung",
+            "nl": "Instelling",
+            "no": "Innstilling",
+            "da": "Indstilling"
           }
         }
       ],
@@ -3454,7 +3907,7 @@
       "id": "external_temperature.h5217_bt1.set",
       "title": {
         "en": "Set outdoor temperature BT1",
-        "sv": "Ställ in utomhustemperatur BT1",
+        "sv": "Ställ in utetemperatur BT1",
         "de": "Außentemperatur BT1 einstellen",
         "nl": "Buitentemperatuur BT1 instellen",
         "no": "Still inn utetemperatur BT1",
@@ -3462,19 +3915,19 @@
       },
       "titleFormatted": {
         "en": "Set outdoor temperature BT1 to [[value]] °C",
-        "sv": "Ställ in utomhustemperatur BT1 till [[value]] °C",
+        "sv": "Ställ in utetemperatur BT1 till [[value]] °C",
         "de": "Außentemperatur BT1 auf [[value]] °C setzen",
         "nl": "Buitentemperatuur BT1 instellen op [[value]] °C",
-        "no": "Sett utetemperatur BT1 til [[value]] °C",
+        "no": "Still inn utetemperatur BT1 til [[value]] °C",
         "da": "Indstil udetemperatur BT1 til [[value]] °C"
       },
       "hint": {
-        "en": "Enable external BT1 in pump menu 7.5.9.2. Sends one reading; your Flow must supply fresh readings regularly. Success means the write was accepted, not that heating uses it.",
-        "sv": "Aktivera extern BT1 i pumpens meny 7.5.9.2. Skickar ett värde; ditt Flow måste regelbundet skicka aktuella värden. Lyckat betyder att skrivningen accepterats, inte att värmen använder värdet.",
-        "de": "Externen BT1 im Pumpenmenü 7.5.9.2 aktivieren. Sendet einen Messwert; der Flow muss regelmäßig aktuelle Werte liefern. Erfolg bestätigt die Übertragung, nicht die Nutzung zur Heizungsregelung.",
-        "nl": "Activeer externe BT1 in pompmenu 7.5.9.2. Verzendt één meting; de Flow moet regelmatig actuele waarden leveren. Succes bevestigt ontvangst, niet gebruik voor verwarming.",
-        "no": "Aktiver ekstern BT1 i pumpemeny 7.5.9.2. Sender én måling; Flow må sende ferske verdier regelmessig. Suksess bekrefter mottak, ikke bruk til oppvarming.",
-        "da": "Aktivér ekstern BT1 i pumpemenu 7.5.9.2. Sender én måling; Flow skal sende aktuelle værdier regelmæssigt. Succes bekræfter modtagelse, ikke brug til opvarmning."
+        "en": "Requires external BT1 on your heat pump (menu 7.5.9.2). Sends one reading per run. Repeat every few minutes.",
+        "sv": "Kräver extern BT1 på din värmepump (meny 7.5.9.2). Skickar ett värde per körning. Upprepa med några minuters mellanrum.",
+        "de": "Erfordert den externen BT1 an Ihrer Wärmepumpe (Menü 7.5.9.2). Sendet einen Wert pro Ausführung. Alle paar Minuten wiederholen.",
+        "nl": "Vereist externe BT1 op je warmtepomp (menu 7.5.9.2). Verstuurt één meting per keer. Herhaal dit om de paar minuten.",
+        "no": "Krever ekstern BT1 på varmepumpen din (meny 7.5.9.2). Sender én måling per kjøring. Gjenta med noen minutters mellomrom.",
+        "da": "Kræver ekstern BT1 på din varmepumpe (menu 7.5.9.2). Sender én måling pr. kørsel. Gentag hvert par minutter."
       },
       "$filter": "capabilities=measure_temperature.i1_outside",
       "args": [
@@ -3494,6 +3947,252 @@
           "step": 0.1
         }
       ]
+    },
+    {
+      "id": "set_day_type",
+      "title": {
+        "en": "Set day type",
+        "sv": "Ställ in dagtyp",
+        "de": "Tagestyp einstellen",
+        "nl": "Dagtype instellen",
+        "no": "Still inn dagtype",
+        "da": "Indstil dagtype"
+      },
+      "titleFormatted": {
+        "en": "Set day type to [[type]]",
+        "sv": "Ställ in dagtyp till [[type]]",
+        "de": "Tagestyp auf [[type]] setzen",
+        "nl": "Dagtype instellen op [[type]]",
+        "no": "Still inn dagtype til [[type]]",
+        "da": "Indstil dagtype til [[type]]"
+      },
+      "hint": {
+        "en": "The kind of day Autopilot plans for today. Your default days off apply again tomorrow.",
+        "sv": "Vilken sorts dag Autopilot planerar för i dag. I morgon gäller dina vanliga lediga dagar igen.",
+        "de": "Für welche Art von Tag Autopilot heute plant. Morgen gelten wieder Ihre freien Tage.",
+        "nl": "Voor welk soort dag Autopilot vandaag plant. Morgen gelden je standaard vrije dagen weer.",
+        "no": "Hvilken type dag Autopilot planlegger for i dag. I morgen gjelder de faste fridagene igjen.",
+        "da": "Hvilken slags dag Autopilot planlægger for i dag. I morgen gælder dine faste fridage igen."
+      },
+      "$filter": "capabilities=day_type_NIBE",
+      "args": [
+        {
+          "type": "dropdown",
+          "name": "type",
+          "values": [
+            {
+              "id": "working",
+              "label": {
+                "en": "Working day",
+                "sv": "Arbetsdag",
+                "de": "Arbeitstag",
+                "nl": "Werkdag",
+                "no": "Arbeidsdag",
+                "da": "Arbejdsdag"
+              }
+            },
+            {
+              "id": "free",
+              "label": {
+                "en": "Day off",
+                "sv": "Ledig dag",
+                "de": "Freier Tag",
+                "nl": "Vrije dag",
+                "no": "Fridag",
+                "da": "Fridag"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "set_away_until",
+      "title": {
+        "en": "Turn Away on until …",
+        "sv": "Slå på Borta till …",
+        "de": "Abwesend einschalten bis …",
+        "nl": "Afwezig aanzetten tot …",
+        "no": "Slå på Bortreist til …",
+        "da": "Slå Bortrejst til indtil …"
+      },
+      "titleFormatted": {
+        "en": "Turn Away on until [[date]] at [[time]]",
+        "sv": "Slå på Borta till [[date]] kl. [[time]]",
+        "de": "Abwesend einschalten bis [[date]] um [[time]]",
+        "nl": "Afwezig aanzetten tot [[date]] om [[time]]",
+        "no": "Slå på Bortreist til [[date]] kl. [[time]]",
+        "da": "Slå Bortrejst til indtil [[date]] kl. [[time]]"
+      },
+      "hint": {
+        "en": "For trips of a week or more. Autopilot can start warming your home before you return. Away ends at the time you set.",
+        "sv": "För resor på minst en vecka. Autopilot kan börja värma hemmet innan du kommer tillbaka. Borta avslutas vid den tid du anger.",
+        "de": "Für Reisen ab einer Woche. Autopilot kann vor Ihrer Rückkehr mit dem Heizen beginnen. Abwesend endet zur eingestellten Zeit.",
+        "nl": "Voor een reis van een week of langer. Autopilot kan je huis alvast opwarmen voordat je terugkomt. Afwezig stopt op het ingestelde tijdstip.",
+        "no": "For reiser på en uke eller mer. Autopilot kan begynne å varme opp boligen før du kommer hjem. Bortreist avsluttes på tidspunktet du velger.",
+        "da": "Til rejser på en uge eller mere. Autopilot kan begynde at varme boligen op, før du kommer hjem. Bortrejst slutter på det valgte tidspunkt."
+      },
+      "$filter": "capabilities=boolean_NIBE.away",
+      "args": [
+        {
+          "type": "date",
+          "name": "date"
+        },
+        {
+          "type": "time",
+          "name": "time"
+        }
+      ]
+    },
+    {
+      "id": "back_home",
+      "title": {
+        "en": "Back home",
+        "sv": "Hemma igen",
+        "de": "Wieder zu Hause",
+        "nl": "Weer thuis",
+        "no": "Hjemme igjen",
+        "da": "Hjemme igen"
+      },
+      "hint": {
+        "en": "Turns Away off. The thermostat goes back to your temperature.",
+        "sv": "Stänger av Borta. Termostaten går tillbaka till din temperatur.",
+        "de": "Schaltet Abwesend aus. Der Thermostat kehrt zu Ihrer Temperatur zurück.",
+        "nl": "Zet Afwezig uit. De thermostaat gaat terug naar jouw temperatuur.",
+        "no": "Slår av Bortreist. Termostaten går tilbake til din temperatur.",
+        "da": "Slår Bortrejst fra. Termostaten går tilbage til din temperatur."
+      },
+      "$filter": "capabilities=boolean_NIBE.away"
+    },
+    {
+      "id": "autopilot_heating_set_profile",
+      "title": {
+        "en": "Set Autopilot heating mode",
+        "sv": "Ställ in Autopilots värmeläge",
+        "de": "Heizmodus für Autopilot einstellen",
+        "nl": "Verwarmingsmodus van Autopilot instellen",
+        "no": "Still inn varmemodus for Autopilot",
+        "da": "Indstil Autopilots varmetilstand"
+      },
+      "titleFormatted": {
+        "en": "Set Autopilot heating mode to [[profile]]",
+        "sv": "Ställ in Autopilots värmeläge till [[profile]]",
+        "de": "Heizmodus für Autopilot auf [[profile]] setzen",
+        "nl": "Verwarmingsmodus van Autopilot instellen op [[profile]]",
+        "no": "Still inn varmemodus for Autopilot til [[profile]]",
+        "da": "Indstil Autopilots varmetilstand til [[profile]]"
+      },
+      "$filter": "capabilities=autopilot_status_NIBE",
+      "args": [
+        {
+          "type": "dropdown",
+          "name": "profile",
+          "values": [
+            {
+              "id": "comfort",
+              "label": {
+                "en": "Comfort (±0.5 °C)",
+                "sv": "Komfort (±0,5 °C)",
+                "de": "Komfort (±0,5 °C)",
+                "nl": "Comfort (±0,5 °C)",
+                "no": "Komfort (±0,5 °C)",
+                "da": "Komfort (±0,5 °C)"
+              }
+            },
+            {
+              "id": "balanced",
+              "label": {
+                "en": "Balanced (±1.5 °C)",
+                "sv": "Balanserat (±1,5 °C)",
+                "de": "Ausgewogen (±1,5 °C)",
+                "nl": "Gebalanceerd (±1,5 °C)",
+                "no": "Balansert (±1,5 °C)",
+                "da": "Balanceret (±1,5 °C)"
+              }
+            },
+            {
+              "id": "save",
+              "label": {
+                "en": "Savings",
+                "sv": "Besparing",
+                "de": "Sparen",
+                "nl": "Besparing",
+                "no": "Sparing",
+                "da": "Besparelse"
+              }
+            }
+          ]
+        }
+      ],
+      "hint": {
+        "en": "Comfort, Balanced or Savings.",
+        "sv": "Komfort, Balanserat eller Besparing.",
+        "de": "Komfort, Ausgewogen oder Sparen.",
+        "nl": "Comfort, Gebalanceerd of Besparing.",
+        "no": "Komfort, Balansert eller Sparing.",
+        "da": "Komfort, Balanceret eller Besparelse."
+      }
+    },
+    {
+      "id": "autopilot_hotwater_set_comfort",
+      "title": {
+        "en": "Set Autopilot hot water mode",
+        "sv": "Ställ in Autopilots varmvattenläge",
+        "de": "Warmwassermodus für Autopilot einstellen",
+        "nl": "Warmwatermodus van Autopilot instellen",
+        "no": "Still inn varmtvannsmodus for Autopilot",
+        "da": "Indstil Autopilots varmtvandstilstand"
+      },
+      "titleFormatted": {
+        "en": "Set Autopilot hot water mode to [[comfort]]",
+        "sv": "Ställ in Autopilots varmvattenläge till [[comfort]]",
+        "de": "Warmwassermodus für Autopilot auf [[comfort]] setzen",
+        "nl": "Warmwatermodus van Autopilot instellen op [[comfort]]",
+        "no": "Still inn varmtvannsmodus for Autopilot til [[comfort]]",
+        "da": "Indstil Autopilots varmtvandstilstand til [[comfort]]"
+      },
+      "$filter": "capabilities=measure_volume_NIBE.hotwater_estimate",
+      "args": [
+        {
+          "type": "dropdown",
+          "name": "comfort",
+          "values": [
+            {
+              "id": "comfort",
+              "label": {
+                "en": "Comfort",
+                "sv": "Komfort",
+                "de": "Komfort",
+                "nl": "Comfort",
+                "no": "Komfort",
+                "da": "Komfort"
+              }
+            },
+            {
+              "id": "balanced",
+              "label": {
+                "en": "Balanced",
+                "sv": "Balanserat",
+                "de": "Ausgewogen",
+                "nl": "Gebalanceerd",
+                "no": "Balansert",
+                "da": "Balanceret"
+              }
+            },
+            {
+              "id": "save",
+              "label": {
+                "en": "Savings",
+                "sv": "Besparing",
+                "de": "Sparen",
+                "nl": "Besparing",
+                "no": "Sparing",
+                "da": "Besparelse"
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "conditions": [
@@ -3508,32 +4207,32 @@
         "da": "Værdisammenligning"
       },
       "titleFormatted": {
-        "en": "Value of [[register]] is [[comparison]] [[value]]",
-        "sv": "Värdet på [[register]] är [[comparison]] [[value]]",
-        "de": "Wert von [[register]] ist [[comparison]] [[value]]",
-        "nl": "Waarde van [[register]] is [[comparison]] [[value]]",
-        "no": "Verdien av [[register]] er [[comparison]] [[value]]",
-        "da": "Værdien af [[register]] er [[comparison]] [[value]]"
+        "en": "[[register]] is [[comparison]] [[value]]",
+        "sv": "[[register]] är [[comparison]] [[value]]",
+        "de": "[[register]] ist [[comparison]] [[value]]",
+        "nl": "[[register]] is [[comparison]] [[value]]",
+        "no": "[[register]] er [[comparison]] [[value]]",
+        "da": "[[register]] er [[comparison]] [[value]]"
       },
       "hint": {
-        "en": "Compares any readable numeric register against a value. Useful for readings that have no card of their own, such as degree minutes or compressor frequency.",
-        "sv": "Jämför valfritt läsbart numeriskt register mot ett värde. Användbart för mätvärden utan eget kort, till exempel gradminuter eller kompressorfrekvens.",
-        "de": "Vergleicht ein beliebiges lesbares numerisches Register mit einem Wert. Nützlich für Messwerte ohne eigene Karte, etwa Gradminuten oder Verdichterfrequenz.",
-        "nl": "Vergelijkt een willekeurig uitleesbaar numeriek register met een waarde. Handig voor metingen zonder eigen kaart, zoals graadminuten of compressorfrequentie.",
-        "no": "Sammenligner et hvilket som helst lesbart numerisk register med en verdi. Nyttig for målinger uten eget kort, som gradminutter eller kompressorfrekvens.",
-        "da": "Sammenligner et vilkårligt læsbart numerisk register med en værdi. Nyttigt til målinger uden eget kort, såsom gradminutter eller kompressorfrekvens."
+        "en": "Compares a reading with a value. Useful for readings without a card of their own, like compressor frequency.",
+        "sv": "Jämför ett mätvärde med ett värde. Användbart för mätvärden utan eget kort, till exempel kompressorfrekvens.",
+        "de": "Vergleicht einen Messwert mit einem Wert. Nützlich für Messwerte ohne eigene Karte, etwa die Verdichterfrequenz.",
+        "nl": "Vergelijkt een meting met een waarde. Handig voor metingen zonder eigen kaart, zoals de compressorfrequentie.",
+        "no": "Sammenligner en måling med en verdi. Nyttig for målinger uten eget kort, som kompressorfrekvens.",
+        "da": "Sammenligner en måling med en værdi. Nyttigt til målinger uden eget kort, som kompressorfrekvens."
       },
       "args": [
         {
           "type": "autocomplete",
           "name": "register",
           "title": {
-            "en": "Register",
-            "sv": "Register",
-            "de": "Register",
-            "nl": "Register",
-            "no": "Register",
-            "da": "Register"
+            "en": "Reading",
+            "sv": "Mätvärde",
+            "de": "Messwert",
+            "nl": "Meting",
+            "no": "Måling",
+            "da": "Måling"
           }
         },
         {
@@ -3589,20 +4288,20 @@
     {
       "id": "curve_displacement_NIBE.h30_heat_curve_displacement.compare",
       "title": {
-        "en": "Heat curve displacement is less/greater than",
-        "sv": "Värmeförskjutningen är mindre/större än",
+        "en": "Curve offset is less/greater than",
+        "sv": "Kurvförskjutningen är mindre/större än",
         "de": "Parallelverschiebung ist kleiner/größer als",
         "nl": "Verschuiving stooklijn is kleiner/groter dan",
-        "no": "Varmeforskyvningen er mindre/større enn",
-        "da": "Varmeforskydningen er mindre/større end"
+        "no": "Kurveforskyvningen er mindre/større enn",
+        "da": "Kurveforskydning er mindre/større end"
       },
       "titleFormatted": {
-        "en": "Heat curve displacement is [[comparison]] [[value]]",
-        "sv": "Värmeförskjutningen är [[comparison]] [[value]]",
+        "en": "Curve offset is [[comparison]] [[value]]",
+        "sv": "Kurvförskjutningen är [[comparison]] [[value]]",
         "de": "Parallelverschiebung ist [[comparison]] [[value]]",
         "nl": "Verschuiving stooklijn is [[comparison]] [[value]]",
-        "no": "Varmeforskyvningen er [[comparison]] [[value]]",
-        "da": "Varmeforskydningen er [[comparison]] [[value]]"
+        "no": "Kurveforskyvningen er [[comparison]] [[value]]",
+        "da": "Kurveforskydning er [[comparison]] [[value]]"
       },
       "$filter": "capabilities=curve_displacement_NIBE.h30_heat_curve_displacement",
       "args": [
@@ -3662,28 +4361,28 @@
     {
       "id": "feature_enabled",
       "title": {
-        "en": "A register is on",
-        "sv": "Ett register är på",
-        "de": "Ein Register ist eingeschaltet",
-        "nl": "Een register is ingeschakeld",
-        "no": "Et register er på",
-        "da": "Et register er tændt"
+        "en": "A setting is on",
+        "sv": "En inställning är på",
+        "de": "Eine Einstellung ist an",
+        "nl": "Een instelling staat aan",
+        "no": "En innstilling er på",
+        "da": "En indstilling er slået til"
       },
       "titleFormatted": {
-        "en": "[[register]] is !{{enabled|disabled}}",
+        "en": "[[register]] is !{{on|off}}",
         "sv": "[[register]] är !{{på|av}}",
-        "de": "[[register]] ist !{{aktiviert|deaktiviert}}",
-        "nl": "[[register]] is !{{ingeschakeld|uitgeschakeld}}",
-        "no": "[[register]] er !{{aktivert|deaktivert}}",
-        "da": "[[register]] er !{{aktiveret|deaktiveret}}"
+        "de": "[[register]] ist !{{an|aus}}",
+        "nl": "[[register]] staat !{{aan|uit}}",
+        "no": "[[register]] er !{{på|av}}",
+        "da": "[[register]] er !{{slået til|slået fra}}"
       },
       "hint": {
-        "en": "Checks any on/off register, picked by name. Prefer the device’s own on/off condition cards — this is the escape hatch.",
-        "sv": "Kontrollerar valfritt av/på-register, valt via namn. Använd hellre enhetens egna av/på-villkorskort — det här är reservutgången.",
-        "de": "Prüft ein beliebiges Ein/Aus-Register, ausgewählt über den Namen. Bevorzugen Sie die eigenen Ein/Aus-Bedingungskarten des Geräts – dies ist die Ausweichlösung.",
-        "nl": "Controleert een willekeurig aan/uit-register, gekozen op naam. Gebruik bij voorkeur de eigen aan/uit-voorwaardekaarten van het apparaat — dit is de noodoplossing.",
-        "no": "Sjekker et hvilket som helst på/av-register, valgt ved navn. Bruk helst enhetens egne på/av-betingelseskort – dette er nødløsningen.",
-        "da": "Kontrollerer et vilkårligt til/fra-register, valgt ved navn. Brug helst enhedens egne til/fra-betingelseskort – dette er nødløsningen."
+        "en": "Checks any on/off setting, picked by name.",
+        "sv": "Kontrollerar valfri av/på-inställning, vald via namn.",
+        "de": "Prüft eine beliebige Ein/Aus-Einstellung, ausgewählt über den Namen.",
+        "nl": "Controleert een aan/uit-instelling, gekozen op naam.",
+        "no": "Sjekker en hvilken som helst på/av-innstilling, valgt ved navn.",
+        "da": "Kontrollerer en vilkårlig til/fra-indstilling, valgt ved navn."
       },
       "advanced": true,
       "args": [
@@ -3691,12 +4390,12 @@
           "type": "autocomplete",
           "name": "register",
           "title": {
-            "en": "Register",
-            "sv": "Register",
-            "de": "Register",
-            "nl": "Register",
-            "no": "Register",
-            "da": "Register"
+            "en": "Setting",
+            "sv": "Inställning",
+            "de": "Einstellung",
+            "nl": "Instelling",
+            "no": "Innstilling",
+            "da": "Indstilling"
           }
         }
       ]
@@ -3708,7 +4407,7 @@
         "sv": "Driftläge",
         "de": "Betriebsmodus",
         "nl": "Bedrijfsstand",
-        "no": "Driftsmodus",
+        "no": "Driftsstilling",
         "da": "Driftsindstilling"
       },
       "titleFormatted": {
@@ -3716,16 +4415,16 @@
         "sv": "Driftläge är [[mode]]",
         "de": "Betriebsmodus ist [[mode]]",
         "nl": "Bedrijfsstand is [[mode]]",
-        "no": "Driftsmodus er [[mode]]",
+        "no": "Driftsstilling er [[mode]]",
         "da": "Driftsindstilling er [[mode]]"
       },
       "hint": {
-        "en": "Operating mode: auto, manual or immersion heater only.",
-        "sv": "Driftläge: auto, manuellt eller endast elpatron.",
-        "de": "Betriebsmodus: Auto, Manuell oder nur Zusatzheizung.",
-        "nl": "Bedrijfsstand: auto, handmatig of alleen bijverwarming.",
-        "no": "Driftsmodus: auto, manuell eller kun tilleggsvarme.",
-        "da": "Driftsindstilling: auto, manuel eller kun tilskudsvarme."
+        "en": "Auto, Manual or Immersion heater only.",
+        "sv": "Auto, Manuellt eller Endast elpatron.",
+        "de": "Auto, Manuell oder Nur Elektroheizpatrone.",
+        "nl": "Auto, Handmatig of Alleen elektrisch element.",
+        "no": "Auto, Manuelt eller Bare elkolbe.",
+        "da": "Auto, Manuelt eller Kun elpatron."
       },
       "$filter": "capabilities=operating_mode_NIBE.h237_operating_mode",
       "args": [
@@ -3738,7 +4437,7 @@
             "de": "Modus",
             "nl": "Stand",
             "no": "Modus",
-            "da": "Indstilling"
+            "da": "Tilstand"
           }
         }
       ]
@@ -3746,7 +4445,7 @@
     {
       "id": "curve_mode_NIBE.h26_heat_curve.enum",
       "title": {
-        "en": "Heat curve",
+        "en": "Heating curve",
         "sv": "Värmekurva",
         "de": "Heizkurve",
         "nl": "Stooklijn",
@@ -3754,7 +4453,7 @@
         "da": "Varmekurve"
       },
       "titleFormatted": {
-        "en": "Heat curve is [[mode]]",
+        "en": "Heating curve is [[mode]]",
         "sv": "Värmekurva är [[mode]]",
         "de": "Heizkurve ist [[mode]]",
         "nl": "Stooklijn is [[mode]]",
@@ -3762,7 +4461,7 @@
         "da": "Varmekurve er [[mode]]"
       },
       "hint": {
-        "en": "The heat curve slope (0–15).",
+        "en": "The heating curve slope (0–15).",
         "sv": "Värmekurvans lutning (0–15).",
         "de": "Steigung der Heizkurve (0–15).",
         "nl": "Helling van de stooklijn (0–15).",
@@ -3775,12 +4474,12 @@
           "type": "autocomplete",
           "name": "mode",
           "title": {
-            "en": "Mode",
-            "sv": "Läge",
-            "de": "Modus",
-            "nl": "Stand",
-            "no": "Modus",
-            "da": "Indstilling"
+            "en": "Curve",
+            "sv": "Kurva",
+            "de": "Kurve",
+            "nl": "Stooklijn",
+            "no": "Kurve",
+            "da": "Kurve"
           }
         }
       ]
@@ -3789,27 +4488,27 @@
       "id": "hotwater_demand_NIBE.h56_hotwater_demand_mode.enum",
       "title": {
         "en": "Hot water demand",
-        "sv": "Varmvatten behov",
+        "sv": "Varmvattenbehov",
         "de": "Brauchwasserbedarf",
-        "nl": "Warmtapwaterbehoefte",
+        "nl": "Warmwatervraag",
         "no": "Varmtvannsbehov",
         "da": "Varmtvandsbehov"
       },
       "titleFormatted": {
         "en": "Hot water demand is [[mode]]",
-        "sv": "Varmvatten behov är [[mode]]",
+        "sv": "Varmvattenbehov är [[mode]]",
         "de": "Brauchwasserbedarf ist [[mode]]",
-        "nl": "Warmtapwaterbehoefte is [[mode]]",
+        "nl": "Warmwatervraag is [[mode]]",
         "no": "Varmtvannsbehov er [[mode]]",
         "da": "Varmtvandsbehov er [[mode]]"
       },
       "hint": {
-        "en": "Small, medium, large or smart control.",
-        "sv": "Liten, medel, stor eller smart styrning.",
-        "de": "Klein, mittel, groß oder intelligente Steuerung.",
-        "nl": "Klein, gemiddeld, groot of slimme regeling.",
-        "no": "Liten, middels, stor eller smart styring.",
-        "da": "Lille, middel, stor eller smart styring."
+        "en": "Small, Medium, Large or Smart control.",
+        "sv": "Litet, Medel, Stort eller Smart control.",
+        "de": "Niedrig, Mittel, Hoch oder Smart control.",
+        "nl": "Klein, Gemiddeld, Groot of Smart control.",
+        "no": "Lite, Middels, Stort eller Smart control.",
+        "da": "Lille, Middelstort, Stort eller Smart control."
       },
       "$filter": "capabilities=hotwater_demand_NIBE.h56_hotwater_demand_mode",
       "args": [
@@ -3833,24 +4532,24 @@
         "en": "Periodic hot water interval",
         "sv": "Periodiskt varmvatten intervall",
         "de": "Intervall periodische Erhöhung",
-        "nl": "Interval periodiek warmtapwater",
+        "nl": "Interval periodiek warm water",
         "no": "Intervall periodisk varmtvann",
-        "da": "Interval periodisk varmtvand"
+        "da": "Interval for periodisk varmt vand"
       },
       "titleFormatted": {
         "en": "Periodic hot water interval is [[mode]]",
         "sv": "Periodiskt varmvatten intervall är [[mode]]",
         "de": "Intervall periodische Erhöhung ist [[mode]]",
-        "nl": "Interval periodiek warmtapwater is [[mode]]",
+        "nl": "Interval periodiek warm water is [[mode]]",
         "no": "Intervall periodisk varmtvann er [[mode]]",
-        "da": "Interval periodisk varmtvand er [[mode]]"
+        "da": "Interval for periodisk varmt vand er [[mode]]"
       },
       "hint": {
         "en": "Days between periodic hot water boosts.",
         "sv": "Dagar mellan periodiska varmvattenhöjningar.",
-        "de": "Tage zwischen periodischen Warmwassererhöhungen.",
+        "de": "Tage zwischen periodischen Brauchwassererhöhungen.",
         "nl": "Dagen tussen periodieke warmwaterverhogingen.",
-        "no": "Dager mellom periodiske varmtvannshevinger.",
+        "no": "Dager mellom periodiske varmtvannsøkninger.",
         "da": "Dage mellem periodiske varmtvandsforøgelser."
       },
       "$filter": "capabilities=target_days_NIBE.h66_periodic_hw_interval",
@@ -3859,12 +4558,12 @@
           "type": "autocomplete",
           "name": "mode",
           "title": {
-            "en": "Mode",
-            "sv": "Läge",
-            "de": "Modus",
-            "nl": "Stand",
-            "no": "Modus",
-            "da": "Indstilling"
+            "en": "Interval",
+            "sv": "Intervall",
+            "de": "Intervall",
+            "nl": "Interval",
+            "no": "Intervall",
+            "da": "Interval"
           }
         }
       ],
@@ -3874,26 +4573,26 @@
       "id": "hotwater_periodtime_NIBE.h92_periodtime_hotwater.enum",
       "title": {
         "en": "Periodic hot water length",
-        "sv": "Periodiskt varmvatten längd",
+        "sv": "Längd för periodiskt varmvatten",
         "de": "Dauer periodische Erhöhung",
-        "nl": "Duur periodiek warmtapwater",
+        "nl": "Duur periodiek warm water",
         "no": "Varighet periodisk varmtvann",
-        "da": "Varighed periodisk varmtvand"
+        "da": "Varighed for periodisk varmt vand"
       },
       "titleFormatted": {
         "en": "Periodic hot water length is [[mode]]",
-        "sv": "Periodiskt varmvatten längd är [[mode]]",
+        "sv": "Längd för periodiskt varmvatten är [[mode]]",
         "de": "Dauer periodische Erhöhung ist [[mode]]",
-        "nl": "Duur periodiek warmtapwater is [[mode]]",
+        "nl": "Duur periodiek warm water is [[mode]]",
         "no": "Varighet periodisk varmtvann er [[mode]]",
-        "da": "Varighed periodisk varmtvand er [[mode]]"
+        "da": "Varighed for periodisk varmt vand er [[mode]]"
       },
       "hint": {
         "en": "How long a periodic hot water boost lasts.",
         "sv": "Hur länge en periodisk varmvattenhöjning pågår.",
-        "de": "Wie lange eine periodische Warmwassererhöhung dauert.",
+        "de": "Wie lange eine periodische Brauchwassererhöhung dauert.",
         "nl": "Hoe lang een periodieke warmwaterverhoging duurt.",
-        "no": "Hvor lenge en periodisk varmtvannsheving varer.",
+        "no": "Hvor lenge en periodisk varmtvannsøkning varer.",
         "da": "Hvor længe en periodisk varmtvandsforøgelse varer."
       },
       "$filter": "capabilities=hotwater_periodtime_NIBE.h92_periodtime_hotwater",
@@ -3902,12 +4601,12 @@
           "type": "autocomplete",
           "name": "mode",
           "title": {
-            "en": "Mode",
-            "sv": "Läge",
-            "de": "Modus",
-            "nl": "Stand",
-            "no": "Modus",
-            "da": "Indstilling"
+            "en": "Length",
+            "sv": "Längd",
+            "de": "Dauer",
+            "nl": "Duur",
+            "no": "Varighet",
+            "da": "Varighed"
           }
         }
       ]
@@ -3931,12 +4630,12 @@
         "da": "Driftsprioritering er [[mode]]"
       },
       "hint": {
-        "en": "What the pump is producing right now (heating, hot water, pool…).",
-        "sv": "Vad pumpen producerar just nu (värme, varmvatten, pool…).",
-        "de": "Was die Wärmepumpe gerade erzeugt (Heizung, Brauchwasser, Pool …).",
-        "nl": "Wat de warmtepomp op dit moment produceert (verwarming, warmtapwater, zwembad…).",
-        "no": "Hva varmepumpen produserer akkurat nå (varme, varmtvann, basseng …).",
-        "da": "Hvad varmepumpen producerer lige nu (varme, varmtvand, pool …)."
+        "en": "What your heat pump is producing right now (heating, hot water, pool…).",
+        "sv": "Vad din värmepump producerar just nu (värme, varmvatten, pool…).",
+        "de": "Was Ihre Wärmepumpe gerade erzeugt (Heizung, Brauchwasser, Pool …).",
+        "nl": "Wat je warmtepomp op dit moment produceert (verwarming, warm water, zwembad…).",
+        "no": "Hva varmepumpen din produserer akkurat nå (varme, varmtvann, basseng …).",
+        "da": "Hvad din varmepumpe producerer lige nu (opvarmning, varmt vand, pool …)."
       },
       "$filter": "capabilities=measure_enum_NIBE.i1028_priority",
       "args": [
@@ -4001,26 +4700,26 @@
       "title": {
         "en": "Hot water available is less than",
         "sv": "Tillgängligt varmvatten är mindre än",
-        "de": "Verfügbares Warmwasser ist weniger als",
-        "nl": "Beschikbaar warmtapwater is minder dan",
+        "de": "Verfügbares Brauchwasser ist weniger als",
+        "nl": "Beschikbaar warm water is minder dan",
         "no": "Tilgjengelig varmtvann er mindre enn",
         "da": "Tilgængeligt varmt vand er mindre end"
       },
       "titleFormatted": {
         "en": "Hot water available is less than [[litres]] L",
-        "sv": "Tillgängligt varmvatten är mindre än [[litres]] l",
-        "de": "Verfügbares Warmwasser ist weniger als [[litres]] l",
-        "nl": "Beschikbaar warmtapwater is minder dan [[litres]] l",
-        "no": "Tilgjengelig varmtvann er mindre enn [[litres]] l",
-        "da": "Tilgængeligt varmt vand er mindre end [[litres]] l"
+        "sv": "Tillgängligt varmvatten är mindre än [[litres]] L",
+        "de": "Verfügbares Brauchwasser ist weniger als [[litres]] l",
+        "nl": "Beschikbaar warm water is minder dan [[litres]] L",
+        "no": "Tilgjengelig varmtvann er mindre enn [[litres]] L",
+        "da": "Tilgængeligt varmt vand er mindre end [[litres]] L"
       },
       "hint": {
-        "en": "Needs a tank picked in Repair; false without one.",
-        "sv": "Kräver en vald beredare under Reparera; falskt utan.",
-        "de": "Erfordert einen gewählten Speicher; sonst falsch.",
-        "nl": "Vereist een gekozen boiler; anders onwaar.",
-        "no": "Krever valgt bereder; usant uten.",
-        "da": "Kræver en valgt beholder; falsk uden."
+        "en": "Requires a hot water tank, set in Repair. False without one.",
+        "sv": "Kräver en varmvattentank, vald under Reparera. Falskt utan tank.",
+        "de": "Erfordert einen Brauchwasserspeicher, festgelegt unter Reparieren. Ohne ihn falsch.",
+        "nl": "Vereist een warmwaterboiler, in te stellen via Repareren. Onwaar zonder boiler.",
+        "no": "Krever en varmtvannsbereder, valgt under Reparer. Usann uten bereder.",
+        "da": "Kræver en varmtvandsbeholder, valgt under Reparer. Falsk uden en."
       },
       "$filter": "capabilities=measure_volume_NIBE.hotwater_estimate",
       "args": [
@@ -4038,6 +4737,256 @@
             "no": "Liter",
             "da": "Liter"
           }
+        }
+      ]
+    },
+    {
+      "id": "hotwater_charge_planned",
+      "title": {
+        "en": "Hot water heating is planned",
+        "sv": "Uppvärmning av varmvatten är planerad",
+        "de": "Warmwasserbereitung ist geplant",
+        "nl": "Warm water opwarmen is gepland",
+        "no": "Oppvarming av varmtvann er planlagt",
+        "da": "Opvarmning af varmt vand er planlagt"
+      },
+      "titleFormatted": {
+        "en": "Hot water heating !{{is|is not}} planned within [[hours]] h",
+        "sv": "Uppvärmning av varmvatten !{{är|är inte}} planerad inom [[hours]] h",
+        "de": "Warmwasserbereitung !{{ist|ist nicht}} innerhalb von [[hours]] h geplant",
+        "nl": "Warm water opwarmen !{{is|is niet}} gepland binnen [[hours]] u",
+        "no": "Oppvarming av varmtvann !{{er|er ikke}} planlagt innen [[hours]] t",
+        "da": "Opvarmning af varmt vand !{{er|er ikke}} planlagt inden for [[hours]] t"
+      },
+      "hint": {
+        "en": "Heating that is running counts. False while Autopilot hot water is off.",
+        "sv": "Pågående uppvärmning räknas. Falskt när Autopilot för varmvatten är av.",
+        "de": "Eine laufende Bereitung zählt. Falsch, solange Autopilot Warmwasser aus ist.",
+        "nl": "Opwarmen dat nu loopt telt mee. Onwaar zolang Autopilot voor warm water uit staat.",
+        "no": "Pågående oppvarming teller. Usann når Autopilot for varmtvann er av.",
+        "da": "En igangværende opvarmning tæller med. Falsk, når Autopilot for varmt vand er slået fra."
+      },
+      "$filter": "capabilities=measure_volume_NIBE.hotwater_estimate",
+      "args": [
+        {
+          "type": "number",
+          "name": "hours",
+          "min": 1,
+          "max": 48,
+          "step": 1,
+          "placeholder": {
+            "en": "Hours",
+            "sv": "Timmar",
+            "de": "Stunden",
+            "nl": "Uren",
+            "no": "Timer",
+            "da": "Timer"
+          }
+        }
+      ]
+    },
+    {
+      "id": "autopilot_heating_status_is",
+      "title": {
+        "en": "Autopilot heating is …",
+        "sv": "Autopilot för uppvärmning är …",
+        "de": "Autopilot Heizung ist …",
+        "nl": "Autopilot voor verwarming is …",
+        "no": "Autopilot for oppvarming er …",
+        "da": "Autopilot for opvarmning er …"
+      },
+      "titleFormatted": {
+        "en": "Autopilot heating !{{is|is not}} [[status]]",
+        "sv": "Autopilot för uppvärmning !{{är|är inte}} [[status]]",
+        "de": "Autopilot Heizung !{{ist|ist nicht}} [[status]]",
+        "nl": "Autopilot voor verwarming !{{is|is niet}} [[status]]",
+        "no": "Autopilot for oppvarming !{{er|er ikke}} [[status]]",
+        "da": "Autopilot for opvarmning !{{er|er ikke}} [[status]]"
+      },
+      "$filter": "capabilities=autopilot_status_NIBE",
+      "args": [
+        {
+          "type": "dropdown",
+          "name": "status",
+          "values": [
+            {
+              "id": "learning",
+              "label": {
+                "en": "Learning",
+                "sv": "Lär sig",
+                "de": "Lernt",
+                "nl": "aan het leren",
+                "no": "Lærer",
+                "da": "Lærer"
+              }
+            },
+            {
+              "id": "holding",
+              "label": {
+                "en": "Maintaining",
+                "sv": "Håller",
+                "de": "Konstant",
+                "nl": "op peil",
+                "no": "Holder",
+                "da": "Holder"
+              }
+            },
+            {
+              "id": "preheating",
+              "label": {
+                "en": "Boosting",
+                "sv": "Värmer mer",
+                "de": "Heizt mehr",
+                "nl": "meer aan het verwarmen",
+                "no": "Varmer mer",
+                "da": "Varmer mere"
+              }
+            },
+            {
+              "id": "easing_off",
+              "label": {
+                "en": "Coasting",
+                "sv": "Drar ner",
+                "de": "Drosselt",
+                "nl": "aan het afbouwen",
+                "no": "Trapper ned",
+                "da": "Skruer ned"
+              }
+            },
+            {
+              "id": "paused",
+              "label": {
+                "en": "Paused",
+                "sv": "Pausad",
+                "de": "Pausiert",
+                "nl": "gepauzeerd",
+                "no": "Satt på pause",
+                "da": "På pause"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "autopilot_heating_range_is",
+      "title": {
+        "en": "Autopilot heating mode is …",
+        "sv": "Autopilots värmeläge är …",
+        "de": "Heizmodus für Autopilot ist …",
+        "nl": "Verwarmingsmodus van Autopilot is …",
+        "no": "Varmemodus for Autopilot er …",
+        "da": "Autopilots varmetilstand er …"
+      },
+      "titleFormatted": {
+        "en": "Autopilot heating mode !{{is|is not}} [[range]]",
+        "sv": "Autopilots värmeläge !{{är|är inte}} [[range]]",
+        "de": "Heizmodus für Autopilot !{{ist|ist nicht}} [[range]]",
+        "nl": "Verwarmingsmodus van Autopilot !{{is|is niet}} [[range]]",
+        "no": "Varmemodus for Autopilot !{{er|er ikke}} [[range]]",
+        "da": "Autopilots varmetilstand !{{er|er ikke}} [[range]]"
+      },
+      "$filter": "capabilities=autopilot_status_NIBE",
+      "args": [
+        {
+          "type": "dropdown",
+          "name": "range",
+          "values": [
+            {
+              "id": "comfort",
+              "label": {
+                "en": "Comfort (±0.5 °C)",
+                "sv": "Komfort (±0,5 °C)",
+                "de": "Komfort (±0,5 °C)",
+                "nl": "Comfort (±0,5 °C)",
+                "no": "Komfort (±0,5 °C)",
+                "da": "Komfort (±0,5 °C)"
+              }
+            },
+            {
+              "id": "balanced",
+              "label": {
+                "en": "Balanced (±1.5 °C)",
+                "sv": "Balanserat (±1,5 °C)",
+                "de": "Ausgewogen (±1,5 °C)",
+                "nl": "Gebalanceerd (±1,5 °C)",
+                "no": "Balansert (±1,5 °C)",
+                "da": "Balanceret (±1,5 °C)"
+              }
+            },
+            {
+              "id": "save",
+              "label": {
+                "en": "Savings",
+                "sv": "Besparing",
+                "de": "Sparen",
+                "nl": "Besparing",
+                "no": "Sparing",
+                "da": "Besparelse"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "autopilot_hotwater_comfort_is",
+      "title": {
+        "en": "Autopilot hot water mode is …",
+        "sv": "Autopilots varmvattenläge är …",
+        "de": "Warmwassermodus für Autopilot ist …",
+        "nl": "Warmwatermodus van Autopilot is …",
+        "no": "Varmtvannsmodus for Autopilot er …",
+        "da": "Autopilots varmtvandstilstand er …"
+      },
+      "titleFormatted": {
+        "en": "Autopilot hot water mode !{{is|is not}} [[comfort]]",
+        "sv": "Autopilots varmvattenläge !{{är|är inte}} [[comfort]]",
+        "de": "Warmwassermodus für Autopilot !{{ist|ist nicht}} [[comfort]]",
+        "nl": "Warmwatermodus van Autopilot !{{is|is niet}} [[comfort]]",
+        "no": "Varmtvannsmodus for Autopilot !{{er|er ikke}} [[comfort]]",
+        "da": "Autopilots varmtvandstilstand !{{er|er ikke}} [[comfort]]"
+      },
+      "$filter": "capabilities=measure_volume_NIBE.hotwater_estimate",
+      "args": [
+        {
+          "type": "dropdown",
+          "name": "comfort",
+          "values": [
+            {
+              "id": "comfort",
+              "label": {
+                "en": "Comfort",
+                "sv": "Komfort",
+                "de": "Komfort",
+                "nl": "Comfort",
+                "no": "Komfort",
+                "da": "Komfort"
+              }
+            },
+            {
+              "id": "balanced",
+              "label": {
+                "en": "Balanced",
+                "sv": "Balanserat",
+                "de": "Ausgewogen",
+                "nl": "Gebalanceerd",
+                "no": "Balansert",
+                "da": "Balanceret"
+              }
+            },
+            {
+              "id": "save",
+              "label": {
+                "en": "Savings",
+                "sv": "Besparing",
+                "de": "Sparen",
+                "nl": "Besparing",
+                "no": "Sparing",
+                "da": "Besparelse"
+              }
+            }
+          ]
         }
       ]
     },

@@ -1,3 +1,4 @@
+import {SpaSwitches} from './autopilot/smart-mode';
 import {Dir, GroupId, Register, buildPickerPrimary, buildRegisterByName} from './registers';
 import type {AlarmSeries} from './alarms';
 import type {Role} from './roles';
@@ -120,6 +121,11 @@ export interface ReasonInput {
 // Values only — the engine never looks inside, it just keeps the bag alive.
 export type ReasonState = Record<string, string | number | undefined>;
 
+/** A ReasonState key: Autopilot hot water's own reason for switching on More hot water, in the
+ *  owner's language, noted just before its write (`AUTOPILOT_HOTWATER_NOTE + 'At'` is when, `+ 'For'` how
+ *  long it holds, ms, if not the model's own limit). */
+export const AUTOPILOT_HOTWATER_NOTE = 'autopilotHotwater';
+
 export interface ReasonContext {
     // Raw priority codes before and after the change, and the roles they map to.
     from?: number;
@@ -195,6 +201,53 @@ export interface ModelProfile {
     diagnosticTrace?: string[];
     diagnosticSweep?: DiagnosticConfig;
     roomThermostat?: {sensor: string; enabled: string; target: string};
+    // Autopilot history (lib/autopilot/history.ts): which register feeds each numeric sample
+    // field, plus the priority value that means hot water and the immersion-heater flag.
+    autopilotHistory?: {
+        numeric: Partial<Record<'ti' | 'te' | 'tsup' | 'tret' | 'tcalc' | 'tbrine' | 'hz' | 'dm' | 'pw'
+            | 'qmeter' | 'emeter' | 'pmeter' | 'hcurve' | 'hoffset' | 'supmin' | 'supmax' | 'tset' | 'roomctl', string>>;
+        priority: {register: string; hotwater: number; cooling?: number; heating?: number};
+        immersion: string;
+        // The settings the controller plans with (collector.ts `Controls`): indoor setpoint,
+        // operating mode, and the Auto-mode thresholds the actuator keeps clear of.
+        controls?: {comfort: string; mode: string; stopHeating?: string; stopAddHeat?: string; startCooling?: string};
+    };
+    // Autopilot heating's live BT1 feed (lib/autopilot/live.ts): the register it writes, the one
+    // that shows what the pump took, Smart price adaption's switches for heating (all on = active),
+    // the immersion heater, and room-sensor control's raw holding address (no capability).
+    /** `curveOffset`: the heat curve offset setting, which heat curve advice reads and, when the
+     *  owner chose it, writes (autopilot/curve-advice.ts). */
+    autopilotFeed?: {bt1: string; outdoor: string; spa: string[]; addHeat: string; roomControl?: number; curveOffset?: string;
+        /** Lowest supply temperature: lowered while Away (min-supply.ts). */
+        minSupply?: string};
+    // Smart price adaption's master switch, each function's own and each function's SPA controls:
+    // Smart mode (smart-mode.ts) writes the switches, hides the controls while Autopilot runs, and
+    // flips a function to SPA when the pump turns its switch on by itself.
+    spaSwitches?: SpaSwitches;
+    // Hot water Autopilot (lib/autopilot/hotwater-controller.ts): the Hot water device's capabilities
+    // for the tank's state, and the stop temperature of each demand mode (56).
+    autopilotHotwater?: {
+        tank: {litres: string; produced: string; used: string; top: string; aux?: string; charge?: string};
+        power: string;
+        more: string;
+        demandMode: string;
+        stops: Record<number, string>;
+        largeStop: string;
+        /** The Large start (58): read at takeover and put back if the pump lowered it under a stop Autopilot wrote. */
+        largeStart?: string;
+        /** Allow hot water (195), and Smart price adaption's switches for hot water (every one on
+         *  means it is active): Autopilot never fights either. */
+        allowed: string;
+        spa: string[];
+        /** The immersion heater runs (1029), polled for the compressor ceiling; not a capability
+         *  of the Hot water device (it serves heating too, so it lives on Main). */
+        immersion?: string;
+        /** More hot water in hours (697's picker): the legionella run's 6 h boost. */
+        moreHours?: string;
+        /** What Autopilot takes over while live (hotwater-takeover.ts): Small's start (60),
+         *  its stop (64, from `stops`) and periodic hot water (65) are written; its interval (66) and stop (61) are read. */
+        takeover?: {startSmall: string; periodic: string; interval: string; periodicStop: string};
+    };
     writeRequirements?: Record<string, {register: string; values: number[]; message: LocalizedText}>;
     // Why the pump refuses a setting while another one holds one of `values`. Only looked at after a
     // failed write, so a model that accepts it anyway is never stopped.

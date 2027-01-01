@@ -1,4 +1,4 @@
-import {ColdSample, COLD_WINDOW_DAYS, TopPlateau, dayNumber, usableLitres} from './hotwater';
+import {ColdSample, COLD_WINDOW_DAYS, SavedPlateau, TopPlateau, dayNumber, usableLitres} from './hotwater';
 import {HotwaterRun, HotwaterRunRecorder} from './hotwater-runs';
 
 type Day = {runs: HotwaterRun[]; shownMinL: number | null; shownMaxL: number | null; sinceAt: number | null};
@@ -15,6 +15,15 @@ export class TankState {
 
     constructor(startedAt: number) {
         this.day = emptyDay(startedAt);
+    }
+
+    restorePlateau(saved: unknown) {
+        this.plateau.restore(saved);
+    }
+
+    // Not during a run, which moves it every poll and starts it again after a restart anyway.
+    plateauToSave(heating: boolean | undefined): SavedPlateau | undefined {
+        return heating === false ? this.plateau.toSave() : undefined;
     }
 
     disconnect() {

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One heat pump, several devices · Nibe Live</title>
+<meta name="description" content="Why one heat pump becomes up to six Homey devices, what each one is for, and how to change them later.">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<nav class="nav"><div class="in"><a class="brand" href="index.html"><b>Nibe Live</b></a><div class="links"><a href="getting-started.html">Get started</a><a href="your-setup.html">Your setup</a><a href="heating.html">Heating</a><a href="hot-water.html">Hot water</a><a href="energy.html">Energy</a><a href="smart-mode.html">Autopilot</a><a href="flows.html">Flows</a><a href="troubleshooting.html">Questions</a></div><a class="menu" href="index.html">All topics</a></div></nav>
+
+<header class="hero center">
+  <div class="wrap">
+    <p class="eyebrow display reveal">Devices</p>
+    <h1 class="display reveal">One heat pump, several devices</h1>
+    <p class="lead reveal">Each function of your heat pump has its own device in Homey.</p>
+    <div class="crumbs reveal"><span>Main</span><span>Heating</span><span>Hot water</span><span>Pool</span><span>Cooling</span><span>Solar</span></div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2 class="display center reveal">The devices</h2>
+    <p class="lead center reveal">Pairing selects the ones your heat pump has readings for.</p>
+
+    <div class="bento">
+      <div class="tile s4 dark reveal">
+        <h3>Main</h3>
+        <p>The whole heat pump: what it's doing now, operating mode, alarms, ventilation and Total COP. It also has the main switch for Smart Price Adaption, and Day type and Away for Autopilot.</p>
+      </div>
+      <div class="tile s2 reveal">
+        <h3>Up to six devices</h3>
+        <p>Main has no on/off, because your heat pump has no switch for everything at once.</p>
+        <div class="big">6</div>
+      </div>
+
+      <div class="tile s3 reveal">
+        <h3>Heating</h3>
+        <p>A thermostat in Homey's Climate view, with the heating curve, supply temperatures and summer cut-off. <a href="heating.html">More on Heating</a>.</p>
+      </div>
+      <div class="tile s3 reveal">
+        <h3>Hot water</h3>
+        <p>Hot water demand, start and stop temperatures, <b>More hot water</b> and litres left. <a href="hot-water.html">More on Hot water</a>.</p>
+      </div>
+
+      <div class="tile s2 reveal">
+        <h3>Pool</h3>
+        <p>A thermostat for the pool water. Requires the POOL 40 accessory.</p>
+      </div>
+      <div class="tile s2 reveal">
+        <h3>Cooling</h3>
+        <p>Cooling on or off, and the outdoor temperature where it starts.</p>
+      </div>
+      <div class="tile s2 reveal">
+        <h3>Solar</h3>
+        <p>What your solar panels produce, shown in Homey Energy. Requires the EME 20 accessory.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="center">
+  <div class="wrap">
+    <h2 class="display reveal">Energy per device</h2>
+    <p class="lead reveal">Each device shows the electricity used, the heat or cooling delivered and the efficiency, where your heat pump reports enough data.</p>
+    <div class="how">
+      <div class="reveal"><div class="n">01</div><h3>Energy used</h3><p>The electricity used while your heat pump worked on that function. Idle time goes to Main.</p></div>
+      <div class="reveal"><div class="n">02</div><h3>Energy delivered</h3><p>The heat produced, from your heat pump's own counters.</p></div>
+      <div class="reveal"><div class="n">03</div><h3>COP</h3><p>Heat for each unit of electricity, over the last 30 days. Higher is better.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2 class="display center reveal">Flows for one device</h2>
+    <p class="lead center reveal">Each device has its own Flow cards.</p>
+    <div class="bento">
+      <div class="tile s3 dark reveal">
+        <h3>Hot water running low</h3>
+        <p>Get a message before hot water runs out.</p>
+        <div class="flow"><span style="white-space:normal">Hot water available dropped below 40 L</span><i>›</i><span class="end">Notify me</span></div>
+      </div>
+      <div class="tile s3 dark reveal">
+        <h3>Hot water off while you're away</h3>
+        <p>Turn off the Hot water device to stop heating hot water. Room heating keeps running.</p>
+        <div class="flow"><span>Leaving home</span><i>›</i><span class="end">Turn off Hot water</span></div>
+      </div>
+      <div class="tile s6 reveal">
+        <h3>The on/off switch</h3>
+        <p>The on/off on Heating, Hot water, Pool and Cooling turns that function on or off on your heat pump. Flows can do the same.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="center">
+  <div class="wrap">
+    <h2 class="display reveal">Changing devices later</h2>
+    <p class="lead reveal">You can add, change or remove devices after pairing.</p>
+    <div class="steps" data-pills="Add|Change|Remove" data-pills-on="phone" data-pills-label="Changing devices">
+      <div class="tile reveal"><div class="k">Add a device</div><h3>Pair again</h3><p>Add a device in Homey and pick the same heat pump. Only devices you haven't added are shown.</p></div>
+      <div class="tile reveal"><div class="k">Change a device</div><h3>Use Repair</h3><p>Open the device and choose Repair. It checks your heat pump again, then shows the features you can turn on or off.</p><div class="crumbs" style="justify-content:flex-start;font-size:15px"><span>Hot water</span><i>›</i><span>Repair</span><i>›</i><span>Select features</span></div></div>
+      <div class="tile reveal"><div class="k">Remove a device</div><h3>Delete it</h3><p>Remove it like any Homey device. Its energy is then counted on Main.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2 class="display center reveal">Good to know</h2>
+    <div class="faq reveal">
+      <details><summary>Do I need all of them?</summary><p>No. Energy for a function without a device is counted on Main.</p></details>
+      <details><summary>Why does Main show so little energy?</summary><p>Main only counts standby and functions without a device. All your Nibe devices added together are the total, as in Homey Energy.</p></details>
+      <details><summary>Where are the fan and ventilation settings?</summary><p>On Main, because ventilation serves both heating and hot water.</p></details>
+      <details><summary>My Hot water device has no on/off.</summary><p>Some models don't offer it to apps, including the S2125, S320, S325, S330, S332 and S735. Everything else on the device works.</p></details>
+      <details><summary>What happens to history when I turn a feature off?</summary><p>Its readings are removed from the device, along with their Insights history.</p></details>
+      <details><summary>Why can't I turn some readings off?</summary><p>Autopilot needs them. Your own choice applies again when you set Smart mode to something else.</p></details>
+    </div>
+  </div>
+</section>
+
+<section><div class="wrap"><div class="next">
+<a href="getting-started.html"><small>Previous</small><b>Getting started</b></a>
+<a class="r" href="your-setup.html"><small>Next</small><b>Your setup</b></a>
+</div></div></section>
+
+<footer><div class="wrap">Nibe Live is a Homey app for NIBE heat pumps. Questions? Ask in the <a href="https://community.homey.app/t/app-pro-nibe-live-local-nibe-control-split-into-the-devices-you-actually-automate/157330">community thread</a>.</div></footer>
+
+<script src="assets/site.js" defer></script>
+</body>
+</html>

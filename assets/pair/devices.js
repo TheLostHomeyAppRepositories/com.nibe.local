@@ -3,7 +3,7 @@
  * whether detection found data. Creates the checked devices, honouring the toggles. */
 /* global Homey */
 
-Homey.setTitle(Homey.__('pair.devices.title'));
+Homey.setTitle(Homey.__('pair.bar.devices'));
 Homey.emit('setup_screen', {screen: 'devices'}, function () {});
 
 var candidates = [];
@@ -190,6 +190,11 @@ function render() {
                 title: Homey.__('pair.setup.hotwater'), description: candidate.description,
                 content: tankBlock(candidate.tanks, null, 'pair' + index)};
         }
+        if (candidate.role === 'hotwater' && candidate.smart) {
+            if (setupSections[index]) setupSections[index].smart = 'hotwater';
+            else setupSections[index] = {id: String(index), role: 'smart', fn: 'hotwater',
+                title: Homey.__('pair.setup.hotwater'), description: Homey.__('pair.setup.smart.section_hotwater')};
+        }
         if (candidate.role === 'heating' && candidate.indoorSupported !== false) {
             var sources = document.createElement('div');
             renderSources(index, candidate, 'measure_temperature', sources);
@@ -253,6 +258,7 @@ function deviceChoices(candidate, index) {
     });
     if (candidate.tanks) choices.hotwater = tankValue('pair' + index);
     if (candidate.role === 'heating') choices.indoorSensors = setup.indoorConfig();
+    if (candidate.smart) choices.smart = setup.choices()[candidate.role];
     return choices;
 }
 
@@ -296,6 +302,7 @@ async function commitDevices(progress) {
             });
             progress(done, selectedDevices().map(function (c) { return c.name; }));
         }
+        await setup.applyHome(createdIds);
         progressed({finished: true});
         Homey.done();
     } finally { Homey.hideLoadingOverlay(); }
@@ -362,7 +369,7 @@ function loadDevices() {
             candidates = result || [];
             var endpoint = [ctx.address, ctx.addressLabel, ctx.port && Homey.__('pair.gateway.port') + ' ' + ctx.port,
                 ctx.unitId && Homey.__('pair.gateway.unit') + ' ' + ctx.unitId].filter(Boolean).join(' · ');
-            setup = new NibeSetup({mode: 'pair', consent: document.getElementById('consent-row'),
+            setup = new NibeSetup({mode: 'pair', appPermissions: ctx.appPermissions, smart: candidates.some(function (c) { return c.role === 'heating' && c.smart; }), consent: document.getElementById('consent-row'),
                 intro: candidates[0]?.checkedByScan === false ? Homey.__('pair.setup.skipped') : null,
                 address: endpoint, summary: selectedDevices, restore: updateAdd, commit: commitDevices});
             render();
