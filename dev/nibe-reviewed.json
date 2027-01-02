@@ -19,7 +19,7 @@
     "2741/2740": "Both are used: the function and its switch",
     "2176/2727": "Both follow the EME 20 solar accessory",
     "697/225": "225 takes minutes, 697 is the switch the app sets",
-    "1102/1636": "Open: which one moves on an S2125 and an S320 (GitHub issue 10)",
+    "1102/1636": "1636 moves on an S320 with an S2125, 1102 does not (GitHub issue 10)",
     "227/2955": "Open: 2955 is only read where 227 does not answer",
     "228/2942": "Open: 2942 is not read at all"
   }

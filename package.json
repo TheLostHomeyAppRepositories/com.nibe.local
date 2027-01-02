@@ -1,6 +1,6 @@
 {
   "name": "com.nibe.local",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "main": "app.ts",
   "scripts": {
     "context": "node dev/workspace.mjs context",

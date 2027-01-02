@@ -4,7 +4,7 @@
 that touches attribution, the power sources, the role mapping or the COP accumulators — not on every build.
 The [README](../README.md) links here and carries the user-facing summary.
 
-Reviewed for **1.9.0** on 31 December 2026: Autopilot moves when electricity is used, and attribution is unchanged. Hardware measurements below
+Reviewed for **1.9.1** on 2 January 2027: attribution is unchanged. During a defrost the electricity follows the priority, as at any other time. Hardware measurements below
 retain their original dates.
 
 ## Poll boundaries
