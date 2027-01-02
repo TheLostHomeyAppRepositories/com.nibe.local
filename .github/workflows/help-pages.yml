@@ -1,0 +1,29 @@
+name: Help pages
+
+# Puts help/ online at https://lovethyresson.github.io/com.nibe.local/. Started by hand, with a
+# release: the pages must not describe what owners do not have yet.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: help
+      - id: deploy
+        uses: actions/deploy-pages@v5

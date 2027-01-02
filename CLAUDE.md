@@ -113,9 +113,9 @@ Review these together when preparing a release:
    patches and copy edits. A snippet added in a patch gets an `id` of its own, so owners who already
    got the announcement still get it. See `docs/release-announcements.md` for delivery rules and current release copy.
 
-8. **Before publishing the first release with Autopilot, put the help pages online.** The app links to them, and until
-   then the links lead nowhere. Ask the maintainer first. Update the `gh-pages` branch with one commit holding only `help/`
-   (never this branch's code), switch GitHub Pages on from that branch, `/`, and open every page the app links to.
+8. **When `help/` changed, put the help pages online with the release, before the app is uploaded**: the app links
+   to them. Ask the maintainer first. Run the "Help pages" workflow on `main`
+   (`gh workflow run help-pages.yml`), then open every page the app links to.
 9. `npm run check:nibe`, and go through what it prints: what NIBE has changed in the register lists and
    the S-series release notes since the last release. Look for a new or renamed menu, a setting that got
    new values, and a register the app uses that moved. Then record the versions with
