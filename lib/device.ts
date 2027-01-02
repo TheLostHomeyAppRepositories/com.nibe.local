@@ -103,6 +103,8 @@ const ACCESS_STORE = 'lostAccess';
 const ACCESS_CHECKS_MS = [30_000, 2 * 60_000, 5 * 60_000];
 /** Set while the heating feed's warning is on the device: Homey keeps the warning across a restart, the feed does not. */
 const FEED_WARNING_STORE = 'autopilotFeedWarning';
+// Set once the warning 1.9.0 could leave behind has been cleared (see clearLeftWarning).
+const LEFT_WARNING_STORE = 'leftWarningCleared';
 
 /** This device's Homey id from the device list, where the SDK gives none (homeyDeviceId). It never changes. */
 const HOMEY_ID_STORE = 'homeyDeviceId';
@@ -1355,6 +1357,7 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
         this.migrateSolarSetting();
         if (this.role === 'heating')
             await this.dropMovedRoomSensors().catch(this.error);
+        await this.clearLeftWarning().catch(this.error);
         this.startPowerLimit();
         this.debug(`Device init: role ${this.role}, host ${this.host()}, groups [${this.enabledGroupsSummary()}]`);
         this.logThermostatZone();
@@ -4183,7 +4186,8 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
     /** Lost access comes before the device's own warning, which is often its effect and returns after it. */
     private async showWarning() {
         this.warningText = this.accessWarning ?? this.ownWarning;
-        return this.warningText ? super.setWarning(this.warningText) : super.unsetWarning();
+        // Never super.unsetWarning(): Homey's calls this.setWarning(null), which is ours and would come back here.
+        return super.setWarning(this.warningText ?? null);
     }
 
     private accessTimer?: any;
@@ -4249,6 +4253,15 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
     async unsetWarning() {
         this.ownWarning = undefined;
         return this.showWarning();
+    }
+
+    /** 1.9.0 could not clear a warning, yet forgot it had set one, and Homey keeps warnings over restarts.
+     *  Cleared once. A warning still noted in the store is real, and is cleared when its cause ends. */
+    private async clearLeftWarning() {
+        if (this.getStoreValue(LEFT_WARNING_STORE)) return;
+        const noted = this.getStoreValue(INDOOR_WARNING_STORE) || this.getStoreValue(FEED_WARNING_STORE) || this.getStoreValue(ACCESS_STORE)?.length;
+        if (!noted) await this.unsetWarning();
+        await this.setStoreValue(LEFT_WARNING_STORE, true);
     }
 
     async setUnavailable(message?: string | null) {

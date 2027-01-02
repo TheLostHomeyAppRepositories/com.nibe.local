@@ -29,8 +29,9 @@ function heating(settings: Record<string, any>, stored: Record<string, any>, rol
     try {
         loader._load = function (id: string, ...args: any[]) {
             return id === 'homey' ? {Driver: class {}, Device: class {
-                async setWarning(text: string) { shown.push(text); }
-                async unsetWarning() { shown.push(null); }
+                async setWarning(text: string | null) { shown.push(text); }
+                // As Homey's own: it clears through setWarning, which the app overrides.
+                async unsetWarning(): Promise<void> { return this.setWarning(null); }
             }} : id === './analytics' ? {...original.call(this, id, ...args), track: (name: string, p: any) => { events.push(`${name}: ${p.role} ${p.access_to}`); }}
                 : original.call(this, id, ...args);
         };
@@ -97,6 +98,19 @@ test('the device\'s own warning waits behind lost access and is not lost', async
     store.delete('indoorSensors');
     await device.checkAccess();
     assert.deepEqual(shown, ['no indoor temperature', 'access.indoor', 'access.indoor', 'still no indoor temperature']);
+});
+
+test('a warning 1.9.0 left behind is cleared once, and one that still applies stays', async (ctx) => {
+    home(ctx, {});
+    const left = heating({}, {});
+    await left.device.clearLeftWarning();
+    await left.device.clearLeftWarning();
+    assert.deepEqual(left.shown, [null]);
+    for (const noted of [{indoorWarning: true}, {autopilotFeedWarning: true}, {lostAccess: ['indoor']}]) {
+        const real = heating({}, noted);
+        await real.device.clearLeftWarning();
+        assert.deepEqual(real.shown, [], JSON.stringify(noted));
+    }
 });
 
 test('analytics tells each loss once, over restarts and while Homey does not answer, and when it is over', async (ctx) => {
