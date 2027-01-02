@@ -74,7 +74,7 @@ import {keepInstalled, resolveSetup} from './pump-setup';
 import {ACTIVE_POWER_CAPABILITY, ALARM_ACTIVE_CAPABILITY, ALARM_TEXT_CAPABILITY, FUNCTION_COP_CAPABILITY, HEAT_RECOVERY_CAPABILITY, HOTWATER_VOLUME_CAPABILITY, METER_CAPABILITY, PUMP_ACTIVE_CAPABILITY, Role, SOLAR_METER_CAPABILITY, TOTAL_COP_CAPABILITY, capabilitySyncPlan, extraCapabilityOptions, functionRoles, heatRecoverySources, mirrorOptions, mirrorsForRole, registersForRole, roleClass, roleOf, roleRegisters, deviceClass, roomThermostatActive, GroupMove, movedGroups} from './roles';
 import {CopState, EnergyMeter} from './energy-state';
 import {TankState, keepColdSamples} from './tank-state';
-import {ALARM_SOURCE_URL, AlarmRecord, AlarmState, alarmAdvice, alarmDescription, prependAlarm} from './alarms';
+import {ALARM_SOURCE_URL, AlarmRecord, AlarmState, alarmAdvice, alarmDescription, isFault, prependAlarm} from './alarms';
 import {ColdSample, DEFAULT_INLET_C, MAX_TANK_LITRES, MIN_TANK_LITRES, MIX_C, dayNumber, learnedInletC} from './hotwater';
 import {formatHotwaterDay} from './hotwater-runs';
 import {heatRecoveryEfficiency} from './heat-recovery';
@@ -1684,12 +1684,13 @@ export abstract class NibePumpDevice extends Device implements PumpSubscriber {
     }
 
     // Reflect the pump's alarm number as a native alarm flag + a human-readable description,
-    // and fire the "alarm occurred" trigger when a *new* alarm appears (code 0 = cleared).
+    // and fire the "alarm occurred" trigger when a *new* alarm appears (code 0 = cleared). A code for
+    // normal operation, such as defrosting, shows as text only: no flag, trigger or log entry.
     private updateAlarm(code: number) {
-        const change = this.alarms.observe(code);
+        const series = this.profile.alarm!.series;
+        const change = this.alarms.observe(code, isFault(series, code));
         if (!change) return;
         const {previous, active, raised} = change;
-        const series = this.profile.alarm!.series;
         const description = alarmDescription(series, code, this.homey.i18n.getLanguage());
         this.log(`Alarm ${previous ?? '?'} -> ${code}: ${description}`);
         if (this.hasCapability(ALARM_ACTIVE_CAPABILITY))

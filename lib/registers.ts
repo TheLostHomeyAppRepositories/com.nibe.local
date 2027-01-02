@@ -136,6 +136,9 @@ export interface Register  {
     // than -10..50 precisely so a disconnected sensor's 0 falls outside. Where 0 is genuine
     // data (a pulse meter that has counted nothing yet) let the band include it.
     altPlausible?: {min: number; max: number};
+    // Try the alternates first when this other register was read, even if the register's own address
+    // answers. For a model that lists both addresses and keeps the real value at the alternate.
+    altFirstWith?: string;
     // Candidate addresses that answer the same user-facing question but are genuinely different
     // quantities on the wire, so the pump cannot decide between them and the user must.
     //

@@ -258,7 +258,8 @@ async function resolveSources(
 // the model doesn't implement (no answer) and one it implements but leaves empty (the
 // not-available sentinel, which toNumericValue already turns into undefined). A primary that
 // answers with a real value is never second-guessed, so a model where nothing moved cannot
-// regress.
+// regress. The exception is declared per register: `altFirstWith` names a register that only the
+// models keeping the value at the alternate answer.
 //
 // Runs once after sampling rather than inside the pass loop: one extra read per alternate per
 // pairing, and only for the handful of registers that declare any.
@@ -270,7 +271,8 @@ async function resolveAlternates(
     const addresses: Record<string, number> = {};
     for (const register of profile.registers) {
         const probe = probes[register.name];
-        if (!register.altAddresses?.length || !probe || probe.reads > 0)
+        const first = register.altFirstWith !== undefined && probes[register.altFirstWith]?.reads > 0;
+        if (!register.altAddresses?.length || !probe || (probe.reads > 0 && !first))
             continue;
         for (const address of register.altAddresses) {
             const value = await read({...register, address});

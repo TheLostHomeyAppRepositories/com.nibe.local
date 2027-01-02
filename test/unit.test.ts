@@ -1216,6 +1216,25 @@ test('alternates: zero is valid meter data, but an out-of-range reading is rejec
     assert.equal((await sampleAgainst({396: -1})).addresses[pulse], undefined);
 });
 
+test('alternates: a pump with an outdoor unit reads its compressor and GP1 where they are', async () => {
+    const gp1 = 'measure_percentage_NIBE.i1102_heating_pump';
+    const hz = 'measure_frequency.i1046_compressor';
+    // A VVM S320 with an S2125 while heating (issue 10): 1102 answers 0, 1046/1083/1087 do not answer.
+    const s320 = await sampleAgainst({1102: 0, 1636: 79, 1478: 34, 1803: 52, 1489: 1200, 1491: 5400, 1479: 61});
+    assert.equal(s320.addresses[gp1], 1636);
+    assert.equal(s320.probes[gp1].last, 79);
+    assert.equal(s320.addresses[hz], 1803);
+    assert.equal(s320.addresses['measure_count_NIBE.i1083_compressor_starts'], 1489);
+    assert.equal(s320.addresses['measure_hour_NIBE.i1087_compressor_usage_total'], 1491);
+    assert.equal(s320.addresses['measure_temperature.i13_discharge'], 1479);
+    // An S1155 has no 1478. Its own addresses stay, even if the other ones answer something.
+    const s1155 = await sampleAgainst({1102: 45, 1636: 0, 1046: 33, 1803: 0});
+    assert.equal(s1155.addresses[gp1], undefined);
+    assert.equal(s1155.addresses[hz], undefined);
+    // An outdoor unit without 1636 keeps 1102.
+    assert.equal((await sampleAgainst({1102: 45, 1478: 34})).addresses[gp1], undefined);
+});
+
 test('alternates: every declaration is well formed and unambiguous', () => {
     const byDirection = new Map<string, string>();
     for (const register of registers)
@@ -1226,6 +1245,8 @@ test('alternates: every declaration is well formed and unambiguous', () => {
         // A band is what stops an undocumented address being accepted on the strength of
         // answering, so it is not optional.
         assert.ok(register.altPlausible, `${register.name} declares alternates without a band`);
+        if (register.altFirstWith)
+            assert.ok(sProfile.registerByName[register.altFirstWith], `${register.name} waits for an unknown register`);
         assert.ok(register.altPlausible!.min < register.altPlausible!.max,
             `${register.name} has an inverted band`);
         for (const address of register.altAddresses) {

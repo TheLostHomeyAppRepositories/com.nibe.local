@@ -242,9 +242,8 @@ correct) with 0 kWh *used* on the device that actually did the work.
 The app now cross-checks 1028 against an undocumented second register, confirmed independently
 against myUplink's own reading, and corrects the mistake when it happens — see
 [`energy-attribution.md`](energy-attribution.md) for the mechanism. It only ever corrects an idle
-reading; if 1028 already says a function is active, that's trusted as-is. Not available on every
-model — S2125, S320/S325 and S330/S332 don't expose the second register, so they fall back to 1028
-alone, same as every release before this one.
+reading; if 1028 already says a function is active, that's trusted as-is. Older software doesn't always
+have the second register, and the app then uses 1028 alone. It answers on a VVM S320 with an S2125.
 
 ### Why not use the pump's own per-function energy figures instead?
 

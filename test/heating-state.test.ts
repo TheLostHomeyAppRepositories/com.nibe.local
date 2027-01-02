@@ -1,22 +1,42 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {AlarmState, prependAlarm} from '../lib/alarms';
+import {AlarmState, alarmDescription, isFault, prependAlarm} from '../lib/alarms';
 import {CopState} from '../lib/energy-state';
 import {dayNumber} from '../lib/hotwater';
 import {TankState, keepColdSamples} from '../lib/tank-state';
 
 test('a standing alarm is logged once, and only subsequent new faults trigger', () => {
     const alarms = new AlarmState();
-    assert.deepEqual(alarms.observe(7), {previous: undefined, active: true, raised: false});
-    assert.equal(alarms.observe(7), undefined);
-    assert.deepEqual(alarms.observe(0), {previous: 7, active: false, raised: false});
-    assert.deepEqual(alarms.observe(7), {previous: 0, active: true, raised: true});
-    assert.deepEqual(alarms.observe(8), {previous: 7, active: true, raised: true});
+    assert.deepEqual(alarms.observe(7, true), {previous: undefined, active: true, raised: false});
+    assert.equal(alarms.observe(7, true), undefined);
+    assert.deepEqual(alarms.observe(0, false), {previous: 7, active: false, raised: false});
+    assert.deepEqual(alarms.observe(7, true), {previous: 0, active: true, raised: true});
+    assert.deepEqual(alarms.observe(8, true), {previous: 7, active: true, raised: true});
     const old = Array.from({length: 50}, (_, i) => ({t: 50 - i, code: i, text: 'alarm'}));
     const newest = {t: 51, code: 8, text: 'new'};
     assert.deepEqual(prependAlarm(old, newest, 'app'), [newest, ...old.slice(0, 49)]);
     assert.deepEqual(prependAlarm(old, newest, 'device'), [newest, ...old.slice(0, 19)]);
     assert.equal(old.length, 50);
+});
+
+test('defrosting is no alarm on the S-series, and a fault after it still is', () => {
+    const alarms = new AlarmState();
+    const observe = (code: number) => alarms.observe(code, isFault('s', code));
+    observe(0);
+    assert.deepEqual(observe(221), {previous: 0, active: false, raised: false});
+    assert.deepEqual(observe(0), {previous: 221, active: false, raised: false});
+    observe(221);
+    assert.deepEqual(observe(230), {previous: 221, active: true, raised: true});
+    // A defrost does not clear a standing fault, or raise it again afterwards.
+    assert.equal(observe(221), undefined);
+    assert.equal(observe(230), undefined);
+    observe(221);
+    assert.deepEqual(observe(0), {previous: 230, active: false, raised: false});
+    assert.equal(alarmDescription('s', 221, 'en'), '221: Defrosting');
+    for (const code of [241, 259]) assert.equal(isFault('s', code), false);
+    // The same numbers are faults on the F-series, and a failed defrost is one on the S.
+    for (const code of [221, 241, 259]) assert.equal(isFault('f', code), true);
+    assert.equal(isFault('s', 236), true);
 });
 
 test('missing tank readings break threshold comparisons and daily minima roll independently', () => {

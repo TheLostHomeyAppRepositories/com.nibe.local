@@ -54,6 +54,11 @@ A register may declare `altAddresses` plus an `altPlausible` band. Detection tri
 register's own address produced nothing at all across the whole run**, and records the first alternate that
 reads inside the band.
 
+A register with `altFirstWith` is the exception: its alternates go first when the register named there was
+read. GP1 needs it. NIBE lists both 1102 and 1636 for the S2125 and S320/S325, and both answer, but on a VVM
+S320 with an S2125 only 1636 follows the pump. The outdoor unit's supply temperature (1478) tells those
+models from the others.
+
 Two different situations need this, and only one is predictable from Nibe's register maps:
 
 | | what happens on the wire | example |
@@ -69,7 +74,12 @@ Currently declared:
 
 | register | primary | alternate | on |
 |---|---|---|---|
-| heating medium pump speed (GP1) | 1102 | 1636 | S330/S332 |
+| heating medium pump speed (GP1) | 1102 | 1636 | S2125, S320/S325, S330/S332 |
+| compressor speed | 1046 | 1803 | S2125, S320/S325, S330/S332 |
+| compressor starts | 1083 | 1489 | S2125, S320/S325, S330/S332 |
+| compressor run time | 1087 | 1491 | S2125, S320/S325, S330/S332 |
+| discharge, liquid line and suction gas (BT14, BT15, BT17) | 13, 14, 16 | 1479, 1480, 1481 | S2125, S320/S325, S330/S332 |
+| requested compressor speed | 140 | 301 | S2125, S320/S325, S330/S332 |
 | night cooling 1 | 227 | 2955 | S2125, S330/S332 |
 | pulse energy meter (BE6) | 398 | 396 | S320/S325 |
 

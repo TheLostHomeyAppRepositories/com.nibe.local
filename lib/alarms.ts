@@ -39,6 +39,16 @@ export function alarmEntry(series: AlarmSeries, code: number): AlarmEntry | unde
     return TABLES[series]?.[String(code)];
 }
 
+// Codes the heat pump reports for normal operation that ends by itself: defrosting of the outdoor
+// unit (221) or the exhaust air module (241), and preheating of the compressor (259). NIBE lists
+// them with the alarms, but nothing is wrong and there is nothing to do. 221 comes with every
+// defrost, several times a day in winter. S only: 221 is a low pressure alarm on the F-series.
+const ROUTINE: Record<AlarmSeries, ReadonlySet<number>> = {s: new Set([221, 241, 259]), f: new Set()};
+
+export function isFault(series: AlarmSeries, code: number): boolean {
+    return code !== 0 && !ROUTINE[series].has(code);
+}
+
 // Short label for a code: "No alarm" at 0, "<code>: <text>" when known, and a localized
 // "Alarm <n>" fallback otherwise — so an unrecognised code still reads as something
 // actionable rather than blank.
@@ -72,15 +82,20 @@ export interface AlarmRecord {
 
 export class AlarmState {
     private current?: number;
+    private fault = false;
     get code() { return this.current; }
 
     // The first observation establishes the baseline. A standing fault still
-    // appears on the device and in history, without retriggering a Flow.
-    observe(code: number) {
+    // appears on the device and in history, without retriggering a Flow. `active` is isFault().
+    observe(code: number, active: boolean) {
         const previous = this.current;
         if (previous === code) return;
+        // A defrost during a standing fault says nothing about the fault: only 0 or another fault
+        // replaces it. Otherwise every defrost would clear the alarm and raise it again.
+        if (this.fault && !active && code !== 0) return;
         this.current = code;
-        return {previous, active: code !== 0, raised: code !== 0 && previous !== undefined};
+        this.fault = active;
+        return {previous, active, raised: active && previous !== undefined};
     }
 }
 

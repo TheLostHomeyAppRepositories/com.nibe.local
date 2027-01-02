@@ -147,11 +147,12 @@ export const registers: Register[] = [
     {address:   88, name: "measure_temperature.i88_external_return", since: '1.5.3', direction: Dir.In,  group: "heating", advanced: true,     scale:  10, optIn: true, plausible: {min: 1, max: 95}, // Extern returledning (BT71)
      info: {en: "External return line temperature (BT71), where that sensor is fitted", sv: "Extern returledningstemperatur (BT71), där givaren är monterad"}},
     // Rad 4
-    // Relocated to 1636 on the S330/S332, which do not list 1102 at all (the S2125 and
-    // S320/S325 list both). A percentage, so the band is the full 0..100 — 0 is a pump that
-    // is simply not running, which is real data rather than a dead read.
+    // Relocated to 1636 on the S330/S332, which do not list 1102 at all. The S2125 and S320/S325 list both,
+    // and 1102 is the wrong one: on a VVM S320 with an S2125 it read 0 while heating and 100 during hot
+    // water, where 1636 read 79 and 24 and matched the display (issue 10). Hence 1636 first with an outdoor
+    // unit. A percentage, so the band is the full 0..100: 0 is a pump that is not running.
     {address: 1102, name: "measure_percentage_NIBE.i1102_heating_pump",       direction: Dir.In, group: "heating", advanced: true,     scale: 1, // Värmebärarpumphastighet (GP1)
-     altAddresses: [1636], altPlausible: {min: 0, max: 100},
+     altAddresses: [1636], altPlausible: {min: 0, max: 100}, altFirstWith: "measure_temperature.i1478_outdoor_supply",
      info: {en: "Heating medium pump speed (GP1)", sv: "Värmebärarpumpens hastighet (GP1)"}},
     {address: 1104, name: "measure_percentage_NIBE.i1104_source_pump",        direction: Dir.In, group: "groundsource", advanced: true, scale: 1, // Köldbärarpumphastighet (GP2)
      info: {en: "Brine pump speed (GP2)", sv: "Köldbärarpumpens hastighet (GP2)"}},
@@ -203,7 +204,12 @@ export const registers: Register[] = [
     // Rad 8
     {address: 1047, name: "measure_temperature.i1047_inverter",     direction: Dir.In,  group: "diagnostics", advanced: true, scale:  10, // Invertertemperatur
      info: {en: "Temperature of the compressor inverter", sv: "Temperatur på kompressorns inverter"}},
+    // The models with an outdoor unit (S2125, S320/S325, S330/S332) keep the compressor's own readings at
+    // the outdoor unit's addresses (EB101): speed here, starts (1083), run time (1087) and the refrigerant
+    // temperatures (13, 14, 16). On a VVM S320 the first three never answer, and 1803, 1489 and 1491 match
+    // myUplink (issue 10). Compressor status (1100) has no such address on the S320/S325 and S2125.
     {address: 1046, name: "measure_frequency.i1046_compressor",     direction: Dir.In,  group: "diagnostics", scale:  10, // Kompressorfrekvens, aktuell
+     altAddresses: [1803], altPlausible: {min: 0, max: 200},
      info: {en: "Current compressor speed", sv: "Aktuell kompressorfrekvens"}},
     // Rad 9
     {address:    8, name: "measure_temperature.i8_warmwater_top",   direction: Dir.In,  group: "hotwater",    scale:  10, // Varmvatten topp (BT7)
@@ -295,6 +301,7 @@ export const registers: Register[] = [
      info: {en: "Immersion heater runtime for hot water", sv: "Elpatronens drifttid för varmvatten"}},
     // Rad 14 Kompressor utomhus temp avg
     {address: 1083, name: "measure_count_NIBE.i1083_compressor_starts",       direction: Dir.In,  group: "statistics", scale: 1, size: 32, // Kompressorstarter (s32)
+     altAddresses: [1489], altPlausible: {min: 0, max: 10_000_000},
      info: {en: "Number of compressor starts", sv: "Antal kompressorstarter"}},
     // In "heating" rather than "statistics": this is the value register 184 is compared against,
     // so it belongs beside the setting it decides, not in a statistics list on another device.
@@ -302,6 +309,7 @@ export const registers: Register[] = [
      info: {en: "Average outdoor temperature, used to decide when heating stops", sv: "Medelutetemperatur, används för att avgöra när värmen stoppar"}},
     // Rad 15 Kompressor statistik
     {address: 1087, name: "measure_hour_NIBE.i1087_compressor_usage_total",   direction: Dir.In,  group: "statistics", scale: 1, size: 32, // Total drifttid kompressor (s32)
+     altAddresses: [1491], altPlausible: {min: 0, max: 1_000_000},
      info: {en: "Total compressor runtime", sv: "Total drifttid för kompressorn"}},
     // Lifetime cumulative energy counters (u32, tenths of a kWh). Deliberately a custom
     // meter_kwh_NIBE type, not Homey's meter_power: the function devices already report
@@ -615,11 +623,14 @@ export const registers: Register[] = [
     {address:   12, name: "measure_temperature.i12_heating_supply", direction: Dir.In,  group: "heating", advanced: true,     scale:  10, // Framledning BT12 värme och varmvatten
      info: {en: "Supply temperature after the condenser (BT12)", sv: "Framledning efter kondensorn (BT12)"}},
     {address:   13, name: "measure_temperature.i13_discharge",      direction: Dir.In,  group: "diagnostics", advanced: true, scale:  10, // Hetgas BT14
+     altAddresses: [1479], altPlausible: {min: -60, max: 200},
      info: {en: "Compressor discharge gas temperature (BT14)", sv: "Hetgastemperatur (BT14)"}},
     // Rad 23
     {address:   14, name: "measure_temperature.i14_liquid_line",    direction: Dir.In,  group: "diagnostics", advanced: true, scale:  10, // Vätskeledning BT15
+     altAddresses: [1480], altPlausible: {min: -60, max: 200},
      info: {en: "Refrigerant liquid line temperature (BT15)", sv: "Köldmediets vätskeledningstemperatur (BT15)"}},
     {address:   16, name: "measure_temperature.i16_suction_gas",    direction: Dir.In,  group: "diagnostics", advanced: true, scale:  10, // Suggas BT17
+     altAddresses: [1481], altPlausible: {min: -60, max: 200},
      info: {en: "Refrigerant suction gas temperature (BT17)", sv: "Köldmediets suggastemperatur (BT17)"}},
     // Advanced readings, asked for by an S2125 owner with a VVM S320 (GitHub issue 10).
     // 140 is this heat pump's own compressor: 33 beside a current 32.9 Hz on an S1155 (2026-12-31).
